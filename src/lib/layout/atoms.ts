@@ -1,0 +1,174 @@
+import type {
+  ColumnSlot,
+  PairItem,
+  ResumeBlock,
+  ResumeDocument,
+  TagGroup,
+  TimelineItem,
+} from "@/types/resume";
+
+/**
+ * Atom, sayfaya bölünürken parçalanamayan en küçük görsel birimdir. Bir blok
+ * başlığı, bir deneyim kaydının başlık satırı, tek bir madde ya da bir paragraf
+ * birer atomdur. Sayfalama bu listeyi kullanır; bölme kararları atom sınırlarında
+ * verilir, böylece bir satır asla ortadan ikiye ayrılmaz.
+ */
+export type AtomRender =
+  | { type: "header" }
+  | { type: "blockHeading"; title: string }
+  | { type: "paragraph"; text: string }
+  | { type: "timelineHead"; item: TimelineItem }
+  | { type: "timelineBullet"; text: string; itemId: string }
+  | { type: "tagGroup"; group: TagGroup }
+  | { type: "pair"; pair: PairItem }
+  | { type: "bullet"; text: string };
+
+export type LayoutAtom = {
+  id: string;
+  blockId: string;
+  column: ColumnSlot;
+  /** Bu atomun üstünde bırakılacak boşluk (pt). Sütun başına denk gelirse yok sayılır. */
+  spaceBefore: number;
+  /** Doğruysa atom, kendisinden sonra gelenle aynı sayfada kalmaya çalışır. */
+  keepWithNext: boolean;
+  breakBefore: boolean;
+  /** Bloğa özel yazı boyutu geçersiz kılması uygulanmışsa gövde ve başlık ölçüleri (pt). */
+  fontSize: number;
+  headingSize: number;
+  render: AtomRender;
+};
+
+const HEADER_ATOM_ID = "__header";
+
+export function buildAtoms(document: ResumeDocument): LayoutAtom[] {
+  const atoms: LayoutAtom[] = [
+    {
+      id: HEADER_ATOM_ID,
+      blockId: HEADER_ATOM_ID,
+      column: "full",
+      spaceBefore: 0,
+      keepWithNext: true,
+      breakBefore: false,
+      fontSize: document.theme.baseFontSize,
+      headingSize: document.theme.baseFontSize * document.theme.headingScale,
+      render: { type: "header" },
+    },
+  ];
+
+  for (const block of document.blocks) {
+    if (!block.visible) continue;
+    atoms.push(...blockAtoms(block, document));
+  }
+  return atoms;
+}
+
+function blockAtoms(block: ResumeBlock, document: ResumeDocument): LayoutAtom[] {
+  const { theme, page } = document;
+  // Tek sütunlu düzende sütun ataması yok sayılır; her blok tam genişlikte akar.
+  const column: ColumnSlot = page.columns === 1 ? "full" : block.column;
+  const sectionGap = block.style.spaceBefore ?? theme.sectionGap;
+  const itemGap = block.style.itemGap ?? theme.itemGap;
+  const showHeading = block.style.headingVisible !== false && block.title.trim().length > 0;
+  const fontSize = theme.baseFontSize + (block.style.fontSizeDelta ?? 0);
+  const headingSize = fontSize * theme.headingScale;
+
+  const result: LayoutAtom[] = [];
+  const push = (
+    suffix: string,
+    render: AtomRender,
+    options: { spaceBefore?: number; keepWithNext?: boolean } = {},
+  ) => {
+    result.push({
+      id: `${block.id}:${suffix}`,
+      blockId: block.id,
+      column,
+      spaceBefore: options.spaceBefore ?? itemGap,
+      keepWithNext: options.keepWithNext ?? false,
+      breakBefore: false,
+      fontSize,
+      headingSize,
+      render,
+    });
+  };
+
+  if (showHeading) {
+    push("heading", { type: "blockHeading", title: block.title }, {
+      spaceBefore: sectionGap,
+      keepWithNext: true,
+    });
+  }
+
+  const content = block.content;
+  let firstBody = true;
+  /** Blok gövdesinin ilk atomu başlığa yapışır; başlık yoksa bölüm boşluğunu üstlenir. */
+  const bodySpace = () => {
+    const space = firstBody ? (showHeading ? 0 : sectionGap) : itemGap;
+    firstBody = false;
+    return space;
+  };
+
+  switch (content.kind) {
+    case "text": {
+      const paragraphs = content.text.split(/\n{2,}/).flatMap((part) => {
+        const trimmed = part.trim();
+        return trimmed ? [trimmed] : [];
+      });
+      paragraphs.forEach((text, index) => {
+        push(`p${index}`, { type: "paragraph", text }, { spaceBefore: bodySpace() });
+      });
+      break;
+    }
+    case "timeline": {
+      content.items.forEach((item) => {
+        const hasHighlights = item.highlights.some((line) => line.trim().length > 0);
+        push(
+          `${item.id}:head`,
+          { type: "timelineHead", item },
+          { spaceBefore: bodySpace(), keepWithNext: hasHighlights || Boolean(item.description.trim()) },
+        );
+        if (item.description.trim()) {
+          push(
+            `${item.id}:desc`,
+            { type: "paragraph", text: item.description.trim() },
+            { spaceBefore: 0, keepWithNext: hasHighlights },
+          );
+        }
+        item.highlights.forEach((text, index) => {
+          if (!text.trim()) return;
+          push(
+            `${item.id}:h${index}`,
+            { type: "timelineBullet", text: text.trim(), itemId: item.id },
+            { spaceBefore: 0 },
+          );
+        });
+      });
+      break;
+    }
+    case "tags": {
+      content.groups.forEach((group) => {
+        if (!group.label.trim() && group.tags.length === 0) return;
+        push(group.id, { type: "tagGroup", group }, { spaceBefore: bodySpace() });
+      });
+      break;
+    }
+    case "pairs": {
+      content.pairs.forEach((pair) => {
+        if (!pair.name.trim() && !pair.detail.trim()) return;
+        push(pair.id, { type: "pair", pair }, { spaceBefore: bodySpace() });
+      });
+      break;
+    }
+    case "bullets": {
+      content.bullets.forEach((bullet) => {
+        if (!bullet.text.trim()) return;
+        push(bullet.id, { type: "bullet", text: bullet.text.trim() }, { spaceBefore: bodySpace() });
+      });
+      break;
+    }
+  }
+
+  if (result.length > 0 && block.style.pageBreakBefore) {
+    result[0].breakBefore = true;
+  }
+  return result;
+}

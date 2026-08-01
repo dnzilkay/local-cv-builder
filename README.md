@@ -1,0 +1,92 @@
+# Local CV Builder
+
+Sunucusuz, tamamen tarayıcıda çalışan, ATS uyumlu ve açık kaynak CV oluşturucu.
+Odak noktası editör: bölümleri sen adlandırır, sen sıralar, sen yerleştirirsin;
+sayfa düzeni ve tipografi tek tek ayarlanabilir, önizleme ile PDF birebir aynıdır.
+
+## Öne çıkanlar
+
+- **Blok tabanlı editör.** Sabit bölüm listesi yok. Her blok kullanıcı tarafından
+  adlandırılır, sürüklenerek sıralanır, gizlenir, çoğaltılır ve beş içerik tipinden
+  birine dönüştürülür (serbest metin, zaman çizelgesi, etiket grupları, ad–detay
+  listesi, madde listesi). Tip değiştirilirse mevcut metin en yakın alana taşınır.
+- **Dokuz hazır şablon.** ATS Tek Sütun, Kompakt, İki Sütun, Serif Klasik, Fotoğraflı
+  Modern, Yönetici, Yeni Mezun, Teknik ve Minimal. Şablon uygulamak yazdığın metni
+  silmez; yalnızca tipografiyi, sayfa düzenini ve bölüm iskeletini değiştirir ve tek
+  adımda geri alınır.
+- **İsteğe bağlı portre.** Başlık alanına fotoğraf eklenebilir (daire/yuvarlak/kare,
+  sol veya sağ, boyutu ayarlanır). Görsel kareye kırpılıp küçültülerek belgeye gömülür,
+  PDF'e gerçek görsel olarak yazılır ve ATS panelinde hangi ülkelerde önerilmediği
+  belirtilir.
+- **Gerçek sayfa denetimi.** İçerik A4/Letter sayfalarına ölçülerek bölünür; sayfa
+  sayısı, son sayfadaki boşluk ve taşmayı başlatan bölüm anlık gösterilir.
+  "Hedefe sığdır", metne dokunmadan tipografiyi ve kenar boşluklarını ölçekler.
+- **Ayarlanabilir tipografi.** Yazı ailesi, gövde boyutu, satır aralığı, başlık
+  ölçeği, bölüm/öğe aralıkları, başlık stili, madde işareti, renkler, kenar
+  boşlukları, tek veya iki sütun; ayrıca blok başına boyut ve aralık geçersiz kılma.
+- **WYSIWYG PDF.** PDF, önizlemenin ekran görüntüsü değildir: ölçüm katmanından
+  okunan gerçek metin satırları `pdf-lib` ile yazılır. Çıktı seçilebilir, aranabilir
+  ve doğru okuma sırasındadır; bağlantılar tıklanabilir kalır.
+- **Açıklanabilir ATS değerlendirmesi.** Ayrıştırılabilirlik puanı, üretilen PDF'in
+  metin katmanı `pdf.js` ile geri okunarak hesaplanır — tahmin değil, ölçüm.
+- **Yerel ve gizli.** Hesap, sunucu, analitik veya ağ isteği yok. Belgeler tarayıcının
+  IndexedDB alanında durur; `.localcv` yedeği ve `.localcv-template` şablonu ile taşınır.
+
+## Çalıştırma
+
+```bash
+npm install
+npm run dev
+```
+
+`predev` adımı `scripts/build-fonts.mjs` betiğini çalıştırır: Fontsource paketlerindeki
+woff2 alt kümelerini `public/fonts/` altına kopyalar ve PDF'e gömmek için TTF
+karşılıklarını üretir. Bu çıktı sürüm denetimine girmez, her kurulumda yeniden üretilir.
+
+Kalite kontrolleri:
+
+```bash
+npm test && npm run typecheck && npm run lint && npm run build
+```
+
+## Mimari
+
+| Katman | Dosya | Sorumluluk |
+| --- | --- | --- |
+| Veri modeli | `src/types/resume.ts` | Blok, tema, sayfa düzeni tipleri |
+| Doğrulama | `src/lib/resume-schema.ts`, `src/lib/migrate.ts` | Zod şeması ve v1 → v2 taşıma |
+| Şablonlar | `src/lib/templates/presets.ts` | Hazır düzenler; kod değil veri |
+| Yerleşim | `src/lib/layout/atoms.ts` | Belgeyi bölünemez atomlara ayırır |
+| Sayfalama | `src/lib/layout/paginate.ts` | Saf, test edilebilir sayfa bölme |
+| Ölçüm | `src/components/preview/useResumeLayout.ts` | Gizli katmanda gerçek yükseklikleri okur |
+| PDF | `src/lib/pdf/` | Satır kutusu çıkarımı, font gömme, çizim |
+| ATS | `src/lib/ats.ts` | Ayrıştırılabilirlik, içerik ve ilan eşleşmesi |
+
+Satır kırma kararı tarayıcıya bırakılır: aynı yazı tipiyle ölçülen satırlar PDF'e
+olduğu gibi yazıldığı için önizleme ile çıktı zamanla ayrışmaz. Sayfalama mantığı
+DOM'dan bağımsız saf bir fonksiyondur ve birim testlerle korunur.
+
+Hazır şablonlar da kod değil veridir: hepsi tek dosyada aynı `TemplatePackage`
+şeklini paylaşır ve testte şemadan geçirilir, dolayısıyla model değiştiğinde bakım
+tek yerde yapılır. Belge şeması genişlediğinde yeni alanlar varsayılan değerle
+tanımlanır; böylece daha önce kaydedilmiş belgeler doğrulamada elenmez.
+
+### Yazı tipleri
+
+Inter, Carlito (Calibri metrik uyumlu) ve Source Serif 4 — üçü de SIL Open Font
+License 1.1. Önizleme woff2 alt kümesini kullanır (varyant başına ~25–35 KB),
+PDF'e ise aynı kaynaktan üretilen TTF gömülür ve yalnızca kullanılan glyph'ler
+alt kümelenir. Türkçe harfler iki alt kümeye dağıldığı için (`ı ç ö ü` latin,
+`ğ ş İ` latin-ext) her metin, harfleri kapsayan dosyaya göre parçalanarak yazılır;
+bu ayrım `src/lib/pdf/font-set.ts` içinde kapsüllenmiştir.
+
+## Gizlilik ve güvenlik
+
+Belgeler bu tarayıcının IndexedDB alanında kalır; tercihler dışında `localStorage`
+kullanılmaz. İçe aktarılan `.localcv` ve `.localcv-template` arşivlerinde dosya
+adı, sayı, boyut ve dizin dışına çıkma denetimi yapılır, içerik şemayla doğrulanır.
+
+## Lisans
+
+Kaynak kod MIT ([LICENSE](LICENSE)). Paketlenen yazı tipleri OFL-1.1 ile gelir;
+lisans metinleri font üretimi sırasında `public/fonts/` altına yazılır.

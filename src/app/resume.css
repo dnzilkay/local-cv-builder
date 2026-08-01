@@ -1,0 +1,199 @@
+/*
+ * Belge (kâğıt) katmanının stilleri. Uygulama arayüzünden tamamen ayrıdır: burada
+ * yalnızca CV'nin kendi tipografisi tanımlanır ve bütün ölçüler tema değişkenlerinden
+ * türetilir. Ölçüm katmanı ile sayfa katmanı aynı kuralları paylaşır; ikisi
+ * ayrışırsa sayfalama ile PDF çıktısı da ayrışır.
+ */
+
+/*
+ * Ölçüm katmanı ekranın dışında durur ama görünürlüğü kapatılmaz: `visibility: hidden`
+ * alt ağaca miras kalır ve PDF üretimi sırasında metin satırlarını okuyan kod, gerçekten
+ * gizlenmiş içerikle bu katmanı ayırt edemez hâle gelirdi.
+ */
+.cv-measure-layer {
+  contain: layout style;
+  left: -20000px;
+  pointer-events: none;
+  position: fixed;
+  top: 0;
+  z-index: -1;
+}
+
+.cv-surface,
+.cv-page-body {
+  color: var(--cv-text);
+  font-family: var(--cv-font);
+  font-size: var(--cv-size);
+  line-height: var(--cv-lh);
+}
+
+/* Atomlar arasındaki boşluk yerleşim motorunda hesaplanır; CSS kendiliğinden
+   boşluk eklememeli, aksi hâlde ölçüm ile sayfa konumları kayar. */
+.cv-surface :where(h1, h2, p, div),
+.cv-page-body :where(h1, h2, p, div) {
+  margin: 0;
+}
+
+.cv-surface a,
+.cv-page-body a {
+  color: inherit;
+  text-decoration: var(--cv-link-decoration);
+}
+
+.cv-header[data-align="center"] { text-align: center; }
+.cv-header[data-align="center"] .cv-header-with-photo { justify-content: center; }
+
+.cv-header-with-photo {
+  align-items: center;
+  display: flex;
+  gap: 1.1em;
+}
+
+.cv-header-with-photo[data-photo="right"] { flex-direction: row-reverse; }
+.cv-header-with-photo .cv-header-text { flex: 1; min-width: 0; }
+
+.cv-photo {
+  flex: none;
+  object-fit: cover;
+}
+
+.cv-photo[data-shape="circle"] { border-radius: 50%; }
+.cv-photo[data-shape="rounded"] { border-radius: 6%; }
+.cv-photo[data-shape="square"] { border-radius: 0; }
+
+.cv-name {
+  font-size: var(--cv-name-size);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.cv-headline {
+  color: var(--cv-muted);
+  font-size: calc(var(--cv-size) * 1.05);
+  padding-top: 0.25em;
+}
+
+.cv-contact {
+  color: var(--cv-muted);
+  padding-top: 0.4em;
+}
+
+.cv-sep { color: var(--cv-muted); }
+
+.cv-heading {
+  color: var(--cv-heading-color);
+  font-size: var(--cv-heading-size);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  padding-bottom: 0.25em;
+}
+
+.cv-heading[data-style="caps"] { letter-spacing: 0.08em; }
+.cv-heading[data-style="rule"] { border-bottom: 1px solid var(--cv-accent); }
+.cv-heading[data-style="underline"] { border-bottom: 2px solid var(--cv-accent); }
+.cv-heading { text-align: var(--cv-heading-align, left); }
+
+/* Dolgulu başlık şeridi: kurumsal şablonlara belirgin bir kimlik verir. */
+.cv-heading[data-filled] {
+  background: var(--cv-accent);
+  border: 0;
+  color: #ffffff;
+  padding: 0.2em 0.5em;
+}
+
+.cv-contact[data-layout="stacked"] { display: flex; flex-direction: column; gap: 0.15em; }
+
+.cv-entry-head {
+  display: flex;
+  gap: 1em;
+  justify-content: space-between;
+}
+
+.cv-entry-head[data-inline="true"] { display: block; }
+.cv-entry-main { display: block; }
+.cv-entry-title { font-weight: 700; }
+.cv-entry-org { display: block; color: var(--cv-muted); }
+.cv-entry-url { display: block; color: var(--cv-accent); }
+.cv-entry-dates { color: var(--cv-muted); flex: none; white-space: nowrap; }
+.cv-entry-dates-inline { color: var(--cv-muted); }
+
+.cv-bullet {
+  display: flex;
+  gap: 0.45em;
+}
+
+.cv-bullet-mark { color: var(--cv-accent); flex: none; }
+.cv-bullet-text { flex: 1; }
+
+.cv-tags-label { font-weight: 700; }
+
+.cv-pair {
+  display: flex;
+  gap: 1em;
+  justify-content: space-between;
+}
+
+.cv-pair-name { font-weight: 700; }
+.cv-pair-detail { color: var(--cv-text); }
+.cv-pair-meta { color: var(--cv-muted); flex: none; white-space: nowrap; }
+
+/* Sayfa katmanı */
+
+.cv-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.cv-page {
+  background: #ffffff;
+  box-shadow: 0 6px 24px rgb(20 30 26 / 12%);
+  flex: none;
+  position: relative;
+  zoom: var(--cv-zoom, 1);
+}
+
+.cv-page-body {
+  height: 100%;
+  position: relative;
+}
+
+.cv-column {
+  position: absolute;
+  top: 0;
+}
+
+/*
+ * Yan sütun şeridi sayfanın tamamına uzanır: kâğıdın kenarına kadar gider, yani
+ * içerik kutusunun değil sayfanın yüksekliğini kaplar. PDF tarafında da aynı
+ * dikdörtgen çizilir.
+ */
+.cv-sidebar-band {
+  background: var(--cv-sidebar-bg);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.cv-placed {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+.cv-placed[data-active="true"] {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cv-accent) 45%, transparent);
+  border-radius: 2px;
+}
+
+.cv-page-number {
+  bottom: 6px;
+  color: #b4bab6;
+  font-family: Inter, sans-serif;
+  font-size: 9px;
+  position: absolute;
+  right: 10px;
+}

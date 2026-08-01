@@ -1,0 +1,176 @@
+import { z } from "zod";
+import { BLOCK_KINDS, FONT_IDS } from "@/types/resume";
+
+const safeText = z.string().max(10_000);
+const shortText = z.string().max(400);
+const id = z.string().min(1).max(120);
+const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+
+const timelineItemSchema = z.object({
+  id,
+  title: shortText,
+  organization: shortText,
+  location: shortText,
+  startDate: shortText,
+  endDate: shortText,
+  url: shortText,
+  description: safeText,
+  highlights: z.array(safeText).max(40),
+});
+
+const tagGroupSchema = z.object({
+  id,
+  label: shortText,
+  tags: z.array(shortText).max(120),
+});
+
+const pairItemSchema = z.object({
+  id,
+  name: shortText,
+  detail: safeText,
+  meta: shortText,
+  url: shortText,
+});
+
+const bulletItemSchema = z.object({ id, text: safeText });
+
+const blockContentSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("text"), text: safeText }),
+  z.object({ kind: z.literal("timeline"), items: z.array(timelineItemSchema).max(60) }),
+  z.object({ kind: z.literal("tags"), groups: z.array(tagGroupSchema).max(40) }),
+  z.object({ kind: z.literal("pairs"), pairs: z.array(pairItemSchema).max(80) }),
+  z.object({ kind: z.literal("bullets"), bullets: z.array(bulletItemSchema).max(80) }),
+]);
+
+const blockStyleSchema = z.object({
+  fontSizeDelta: z.number().min(-3).max(6).optional(),
+  spaceBefore: z.number().min(0).max(60).optional(),
+  itemGap: z.number().min(0).max(40).optional(),
+  headingVisible: z.boolean().optional(),
+  columns: z.union([z.literal(1), z.literal(2)]).optional(),
+  pageBreakBefore: z.boolean().optional(),
+});
+
+export const blockSchema = z.object({
+  id,
+  title: shortText,
+  visible: z.boolean(),
+  column: z.enum(["full", "main", "side"]),
+  style: blockStyleSchema,
+  content: blockContentSchema,
+});
+
+const contactFieldSchema = z.object({
+  id,
+  label: shortText,
+  value: shortText,
+  href: shortText,
+  visible: z.boolean(),
+});
+
+export const themeSchema = z.object({
+  fontId: z.enum(FONT_IDS),
+  baseFontSize: z.number().min(7.5).max(14),
+  lineHeight: z.number().min(1).max(2),
+  headingScale: z.number().min(1).max(2),
+  sectionGap: z.number().min(0).max(40),
+  itemGap: z.number().min(0).max(30),
+  accent: color,
+  textColor: color,
+  mutedColor: color,
+  headingStyle: z.enum(["plain", "caps", "rule", "underline"]),
+  headingColored: z.boolean(),
+  bulletChar: z.string().max(4),
+  dateAlign: z.enum(["right", "inline"]),
+  linkUnderline: z.boolean(),
+  // Sonradan eklenen alanlar varsayılanla tanımlanır; aksi hâlde kayıtlı belgeler elenir.
+  sidebarBackground: color.nullable().default(null),
+  sidebarSide: z.enum(["left", "right"]).default("right"),
+  headingAlign: z.enum(["left", "center"]).default("left"),
+  headingBackground: z.boolean().default(false),
+  nameCase: z.enum(["normal", "upper"]).default("normal"),
+  contactLayout: z.enum(["inline", "stacked"]).default("inline"),
+});
+
+export const pageSchema = z.object({
+  size: z.enum(["a4", "letter"]),
+  margins: z.object({
+    top: z.number().min(8).max(40),
+    right: z.number().min(8).max(40),
+    bottom: z.number().min(8).max(40),
+    left: z.number().min(8).max(40),
+  }),
+  columns: z.union([z.literal(1), z.literal(2)]),
+  sideColumnRatio: z.number().min(0.2).max(0.5),
+  columnGap: z.number().min(2).max(20),
+  maxPages: z.number().int().min(1).max(10),
+});
+
+/**
+ * Portre yalnızca kendi ürettiğimiz raster biçimlerde kabul edilir. SVG'ye izin
+ * verilmez: içine betik gömülebildiği için içe aktarılan bir belge üzerinden
+ * saldırı yüzeyi açardı.
+ */
+export const PHOTO_MAX_BYTES = 900_000;
+
+const photoSchema = z.object({
+  dataUrl: z
+    .string()
+    .max(PHOTO_MAX_BYTES)
+    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
+  shape: z.enum(["square", "rounded", "circle"]),
+  size: z.number().min(15).max(45),
+  position: z.enum(["left", "right"]),
+});
+
+export const headerSchema = z.object({
+  fullName: shortText,
+  headline: shortText,
+  fields: z.array(contactFieldSchema).max(20),
+  align: z.enum(["left", "center"]),
+  nameSizeDelta: z.number().min(-4).max(12),
+  showHeadline: z.boolean(),
+  separator: z.string().max(6),
+  // Sonradan eklenen alanlar varsayılanla tanımlanır: aksi hâlde daha önce
+  // kaydedilmiş belgeler doğrulamadan geçemez ve kullanıcı belgesini kaybeder.
+  photo: photoSchema.nullable().default(null),
+});
+
+export const resumeDocumentSchema = z.object({
+  schemaVersion: z.literal(2),
+  id,
+  title: z.string().min(1).max(160),
+  locale: z.enum(["tr", "en"]),
+  targetRole: shortText,
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  header: headerSchema,
+  blocks: z.array(blockSchema).max(40),
+  theme: themeSchema,
+  page: pageSchema,
+  jobDescription: safeText,
+});
+
+export const templatePackageSchema = z.object({
+  id,
+  name: z.string().min(1).max(120),
+  description: shortText.optional(),
+  theme: themeSchema,
+  page: pageSchema,
+  header: headerSchema.partial({ fullName: true, headline: true }).extend({
+    // Şablon portrenin yerleşimini taşır, görselin kendisini değil.
+    photo: photoSchema.omit({ dataUrl: true }).nullable(),
+  }),
+  blockOutline: z
+    .array(
+      z.object({
+        title: shortText,
+        column: z.enum(["full", "main", "side"]),
+        style: blockStyleSchema,
+        kind: z.enum(BLOCK_KINDS),
+      }),
+    )
+    .max(40),
+});
+
+export type ResumeDocumentInput = z.input<typeof resumeDocumentSchema>;

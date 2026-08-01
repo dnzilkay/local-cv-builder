@@ -1,0 +1,174 @@
+"use client";
+
+import type { CSSProperties } from "react";
+import { fontStack } from "@/lib/fonts";
+import { mmToPt } from "@/lib/layout/units";
+import type { AtomRender } from "@/lib/layout/atoms";
+import type { HeaderSettings, ResumeDocument, Theme } from "@/types/resume";
+
+/**
+ * Tema değerlerini CSS değişkenlerine çevirir. Ölçüm katmanı ile sayfa katmanı aynı
+ * değişkenleri kullandığı için ikisinin ölçüleri birebir örtüşür.
+ */
+export function themeVariables(document: ResumeDocument): CSSProperties {
+  const { theme, header } = document;
+  return {
+    "--cv-font": fontStack(theme.fontId),
+    "--cv-size": `${theme.baseFontSize}pt`,
+    "--cv-lh": `${theme.lineHeight}`,
+    "--cv-accent": theme.accent,
+    "--cv-text": theme.textColor,
+    "--cv-muted": theme.mutedColor,
+    "--cv-heading-size": `${theme.baseFontSize * theme.headingScale}pt`,
+    "--cv-name-size": `${theme.baseFontSize + header.nameSizeDelta}pt`,
+    "--cv-heading-color": theme.headingColored ? theme.accent : theme.textColor,
+    "--cv-link-decoration": theme.linkUnderline ? "underline" : "none",
+    "--cv-heading-align": theme.headingAlign,
+    "--cv-sidebar-bg": theme.sidebarBackground ?? "transparent",
+  } as CSSProperties;
+}
+
+function ContactLine({ header, theme }: { header: HeaderSettings; theme: Theme }) {
+  const fields = header.fields.filter((field) => field.visible && field.value.trim());
+  if (fields.length === 0) return null;
+  const stacked = theme.contactLayout === "stacked";
+  return (
+    <p className="cv-contact" data-layout={theme.contactLayout}>
+      {fields.map((field, index) => (
+        <span key={field.id} className="cv-contact-item">
+          {/* Yığın düzende ayraç yerine satır sonu kullanılır. */}
+          {index > 0 && !stacked && <span className="cv-sep"> {header.separator} </span>}
+          {field.href ? (
+            <a href={field.href} style={{ color: theme.accent }}>
+              {field.value}
+            </a>
+          ) : (
+            field.value
+          )}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+export function AtomView({ render, document }: { render: AtomRender; document: ResumeDocument }) {
+  const { theme, header } = document;
+
+  switch (render.type) {
+    case "header": {
+      const text = (
+        <div className="cv-header-text">
+          <h1 className="cv-name" data-case={theme.nameCase}>
+            {theme.nameCase === "upper"
+              ? (header.fullName || document.title).toLocaleUpperCase(document.locale)
+              : header.fullName || document.title}
+          </h1>
+          {header.showHeadline && header.headline && <p className="cv-headline">{header.headline}</p>}
+          <ContactLine header={header} theme={theme} />
+        </div>
+      );
+      if (!header.photo) {
+        return (
+          <header className="cv-header" data-align={header.align}>
+            {text}
+          </header>
+        );
+      }
+      const side = `${mmToPt(header.photo.size)}pt`;
+      return (
+        <header
+          className="cv-header cv-header-with-photo"
+          data-align={header.align}
+          data-photo={header.photo.position}
+        >
+          {/* Data URL olduğu için next/image devreye girmez; ayrıca PDF'e de bu
+              elemandan okunan konum ve ölçüyle gömülür. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="cv-photo"
+            data-shape={header.photo.shape}
+            src={header.photo.dataUrl}
+            alt=""
+            style={{ width: side, height: side }}
+          />
+          {text}
+        </header>
+      );
+    }
+
+    case "blockHeading":
+      return (
+        <h2
+          className="cv-heading"
+          data-style={theme.headingStyle}
+          data-filled={theme.headingBackground || undefined}
+        >
+          {theme.headingStyle === "caps" ? render.title.toLocaleUpperCase(document.locale) : render.title}
+        </h2>
+      );
+
+    case "paragraph":
+      return <p className="cv-paragraph">{render.text}</p>;
+
+    case "timelineHead": {
+      const { item } = render;
+      const dates = [item.startDate, item.endDate].filter(Boolean).join(" – ");
+      const inline = theme.dateAlign === "inline";
+      const meta = [item.organization, item.location].filter(Boolean).join(", ");
+      return (
+        <div className="cv-entry-head" data-inline={inline}>
+          <div className="cv-entry-main">
+            <span className="cv-entry-title">{item.title}</span>
+            {inline && dates && <span className="cv-entry-dates-inline"> · {dates}</span>}
+            {meta && <span className="cv-entry-org">{meta}</span>}
+            {item.url && (
+              <span className="cv-entry-url">
+                <a href={item.url.startsWith("http") ? item.url : `https://${item.url}`}>{item.url}</a>
+              </span>
+            )}
+          </div>
+          {!inline && dates && <span className="cv-entry-dates">{dates}</span>}
+        </div>
+      );
+    }
+
+    case "timelineBullet":
+    case "bullet":
+      return (
+        <div className="cv-bullet">
+          <span className="cv-bullet-mark" aria-hidden="true">
+            {theme.bulletChar}
+          </span>
+          <span className="cv-bullet-text">{render.text}</span>
+        </div>
+      );
+
+    case "tagGroup": {
+      const { group } = render;
+      return (
+        <p className="cv-tags">
+          {group.label && <span className="cv-tags-label">{group.label}: </span>}
+          {group.tags.join(", ")}
+        </p>
+      );
+    }
+
+    case "pair": {
+      const { pair } = render;
+      return (
+        <div className="cv-pair">
+          <span className="cv-pair-main">
+            <span className="cv-pair-name">{pair.name}</span>
+            {pair.detail && <span className="cv-pair-detail"> — {pair.detail}</span>}
+            {pair.url && (
+              <span className="cv-entry-url">
+                <a href={pair.url.startsWith("http") ? pair.url : `https://${pair.url}`}>{pair.url}</a>
+              </span>
+            )}
+          </span>
+          {pair.meta && <span className="cv-pair-meta">{pair.meta}</span>}
+        </div>
+      );
+    }
+  }
+}
