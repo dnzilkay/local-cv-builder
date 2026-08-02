@@ -172,7 +172,11 @@ export function ResumePreview({
   const sidebarEnabled = columns === 2 && Boolean(document.theme.sidebarBackground);
 
   return (
-    <div className="cv-pages" style={{ ...themeVariables(document), ["--cv-zoom" as string]: zoom }}>
+    <div
+      className="cv-pages"
+      data-page-size={document.page.size}
+      style={{ ...themeVariables(document), ["--cv-zoom" as string]: zoom }}
+    >
       {layout.pages.map((page) => (
         <div
           key={page.index}

@@ -740,3 +740,68 @@ a { color: inherit; text-decoration: none; }
   .lightbox-bar { flex-wrap: wrap; }
   .lightbox-actions .zoom-controls { display: none; }
 }
+
+/* Tarayıcının yazdır komutu, editör kabuğunu değil yalnızca gerçek CV sayfalarını basar. */
+@page resume-a4 { size: A4; margin: 0; }
+@page resume-letter { size: letter; margin: 0; }
+
+@media print {
+  html,
+  body,
+  .editor-shell {
+    background: #ffffff !important;
+    display: block !important;
+    min-height: 0;
+  }
+
+  .editor-topbar,
+  .editor-tabs,
+  .mobile-view-switch,
+  .editor-form-pane,
+  .preview-toolbar,
+  .filename-field,
+  .status-banner,
+  .overflow-hint,
+  .cv-measure-layer,
+  .cv-page-number {
+    display: none !important;
+  }
+
+  .editor-workspace {
+    display: block !important;
+    height: auto;
+  }
+
+  .editor-workspace[data-mobile-pane] .preview-pane {
+    background: transparent;
+    border: 0;
+    display: block !important;
+    min-height: 0;
+    overflow: visible;
+    padding: 0;
+  }
+
+  .paper-stage {
+    overflow: visible;
+    padding: 0;
+  }
+
+  .cv-pages {
+    display: block;
+  }
+
+  .cv-pages[data-page-size="a4"] .cv-page { page: resume-a4; }
+  .cv-pages[data-page-size="letter"] .cv-page { page: resume-letter; }
+
+  .cv-page {
+    break-after: page;
+    break-inside: avoid;
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    zoom: 1 !important;
+  }
+
+  .cv-page:last-child { break-after: auto; }
+  .cv-placed[data-active="true"] { box-shadow: none; }
+}
