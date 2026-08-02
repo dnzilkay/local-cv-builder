@@ -1,10 +1,11 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { resolveContactHref } from "@/lib/contact";
 import { fontStack } from "@/lib/fonts";
 import { mmToPt } from "@/lib/layout/units";
 import type { AtomRender } from "@/lib/layout/atoms";
-import type { HeaderSettings, ResumeDocument, Theme } from "@/types/resume";
+import { hasPortrait, type HeaderSettings, type ResumeDocument, type Theme } from "@/types/resume";
 
 /**
  * Tema değerlerini CSS değişkenlerine çevirir. Ölçüm katmanı ile sayfa katmanı aynı
@@ -25,6 +26,9 @@ export function themeVariables(document: ResumeDocument): CSSProperties {
     "--cv-link-decoration": theme.linkUnderline ? "underline" : "none",
     "--cv-heading-align": theme.headingAlign,
     "--cv-sidebar-bg": theme.sidebarBackground ?? "transparent",
+    "--cv-sidebar-text": theme.sidebarTextColor ?? theme.textColor,
+    "--cv-band-bg": theme.headerBand ?? "transparent",
+    "--cv-band-text": theme.headerBandTextColor ?? theme.textColor,
   } as CSSProperties;
 }
 
@@ -34,19 +38,22 @@ function ContactLine({ header, theme }: { header: HeaderSettings; theme: Theme }
   const stacked = theme.contactLayout === "stacked";
   return (
     <p className="cv-contact" data-layout={theme.contactLayout}>
-      {fields.map((field, index) => (
-        <span key={field.id} className="cv-contact-item">
-          {/* Yığın düzende ayraç yerine satır sonu kullanılır. */}
-          {index > 0 && !stacked && <span className="cv-sep"> {header.separator} </span>}
-          {field.href ? (
-            <a href={field.href} style={{ color: theme.accent }}>
-              {field.value}
-            </a>
-          ) : (
-            field.value
-          )}
-        </span>
-      ))}
+      {fields.map((field, index) => {
+        const href = resolveContactHref(field);
+        return (
+          <span key={field.id} className="cv-contact-item">
+            {/* Yığın düzende ayraç yerine satır sonu kullanılır. */}
+            {index > 0 && !stacked && <span className="cv-sep"> {header.separator} </span>}
+            {href ? (
+              <a href={href} style={{ color: theme.accent }}>
+                {field.value}
+              </a>
+            ) : (
+              field.value
+            )}
+          </span>
+        );
+      })}
     </p>
   );
 }
@@ -67,9 +74,11 @@ export function AtomView({ render, document }: { render: AtomRender; document: R
           <ContactLine header={header} theme={theme} />
         </div>
       );
-      if (!header.photo) {
+      // Yerleşim tanımlı olsa da görsel yüklenmemişse portre alanı çizilmez.
+      const banded = Boolean(theme.headerBand);
+      if (!hasPortrait(header.photo)) {
         return (
-          <header className="cv-header" data-align={header.align}>
+          <header className="cv-header" data-align={header.align} data-banded={banded || undefined}>
             {text}
           </header>
         );
@@ -80,6 +89,7 @@ export function AtomView({ render, document }: { render: AtomRender; document: R
           className="cv-header cv-header-with-photo"
           data-align={header.align}
           data-photo={header.photo.position}
+          data-banded={banded || undefined}
         >
           {/* Data URL olduğu için next/image devreye girmez; ayrıca PDF'e de bu
               elemandan okunan konum ve ölçüyle gömülür. */}
@@ -102,6 +112,7 @@ export function AtomView({ render, document }: { render: AtomRender; document: R
           className="cv-heading"
           data-style={theme.headingStyle}
           data-filled={theme.headingBackground || undefined}
+          data-bar={theme.headingAccentBar || undefined}
         >
           {theme.headingStyle === "caps" ? render.title.toLocaleUpperCase(document.locale) : render.title}
         </h2>
@@ -116,7 +127,11 @@ export function AtomView({ render, document }: { render: AtomRender; document: R
       const inline = theme.dateAlign === "inline";
       const meta = [item.organization, item.location].filter(Boolean).join(", ");
       return (
-        <div className="cv-entry-head" data-inline={inline}>
+        <div
+          className="cv-entry-head"
+          data-inline={inline}
+          data-marker={theme.timelineMarker === "line" || undefined}
+        >
           <div className="cv-entry-main">
             <span className="cv-entry-title">{item.title}</span>
             {inline && dates && <span className="cv-entry-dates-inline"> · {dates}</span>}
@@ -135,7 +150,12 @@ export function AtomView({ render, document }: { render: AtomRender; document: R
     case "timelineBullet":
     case "bullet":
       return (
-        <div className="cv-bullet">
+        <div
+          className="cv-bullet"
+          data-marker={
+            render.type === "timelineBullet" && theme.timelineMarker === "line" ? true : undefined
+          }
+        >
           <span className="cv-bullet-mark" aria-hidden="true">
             {theme.bulletChar}
           </span>

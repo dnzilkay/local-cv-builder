@@ -27,10 +27,15 @@ export const defaultTheme: Theme = {
   linkUnderline: false,
   sidebarBackground: null,
   sidebarSide: "right",
+  sidebarTextColor: null,
   headingAlign: "left",
   headingBackground: false,
+  headingAccentBar: false,
   nameCase: "normal",
   contactLayout: "inline",
+  headerBand: null,
+  headerBandTextColor: null,
+  timelineMarker: "none",
 };
 
 export const defaultPage: PageSetup = {

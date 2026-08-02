@@ -13,7 +13,13 @@ import {
   type PDFImage,
 } from "pdf-lib";
 import type { PaginationResult } from "@/lib/layout/paginate";
-import { columnOffset, sidebarBandRect, type PageGeometry } from "@/lib/layout/units";
+import {
+  columnOffset,
+  headerBandHeight,
+  sidebarBandRect,
+  sidebarTop,
+  type PageGeometry,
+} from "@/lib/layout/units";
 import { decodeDataUrl } from "@/lib/photo";
 import { PdfFontSet } from "@/lib/pdf/font-set";
 import { extractFills, extractImages, extractRules, extractTextRuns } from "@/lib/pdf/line-boxes";
@@ -76,17 +82,38 @@ export async function exportResumePdf({
       ? hexToRgb(document.theme.sidebarBackground)
       : null;
 
+  const headerAtom = layout.pages[0]?.columns
+    .flatMap((column) => column.atoms)
+    .find((placed) => placed.atom.render.type === "header");
+  const bandColorHeader = document.theme.headerBand ? hexToRgb(document.theme.headerBand) : null;
+
   for (const layoutPage of layout.pages) {
     const page = doc.addPage([geometry.width, geometry.height]);
 
+    // Başlık bandı yalnızca başlığın bulunduğu sayfada, her şeyin altına çizilir.
+    if (bandColorHeader && headerAtom && layoutPage.index === 0) {
+      const height = headerBandHeight(geometry, headerAtom.height);
+      page.drawRectangle({
+        x: 0,
+        y: geometry.height - height,
+        width: geometry.width,
+        height,
+        color: rgb(bandColorHeader.r, bandColorHeader.g, bandColorHeader.b),
+      });
+    }
+
     // Yan sütun şeridi her sayfada, diğer her şeyin altına çizilir.
     if (bandColor) {
-      const band = sidebarBandRect(geometry, document.theme.sidebarSide);
+      const top = sidebarTop(
+        geometry,
+        layoutPage.index === 0 && headerAtom ? headerAtom.height : null,
+      );
+      const band = sidebarBandRect(geometry, document.theme.sidebarSide, top);
       page.drawRectangle({
         x: band.x,
-        y: 0,
+        y: geometry.height - band.y - band.height,
         width: band.width,
-        height: geometry.height,
+        height: band.height,
         color: rgb(bandColor.r, bandColor.g, bandColor.b),
       });
     }
@@ -163,12 +190,17 @@ export async function exportResumePdf({
           }
         }
 
-        // Başlık altı çizgileri gibi kenarlıklar metin değildir; ayrıca çizilir.
+        // Başlık altı çizgileri, aksan çubukları ve zaman çizelgesi çizgileri
+        // metin değildir; ayrıca çizilir.
         for (const rule of extractRules(element)) {
-          const y = geometry.height - (atomTop + rule.y);
+          const startY = geometry.height - (atomTop + rule.y);
+          const start = { x: columnLeft + rule.x, y: startY };
+          const end = rule.vertical
+            ? { x: columnLeft + rule.x, y: startY - rule.width }
+            : { x: columnLeft + rule.x + rule.width, y: startY };
           page.drawLine({
-            start: { x: columnLeft + rule.x, y },
-            end: { x: columnLeft + rule.x + rule.width, y },
+            start,
+            end,
             thickness: rule.thickness,
             color: rgb(rule.color.r, rule.color.g, rule.color.b),
           });
@@ -279,7 +311,7 @@ function addLinkAnnotation(
   href: string,
   box: { x: number; y: number; width: number; height: number },
 ) {
-  const url = href.startsWith("http") || href.startsWith("mailto:") ? href : `https://${href}`;
+  const url = /^(?:https?:|mailto:|tel:)/i.test(href) ? href : `https://${href}`;
   const annotation = doc.context.obj({
     Type: "Annot",
     Subtype: "Link",

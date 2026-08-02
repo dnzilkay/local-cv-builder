@@ -99,20 +99,34 @@ export type ContactField = {
   label: string;
   value: string;
   href: string;
+  /** Eski belgelerde bulunmayabilir; dolu bir `href` varsa özel, aksi hâlde otomatik kabul edilir. */
+  linkMode?: "auto" | "none" | "custom";
   visible: boolean;
 };
 
 /**
- * Başlık portresi. Görsel, belgeyle birlikte taşınabilsin diye data URL olarak
- * saklanır; yükleme sırasında yeniden boyutlandırıldığı için birkaç on kilobayttır.
+ * Başlık portresi.
+ *
+ * Yerleşim ile görsel bilerek ayrılmıştır: `dataUrl` boşken de bir portre alanı
+ * tanımlı olabilir. Fotoğraflı bir şablon seçildiğinde şablonun öngördüğü şekil,
+ * boyut ve konum belgeye yazılır; kullanıcı fotoğrafını sonradan yüklediğinde
+ * şablonun tasarladığı ölçüde görünür.
+ *
+ * Görsel, belgeyle birlikte taşınabilsin diye data URL olarak saklanır; yükleme
+ * sırasında yeniden boyutlandırıldığı için birkaç on kilobayttır.
  */
 export type HeaderPhoto = {
-  dataUrl: string;
+  dataUrl: string | null;
   shape: "square" | "rounded" | "circle";
   /** Kenar uzunluğu, mm. */
   size: number;
   position: "left" | "right";
 };
+
+/** Portre alanı tanımlı ve içinde bir görsel var mı? */
+export function hasPortrait(photo: HeaderPhoto | null): photo is HeaderPhoto & { dataUrl: string } {
+  return Boolean(photo?.dataUrl);
+}
 
 export type HeaderSettings = {
   fullName: string;
@@ -160,11 +174,21 @@ export type Theme = {
   /** Yan sütuna çekilen dolgu rengi; `null` ise şerit çizilmez. */
   sidebarBackground: string | null;
   sidebarSide: "left" | "right";
+  /** Koyu bir yan şeritte metin okunur kalsın diye ayrı renk. */
+  sidebarTextColor: string | null;
   headingAlign: "left" | "center";
   /** Doğruysa bölüm başlıkları vurgu renginde bir şerit üzerine yazılır. */
   headingBackground: boolean;
+  /** Bölüm başlığının solunda vurgu renginde kısa bir çubuk. */
+  headingAccentBar: boolean;
   nameCase: "normal" | "upper";
   contactLayout: "inline" | "stacked";
+  /** Başlık alanının arkasında kâğıdın kenarına kadar uzanan renkli bant. */
+  headerBand: string | null;
+  /** Bant üzerindeki metin rengi. */
+  headerBandTextColor: string | null;
+  /** Zaman çizelgesi kayıtlarının solunda çizgi ve nokta gösterimi. */
+  timelineMarker: "none" | "line";
 };
 
 export type PageSize = "a4" | "letter";

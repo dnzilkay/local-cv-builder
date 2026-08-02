@@ -103,6 +103,80 @@
   padding: 0.2em 0.5em;
 }
 
+/* Başlığın solunda vurgu renginde kısa çubuk. */
+.cv-heading[data-bar] {
+  border-left: 3px solid var(--cv-accent);
+  padding-left: 0.45em;
+}
+
+/*
+ * Başlık bandı sayfanın arkasına, kâğıdın kenarına kadar çizilir (bkz. `.cv-header-band`).
+ * Başlık atomunun kendisi yalnızca renklerini devralır: eğer bant metnin altına
+ * kâğıt payı da eklemek için padding kullansaydı, ölçüm katmanı başlığı olduğundan
+ * yüksek ölçer ve sayfa düzeni kayardı.
+ */
+.cv-header[data-banded] {
+  color: var(--cv-band-text);
+}
+
+/* Küçük görüntüde sayfalama yapılmadığı için bant doğrudan başlığın arkasına verilir. */
+.doc-thumb .cv-header[data-banded] {
+  background: var(--cv-band-bg);
+  margin: calc(-1 * var(--thumb-pad-top)) calc(-1 * var(--thumb-pad-right)) 0
+    calc(-1 * var(--thumb-pad-left));
+  padding: var(--thumb-pad-top) var(--thumb-pad-right) 0.9em var(--thumb-pad-left);
+}
+
+.cv-header[data-banded] .cv-headline,
+.cv-header[data-banded] .cv-contact,
+.cv-header[data-banded] .cv-sep,
+.cv-header[data-banded] a {
+  color: inherit;
+  opacity: 0.92;
+}
+
+/* Koyu yan şeritte metin okunur kalmalı. */
+.cv-column[data-slot="side"] :where(.cv-heading, .cv-paragraph, .cv-bullet-text, .cv-tags, .cv-pair, .cv-entry-head),
+.cv-surface[data-slot="side"] :where(.cv-heading, .cv-paragraph, .cv-bullet-text, .cv-tags, .cv-pair, .cv-entry-head),
+.doc-thumb-column[data-slot="side"] :where(.cv-heading, .cv-paragraph, .cv-bullet-text, .cv-tags, .cv-pair, .cv-entry-head) {
+  color: var(--cv-sidebar-text);
+}
+
+.cv-column[data-slot="side"] .cv-entry-org,
+.cv-column[data-slot="side"] .cv-entry-dates,
+.cv-column[data-slot="side"] .cv-pair-meta,
+.cv-surface[data-slot="side"] .cv-entry-org,
+.cv-surface[data-slot="side"] .cv-entry-dates,
+.cv-surface[data-slot="side"] .cv-pair-meta,
+.doc-thumb-column[data-slot="side"] .cv-entry-org,
+.doc-thumb-column[data-slot="side"] .cv-pair-meta {
+  color: var(--cv-sidebar-text);
+  opacity: 0.75;
+}
+
+/* Zaman çizelgesi: kayıtların solunda ince çizgi ve nokta. */
+.cv-entry-head[data-marker] {
+  padding-left: 0.85em;
+  position: relative;
+}
+
+.cv-entry-head[data-marker]::before {
+  background: var(--cv-accent);
+  border-radius: 50%;
+  content: "";
+  height: 0.34em;
+  left: 0;
+  position: absolute;
+  top: 0.42em;
+  width: 0.34em;
+}
+
+.cv-bullet[data-marker] {
+  border-left: 1px solid color-mix(in srgb, var(--cv-accent) 30%, transparent);
+  margin-left: 0.16em;
+  padding-left: 0.69em;
+}
+
 .cv-contact[data-layout="stacked"] { display: flex; flex-direction: column; gap: 0.15em; }
 
 .cv-entry-head {
@@ -174,8 +248,15 @@
 .cv-sidebar-band {
   background: var(--cv-sidebar-bg);
   position: absolute;
+}
+
+/* Başlık alanının arkasındaki renkli bant; sayfanın sol kenarından sağ kenarına uzanır. */
+.cv-header-band {
+  background: var(--cv-band-bg);
+  left: 0;
+  position: absolute;
+  right: 0;
   top: 0;
-  bottom: 0;
 }
 
 .cv-placed {

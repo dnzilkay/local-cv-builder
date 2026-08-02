@@ -65,6 +65,7 @@ const contactFieldSchema = z.object({
   label: shortText,
   value: shortText,
   href: shortText,
+  linkMode: z.enum(["auto", "none", "custom"]).optional(),
   visible: z.boolean(),
 });
 
@@ -86,10 +87,15 @@ export const themeSchema = z.object({
   // Sonradan eklenen alanlar varsayılanla tanımlanır; aksi hâlde kayıtlı belgeler elenir.
   sidebarBackground: color.nullable().default(null),
   sidebarSide: z.enum(["left", "right"]).default("right"),
+  sidebarTextColor: color.nullable().default(null),
   headingAlign: z.enum(["left", "center"]).default("left"),
   headingBackground: z.boolean().default(false),
+  headingAccentBar: z.boolean().default(false),
   nameCase: z.enum(["normal", "upper"]).default("normal"),
   contactLayout: z.enum(["inline", "stacked"]).default("inline"),
+  headerBand: color.nullable().default(null),
+  headerBandTextColor: color.nullable().default(null),
+  timelineMarker: z.enum(["none", "line"]).default("none"),
 });
 
 export const pageSchema = z.object({
@@ -114,10 +120,12 @@ export const pageSchema = z.object({
 export const PHOTO_MAX_BYTES = 900_000;
 
 const photoSchema = z.object({
+  // Boş bırakılabilir: portre alanı, içinde görsel olmadan da yerleşim taşır.
   dataUrl: z
     .string()
     .max(PHOTO_MAX_BYTES)
-    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/),
+    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/)
+    .nullable(),
   shape: z.enum(["square", "rounded", "circle"]),
   size: z.number().min(15).max(45),
   position: z.enum(["left", "right"]),

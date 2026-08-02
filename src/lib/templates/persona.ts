@@ -6,7 +6,7 @@ import type { Locale, ResumeDocument } from "@/types/resume";
  * Şablon önizlemelerinde kullanılan ortak persona.
  *
  * Örnek belgeden ayrı tutulur çünkü buradaki metinler kart boyutunda okunaklı olacak
- * kadar kısa seçilmiştir: aynı kişi dokuz şablonda da göründüğü için şablonlar arası
+ * kadar kısa seçilmiştir: aynı kişi her şablonda göründüğü için şablonlar arası
  * fark tipografiden ve düzenden gelir, içerik uzunluğundan değil.
  */
 /**

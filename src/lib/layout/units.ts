@@ -68,14 +68,38 @@ export function columnOffset(
 }
 
 /**
+ * Başlık bandının yüksekliği: üst kenar boşluğu + başlık atomunun kendisi + altında
+ * bir nefes payı. Ölçüme karışmaz, yalnızca arkaya çizilecek dikdörtgeni tanımlar;
+ * önizleme ile PDF aynı fonksiyonu kullandığı için ikisi hiçbir zaman ayrışmaz.
+ */
+export function headerBandHeight(geometry: PageGeometry, headerAtomHeight: number) {
+  return geometry.margins.top + headerAtomHeight + Math.min(geometry.margins.bottom, 14);
+}
+
+/**
  * Yan sütun şeridi kâğıdın kenarına kadar uzanır: kenar boşluğunu da kaplar, aksi
  * hâlde renk bandı sayfanın ortasında asılı kalır. Aynı dikdörtgen PDF'e de çizilir.
  */
-export function sidebarBandRect(geometry: PageGeometry, sidebarSide: "left" | "right") {
+export function sidebarBandRect(
+  geometry: PageGeometry,
+  sidebarSide: "left" | "right",
+  /**
+   * Şeridin başladığı yükseklik. Başlık alanı tam genişlikte aktığı için şerit
+   * sayfanın en üstünden başlarsa ad ve iletişim koyu zeminin üstünde kalır ve
+   * okunmaz; bu yüzden şerit başlığın bittiği yerden aşağı iner.
+   */
+  top = 0,
+) {
   const halfGap = geometry.columnGap / 2;
+  const box = { y: top, height: geometry.height - top };
   if (sidebarSide === "left") {
-    return { x: 0, width: geometry.margins.left + geometry.sideWidth + halfGap };
+    return { ...box, x: 0, width: geometry.margins.left + geometry.sideWidth + halfGap };
   }
   const x = geometry.margins.left + geometry.mainWidth + halfGap;
-  return { x, width: geometry.width - x };
+  return { ...box, x, width: geometry.width - x };
+}
+
+/** Yan şeridin başlayacağı yükseklik: başlığın bulunduğu sayfada onun altından. */
+export function sidebarTop(geometry: PageGeometry, headerHeight: number | null) {
+  return headerHeight === null ? 0 : geometry.margins.top + headerHeight + Math.min(geometry.columnGap, 8);
 }

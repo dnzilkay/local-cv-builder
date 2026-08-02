@@ -2,12 +2,9 @@ import { defaultPage, defaultTheme } from "@/lib/defaults";
 import type { BlockKind, ColumnSlot, Locale, TemplatePackage } from "@/types/resume";
 
 /**
- * Hazır şablonlar kod değil veri olarak tutulur: hepsi tek dosyada aynı
- * `TemplatePackage` şeklini paylaşır, dolayısıyla şema değiştiğinde tek yerde
- * bakım yapılır ve her şablon otomatik olarak aynı doğrulamadan geçer.
- *
- * Blok başlıkları belgeye uygulanırken `applyTemplate` mevcut içeriği eşleştirir;
- * bu yüzden başlıklar TR/EN olarak iki dilde tanımlanır.
+ * Hazır şablonlar kod değil veri olarak tutulur. Meslek veya kariyer aşaması
+ * şablon adına dönüştürülmez; bölümler kullanıcı tarafından serbestçe
+ * sıralanabilir. Blok iskeleti yalnızca önizleme ve ilk sütun dağılımı içindir.
  */
 type OutlineEntry = {
   tr: string;
@@ -38,16 +35,22 @@ const CERTIFICATES: OutlineEntry = { tr: "Sertifikalar", en: "Certifications", k
 const side = (entry: OutlineEntry): OutlineEntry => ({ ...entry, column: "side" });
 const main = (entry: OutlineEntry): OutlineEntry => ({ ...entry, column: "main" });
 
-/*
- * Her şablon ayrı bir yaklaşımı temsil eder; aralarındaki fark yalnızca punto ve
- * renk değil, sayfanın kurgusu: yan şeridin olup olmadığı ve hangi tarafta durduğu,
- * başlıkların hizası ve dolgusu, adın yazımı, iletişimin tek satır mı yığın mı olduğu.
- * Aynı imzayı taşıyan iki şablon bulunmaması testle korunur.
- */
+const SINGLE_COLUMN = [SUMMARY, EXPERIENCE, EDUCATION, PROJECTS, SKILLS, LANGUAGES];
+const TWO_COLUMN = [
+  main(SUMMARY),
+  main(EXPERIENCE),
+  main(EDUCATION),
+  main(PROJECTS),
+  side(SKILLS),
+  side(LANGUAGES),
+  side(CERTIFICATES),
+];
+
+/* Altı fotoğrafsız, dört fotoğraflı ve birbirinden ayrı on görünüm. */
 const PRESETS: PresetDefinition[] = [
   {
     id: "ats-single",
-    name: { tr: "ATS Tek Sütun", en: "ATS Single Column" },
+    name: { tr: "ATS Sade", en: "ATS Simple" },
     description: {
       tr: "En güvenli varsayılan. Tek sütun, ince çizgili başlıklar, süs yok.",
       en: "The safest default. One column, hairline headings, no ornament.",
@@ -55,59 +58,51 @@ const PRESETS: PresetDefinition[] = [
     theme: {},
     page: {},
     header: {},
-    outline: [SUMMARY, EXPERIENCE, EDUCATION, SKILLS, PROJECTS, LANGUAGES],
+    outline: SINGLE_COLUMN,
   },
   {
-    id: "compact",
-    name: { tr: "Kompakt", en: "Compact" },
+    id: "modern",
+    name: { tr: "Modern", en: "Modern" },
     description: {
-      tr: "Uzun geçmişi tek sayfaya sıkıştırır: küçük punto, dar boşluk, BÜYÜK HARF başlıklar.",
-      en: "Squeezes a long history onto one page: small type, tight spacing, CAPS headings.",
+      tr: "Temiz tipografi, kontrollü vurgu rengi ve belirgin bölüm başlıkları.",
+      en: "Clean typography, controlled accent colour and distinctive section headings.",
     },
     theme: {
-      baseFontSize: 9.25,
-      lineHeight: 1.22,
-      headingScale: 1.1,
-      sectionGap: 7,
-      itemGap: 4,
-      headingStyle: "caps",
-      dateAlign: "inline",
+      accent: "#0f766e",
+      headingColored: true,
+      headingStyle: "plain",
+      headingAccentBar: true,
+      sectionGap: 13,
+      timelineMarker: "line",
     },
-    page: { margins: { top: 12, right: 13, bottom: 12, left: 13 } },
-    header: { nameSizeDelta: 5 },
-    outline: [SUMMARY, EXPERIENCE, PROJECTS, SKILLS, EDUCATION],
+    page: { margins: { top: 18, right: 18, bottom: 18, left: 18 } },
+    header: { nameSizeDelta: 9 },
+    outline: SINGLE_COLUMN,
   },
   {
-    id: "two-column",
-    name: { tr: "İki Sütun", en: "Two Column" },
+    id: "corporate",
+    name: { tr: "Kurumsal", en: "Corporate" },
     description: {
-      tr: "Sağda gri şerit: yetkinlikler ve diller ayrı bir alanda toplanır.",
-      en: "A grey band on the right gathers skills and languages in their own space.",
+      tr: "Sağda açık gri yan sütun; ciddi, dengeli ve kolay taranan bir düzen.",
+      en: "A pale grey right sidebar; restrained, balanced and easy to scan.",
     },
     theme: {
       sectionGap: 10,
       itemGap: 6,
       sidebarBackground: "#f1f2f0",
       sidebarSide: "right",
-      contactLayout: "inline",
+      headingStyle: "rule",
     },
     page: { columns: 2, sideColumnRatio: 0.33, columnGap: 9 },
     header: {},
-    outline: [
-      main(SUMMARY),
-      main(EXPERIENCE),
-      main(EDUCATION),
-      side(SKILLS),
-      side(LANGUAGES),
-      side(CERTIFICATES),
-    ],
+    outline: TWO_COLUMN,
   },
   {
     id: "serif-classic",
-    name: { tr: "Serif Klasik", en: "Serif Classic" },
+    name: { tr: "Klasik", en: "Classic" },
     description: {
-      tr: "Ortalanmış ad ve bölüm başlıkları, serif tipografi, geniş kenarlar.",
-      en: "Centred name and section headings, serif type, generous margins.",
+      tr: "Ortalanmış ad ve başlıklar, serif tipografi ve geniş kenar boşlukları.",
+      en: "Centred name and headings, serif typography and generous margins.",
     },
     theme: {
       fontId: "source-serif-4",
@@ -122,112 +117,14 @@ const PRESETS: PresetDefinition[] = [
     },
     page: { margins: { top: 22, right: 24, bottom: 22, left: 24 } },
     header: { align: "center", nameSizeDelta: 7 },
-    outline: [SUMMARY, EDUCATION, EXPERIENCE, { tr: "Yayınlar", en: "Publications", kind: "pairs" }, SKILLS, LANGUAGES],
-  },
-  {
-    id: "photo-modern",
-    name: { tr: "Fotoğraflı Modern", en: "Modern with Photo" },
-    description: {
-      tr: "Solda koyu yeşil şerit ve portre; iletişim alt alta dizilir.",
-      en: "A deep green band and portrait on the left; contact details stack.",
-    },
-    theme: {
-      accent: "#2b5f57",
-      headingColored: true,
-      headingStyle: "plain",
-      sectionGap: 11,
-      sidebarBackground: "#e7efec",
-      sidebarSide: "left",
-      contactLayout: "stacked",
-    },
-    page: { columns: 2, sideColumnRatio: 0.34, columnGap: 9 },
-    header: { photo: { shape: "circle", size: 28, position: "left" }, nameSizeDelta: 9 },
-    outline: [main(SUMMARY), main(EXPERIENCE), main(EDUCATION), side(SKILLS), side(LANGUAGES), side(CERTIFICATES)],
-  },
-  {
-    id: "executive",
-    name: { tr: "Yönetici", en: "Executive" },
-    description: {
-      tr: "Büyük harf ad, koyu dolgulu başlık şeritleri, bol boşluk.",
-      en: "An uppercase name, solid heading bars and plenty of breathing room.",
-    },
-    theme: {
-      baseFontSize: 10.5,
-      lineHeight: 1.45,
-      headingScale: 1.05,
-      sectionGap: 16,
-      itemGap: 9,
-      headingStyle: "caps",
-      headingBackground: true,
-      accent: "#1b2a3a",
-      nameCase: "upper",
-    },
-    page: { margins: { top: 20, right: 20, bottom: 20, left: 20 }, maxPages: 2 },
-    header: { nameSizeDelta: 11 },
-    outline: [
-      SUMMARY,
-      { tr: "Öne Çıkan Başarılar", en: "Key Achievements", kind: "bullets" },
-      EXPERIENCE,
-      { tr: "Kurul ve Danışmanlık", en: "Board & Advisory", kind: "pairs" },
-      EDUCATION,
-      SKILLS,
-    ],
-  },
-  {
-    id: "graduate",
-    name: { tr: "Yeni Mezun", en: "Graduate" },
-    description: {
-      tr: "Eğitim ve projeler önde; solda açık mavi şerit, iletişim yığın hâlinde.",
-      en: "Education and projects first, a pale blue band on the left, stacked contact.",
-    },
-    theme: {
-      sectionGap: 11,
-      itemGap: 6,
-      accent: "#2f5d8a",
-      headingColored: true,
-      sidebarBackground: "#eef3f8",
-      sidebarSide: "left",
-      contactLayout: "stacked",
-    },
-    page: { columns: 2, sideColumnRatio: 0.3, columnGap: 8, maxPages: 1 },
-    header: {},
-    outline: [
-      main(SUMMARY),
-      main(EDUCATION),
-      main(PROJECTS),
-      main({ tr: "Staj ve Deneyim", en: "Internships & Experience", kind: "timeline" }),
-      side(SKILLS),
-      side(LANGUAGES),
-      side({ tr: "İlgi Alanları", en: "Interests", kind: "bullets" }),
-    ],
-  },
-  {
-    id: "technical",
-    name: { tr: "Teknik", en: "Technical" },
-    description: {
-      tr: "Yetkinlikler en üstte, tarihler başlık yanında; anahtar kelime taraması için sıkı düzen.",
-      en: "Skills first, dates inline with titles — a dense layout built for keyword scans.",
-    },
-    theme: {
-      fontId: "carlito",
-      baseFontSize: 9.75,
-      lineHeight: 1.28,
-      sectionGap: 9,
-      itemGap: 5,
-      headingStyle: "underline",
-      dateAlign: "inline",
-      accent: "#334155",
-    },
-    page: { margins: { top: 14, right: 15, bottom: 14, left: 15 } },
-    header: {},
-    outline: [SUMMARY, SKILLS, EXPERIENCE, PROJECTS, CERTIFICATES, EDUCATION],
+    outline: SINGLE_COLUMN,
   },
   {
     id: "minimal",
     name: { tr: "Minimal", en: "Minimal" },
     description: {
-      tr: "Çizgisiz, renksiz, ortalanmış başlıklar; her şeyi tipografi taşır.",
-      en: "No rules, no colour, centred headings — typography carries everything.",
+      tr: "Çizgisiz, renksiz ve ortalanmış; görsel hiyerarşiyi yalnızca tipografi kurar.",
+      en: "Rule-free, colour-free and centred; typography alone builds the hierarchy.",
     },
     theme: {
       headingStyle: "plain",
@@ -242,7 +139,118 @@ const PRESETS: PresetDefinition[] = [
     },
     page: { margins: { top: 20, right: 26, bottom: 20, left: 26 } },
     header: { align: "center", nameSizeDelta: 5 },
-    outline: [SUMMARY, EXPERIENCE, EDUCATION, SKILLS, PROJECTS],
+    outline: [SUMMARY, EXPERIENCE, EDUCATION, PROJECTS, SKILLS],
+  },
+  {
+    id: "creative",
+    name: { tr: "Yaratıcı", en: "Creative" },
+    description: {
+      tr: "Güçlü üst bant, büyük ad ve renkli başlıklarla daha karakterli bir görünüm.",
+      en: "A strong header band, large name and coloured headings create a bolder look.",
+    },
+    theme: {
+      accent: "#6d2847",
+      headerBand: "#6d2847",
+      headerBandTextColor: "#ffffff",
+      headingColored: true,
+      headingStyle: "caps",
+      headingBackground: true,
+      nameCase: "upper",
+      sectionGap: 14,
+    },
+    page: { margins: { top: 18, right: 18, bottom: 18, left: 18 } },
+    header: { nameSizeDelta: 11 },
+    outline: SINGLE_COLUMN,
+  },
+  {
+    id: "photo-modern",
+    name: { tr: "Modern Portre", en: "Modern Portrait" },
+    description: {
+      tr: "Renkli üst bantta sağ portre; temiz tipografi ve modern vurgu çizgileri.",
+      en: "A right portrait in a coloured header band with clean type and modern accents.",
+    },
+    theme: {
+      accent: "#0f766e",
+      headerBand: "#0f766e",
+      headerBandTextColor: "#ffffff",
+      headingColored: true,
+      headingStyle: "plain",
+      headingAccentBar: true,
+      sectionGap: 13,
+      timelineMarker: "line",
+    },
+    page: { margins: { top: 18, right: 18, bottom: 16, left: 18 } },
+    header: { photo: { shape: "circle", size: 26, position: "right" }, nameSizeDelta: 10 },
+    outline: SINGLE_COLUMN,
+  },
+  {
+    id: "photo-corporate",
+    name: { tr: "Kurumsal Portre", en: "Corporate Portrait" },
+    description: {
+      tr: "Solda açık renkli yan sütun, düzenli iletişim alanı ve ölçülü portre.",
+      en: "A pale left sidebar, orderly contact area and restrained portrait treatment.",
+    },
+    theme: {
+      accent: "#2f5d8a",
+      headingColored: true,
+      headingStyle: "underline",
+      sidebarBackground: "#eef3f8",
+      sidebarSide: "left",
+      contactLayout: "stacked",
+      sectionGap: 11,
+      itemGap: 6,
+    },
+    page: { columns: 2, sideColumnRatio: 0.31, columnGap: 8 },
+    header: { photo: { shape: "rounded", size: 26, position: "left" }, nameSizeDelta: 8 },
+    outline: TWO_COLUMN,
+  },
+  {
+    id: "photo-classic",
+    name: { tr: "Klasik Portre", en: "Classic Portrait" },
+    description: {
+      tr: "Serif tipografi, sağ üstte yuvarlatılmış portre ve geleneksel çizgiler.",
+      en: "Serif typography, a rounded portrait at top right and traditional rules.",
+    },
+    theme: {
+      fontId: "source-serif-4",
+      baseFontSize: 10.5,
+      lineHeight: 1.4,
+      headingStyle: "rule",
+      headingColored: true,
+      accent: "#7a2e2e",
+      nameCase: "upper",
+      sectionGap: 12,
+    },
+    page: { margins: { top: 19, right: 20, bottom: 19, left: 20 } },
+    header: { photo: { shape: "rounded", size: 30, position: "right" }, nameSizeDelta: 8 },
+    outline: SINGLE_COLUMN,
+  },
+  {
+    id: "photo-creative",
+    name: { tr: "Yaratıcı Portre", en: "Creative Portrait" },
+    description: {
+      tr: "Koyu lacivert yan sütun, altın vurgu ve şeridin içinde dairesel portre.",
+      en: "A deep navy sidebar, gold accents and a circular portrait inside the band.",
+    },
+    theme: {
+      accent: "#c9a227",
+      headingColored: true,
+      headingStyle: "caps",
+      sectionGap: 12,
+      sidebarBackground: "#152238",
+      sidebarTextColor: "#f2f4f8",
+      sidebarSide: "left",
+      contactLayout: "stacked",
+      timelineMarker: "line",
+    },
+    page: {
+      columns: 2,
+      sideColumnRatio: 0.36,
+      columnGap: 9,
+      margins: { top: 16, right: 16, bottom: 16, left: 14 },
+    },
+    header: { photo: { shape: "circle", size: 30, position: "left" }, nameSizeDelta: 9 },
+    outline: TWO_COLUMN,
   },
 ];
 

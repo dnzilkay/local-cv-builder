@@ -134,17 +134,20 @@ export function extractFills(root: HTMLElement): FillBox[] {
 
 export type RuleLine = {
   x: number;
-  /** Atomun üst kenarına göre çizginin dikey konumu (pt). */
+  /** Atomun üst kenarına göre çizginin başlangıç noktası (pt). */
   y: number;
+  /** Çizginin uzunluğu; dikey çizgilerde yükseklik olarak okunur. */
   width: number;
   thickness: number;
+  vertical: boolean;
   color: { r: number; g: number; b: number };
 };
 
 /**
- * Metin olmayan görsel öğeleri (bölüm başlıklarının altındaki çizgiler gibi) toplar.
- * Bunlar PDF'te ayrıca çizilir; metin katmanına karışmadıkları için ATS çıkarımını
- * etkilemezler.
+ * Metin olmayan çizgileri toplar: bölüm başlıklarının altındaki kurallar, başlık
+ * aksan çubukları ve zaman çizelgesinin dikey çizgisi. Dört kenar da okunur, çünkü
+ * yalnızca alt kenarla yetinilseydi sol kenarlıkla çizilen aksanlar önizlemede
+ * görünüp PDF'te kaybolurdu.
  */
 export function extractRules(root: HTMLElement): RuleLine[] {
   const origin = root.getBoundingClientRect();
@@ -153,17 +156,33 @@ export function extractRules(root: HTMLElement): RuleLine[] {
 
   for (const element of elements) {
     const style = window.getComputedStyle(element);
-    const thickness = pxToPt(parseFloat(style.borderBottomWidth) || 0);
-    if (thickness <= 0 || style.borderBottomStyle === "none") continue;
     const rect = element.getBoundingClientRect();
-    if (rect.width <= 0) continue;
-    rules.push({
-      x: pxToPt(rect.left - origin.left),
-      y: pxToPt(rect.bottom - origin.top),
-      width: pxToPt(rect.width),
-      thickness,
-      color: parseColor(style.borderBottomColor),
-    });
+    if (rect.width <= 0 && rect.height <= 0) continue;
+
+    const left = pxToPt(rect.left - origin.left);
+    const top = pxToPt(rect.top - origin.top);
+    const width = pxToPt(rect.width);
+    const height = pxToPt(rect.height);
+
+    const sides = [
+      { w: style.borderBottomWidth, s: style.borderBottomStyle, c: style.borderBottomColor, x: left, y: top + height, len: width, vertical: false },
+      { w: style.borderTopWidth, s: style.borderTopStyle, c: style.borderTopColor, x: left, y: top, len: width, vertical: false },
+      { w: style.borderLeftWidth, s: style.borderLeftStyle, c: style.borderLeftColor, x: left, y: top, len: height, vertical: true },
+      { w: style.borderRightWidth, s: style.borderRightStyle, c: style.borderRightColor, x: left + width, y: top, len: height, vertical: true },
+    ];
+
+    for (const side of sides) {
+      const thickness = pxToPt(parseFloat(side.w) || 0);
+      if (thickness <= 0 || side.s === "none" || side.len <= 0) continue;
+      rules.push({
+        x: side.x,
+        y: side.y,
+        width: side.len,
+        thickness,
+        vertical: side.vertical,
+        color: parseColor(side.c),
+      });
+    }
   }
   return rules;
 }

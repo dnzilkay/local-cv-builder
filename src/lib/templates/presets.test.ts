@@ -17,7 +17,7 @@ describe("hazır şablonlar", () => {
   it("kimlikler benzersiz ve iki dilde eşit sayıda", () => {
     const tr = builtInTemplates("tr");
     const en = builtInTemplates("en");
-    expect(tr).toHaveLength(9);
+    expect(tr).toHaveLength(10);
     expect(new Set(tr.map((template) => template.id)).size).toBe(tr.length);
     expect(en.map((template) => template.id)).toEqual(tr.map((template) => template.id));
   });
@@ -36,6 +36,10 @@ describe("hazır şablonlar", () => {
         template.theme.contactLayout,
         template.theme.fontId,
         template.theme.dateAlign,
+        template.theme.headerBand ?? "none",
+        template.theme.headingAccentBar,
+        template.theme.timelineMarker,
+        template.header.photo ? `${template.header.photo.position}-${template.header.photo.shape}` : "none",
       ].join("|"),
     );
     expect(new Set(signatures).size).toBe(signatures.length);
@@ -52,8 +56,37 @@ describe("hazır şablonlar", () => {
       stackedContact: all.some((t) => t.theme.contactLayout === "stacked"),
       inlineDates: all.some((t) => t.theme.dateAlign === "inline"),
       serif: all.some((t) => t.theme.fontId === "source-serif-4"),
+      headerBand: all.some((t) => t.theme.headerBand),
+      accentBar: all.some((t) => t.theme.headingAccentBar),
+      timelineLine: all.some((t) => t.theme.timelineMarker === "line"),
+      darkSidebar: all.some((t) => t.theme.sidebarTextColor),
     };
     expect(Object.entries(used).filter(([, value]) => !value)).toEqual([]);
+  });
+
+  it("galeri altı fotoğrafsız ve dört fotoğraflı şablona ayrılır", () => {
+    const withoutPhoto = builtInTemplates("tr").filter((template) => !template.header.photo);
+    const withPhoto = builtInTemplates("tr").filter((template) => template.header.photo);
+    expect(withoutPhoto).toHaveLength(6);
+    expect(withPhoto).toHaveLength(4);
+    // Hepsi aynı yerde aynı biçimde duran portreler olmamalı.
+    const placements = new Set(
+      withPhoto.map((t) => `${t.header.photo!.position}-${t.header.photo!.shape}`),
+    );
+    expect(placements.size).toBeGreaterThanOrEqual(3);
+  });
+
+  it("koyu yan şeritte metin rengi tanımlanır", () => {
+    for (const template of builtInTemplates("tr")) {
+      // Okunurluk: koyu bir şeride koyu metin bırakılamaz.
+      if (template.theme.sidebarTextColor) expect(template.theme.sidebarBackground).toBeTruthy();
+    }
+  });
+
+  it("bant kullanan şablon bant metni rengini de tanımlar", () => {
+    for (const template of builtInTemplates("tr")) {
+      if (template.theme.headerBand) expect(template.theme.headerBandTextColor).toBeTruthy();
+    }
   });
 
   it("yan şerit yalnızca iki sütunlu şablonlarda tanımlanır", () => {
@@ -84,27 +117,44 @@ describe("hazır şablonlar", () => {
     const experienceBefore = document.blocks.find((block) => block.title === "Deneyim");
     expect(experienceBefore?.content.kind).toBe("timeline");
 
-    const applied = applyTemplate(document, findTemplate("tr", "two-column")!);
+    const applied = applyTemplate(document, findTemplate("tr", "corporate")!);
     const experienceAfter = applied.blocks.find((block) => block.title === "Deneyim");
     expect(experienceAfter?.content).toEqual(experienceBefore?.content);
     expect(applied.page.columns).toBe(2);
   });
 
-  it("iskelette yeri olmayan bloklar iki sütunda sayfanın başına fırlamaz", () => {
+  it("şablon uygulamak bölüm sırasını ve sayısını değiştirmez", () => {
     const document = createSampleDocument("tr");
-    // "Projeler" iki sütunlu şablonun iskeletinde yok; kaybolmamalı ama
-    // `full` kalıp sütunlardan önce akmamalı da.
-    const applied = applyTemplate(document, findTemplate("tr", "two-column")!);
-    const projects = applied.blocks.find((block) => block.title === "Projeler");
-    expect(projects).toBeDefined();
-    expect(projects?.column).toBe("main");
+    const orderBefore = document.blocks.map((block) => block.id);
+    const applied = applyTemplate(document, findTemplate("tr", "corporate")!);
+    expect(applied.blocks.map((block) => block.id)).toEqual(orderBefore);
+    expect(applied.blocks).toHaveLength(document.blocks.length);
     expect(applied.blocks.every((block) => block.column !== "full")).toBe(true);
   });
 
-  it("fotoğraflı şablon, yüklenmiş portre yokken portre uydurmaz", () => {
+  it("fotoğraflı şablon, görsel olmadan da yerleşimi belgeye taşır", () => {
     const document = createSampleDocument("tr");
-    const applied = applyTemplate(document, findTemplate("tr", "photo-modern")!);
-    expect(applied.header.photo).toBeNull();
+    expect(document.header.photo).toBeNull();
+
+    const template = findTemplate("tr", "photo-modern")!;
+    const applied = applyTemplate(document, template);
+
+    // Görsel uydurulmaz ama şablonun öngördüğü ölçüler saklanır; kullanıcı
+    // fotoğrafını sonradan yüklediğinde şablonun tasarladığı boyutta görünür.
+    expect(applied.header.photo?.dataUrl).toBeNull();
+    expect(applied.header.photo?.size).toBe(template.header.photo?.size);
+    expect(applied.header.photo?.shape).toBe(template.header.photo?.shape);
+    expect(applied.header.photo?.position).toBe(template.header.photo?.position);
+  });
+
+  it("fotoğrafsız şablon, yüklenmiş portreyi silmez", () => {
+    const document = createSampleDocument("tr");
+    const dataUrl = "data:image/jpeg;base64,AAAA";
+    document.header.photo = { dataUrl, shape: "square", size: 20, position: "right" };
+
+    const applied = applyTemplate(document, findTemplate("tr", "ats-single")!);
+    expect(applied.header.photo?.dataUrl).toBe(dataUrl);
+    expect(applied.header.photo?.size).toBe(20);
   });
 
   it("fotoğraflı şablon, mevcut portrenin yerleşimini günceller ama görseli korur", () => {
@@ -115,7 +165,7 @@ describe("hazır şablonlar", () => {
     const applied = applyTemplate(document, findTemplate("tr", "photo-modern")!);
     expect(applied.header.photo?.dataUrl).toBe(dataUrl);
     expect(applied.header.photo?.shape).toBe("circle");
-    expect(applied.header.photo?.position).toBe("left");
+    expect(applied.header.photo?.position).toBe("right");
   });
 
   it("bilinmeyen kimlik için null döner", () => {

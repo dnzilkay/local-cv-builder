@@ -4,7 +4,14 @@ import { memo, type CSSProperties, type RefObject } from "react";
 import { AtomView, themeVariables } from "@/components/preview/AtomView";
 import type { LayoutAtom } from "@/lib/layout/atoms";
 import type { PaginationResult } from "@/lib/layout/paginate";
-import { columnOffset, ptToPx, sidebarBandRect, type PageGeometry } from "@/lib/layout/units";
+import {
+  columnOffset,
+  headerBandHeight,
+  ptToPx,
+  sidebarBandRect,
+  sidebarTop,
+  type PageGeometry,
+} from "@/lib/layout/units";
 import type { ColumnSlot, ResumeDocument } from "@/types/resume";
 
 const px = (pt: number) => `${ptToPx(pt)}px`;
@@ -63,6 +70,9 @@ export function MeasureLayer({
           <div
             key={slot}
             className="cv-surface"
+            // PDF metin rengi bu katmandan okunur; yan sütun işareti burada da
+            // bulunmazsa koyu şeritteki metin siyah olarak gömülür.
+            data-slot={slot}
             style={{ width: px(columnWidth(slot, geometry, document.page.columns)) }}
           >
             {slotAtoms.map((atom) => (
@@ -91,10 +101,14 @@ export function ResumePreview({
   onSelectBlock?: (blockId: string) => void;
 }) {
   const columns = document.page.columns;
-  const band =
-    columns === 2 && document.theme.sidebarBackground
-      ? sidebarBandRect(geometry, document.theme.sidebarSide)
-      : null;
+
+  // Başlık bandı ve yan şerit, başlığın bulunduğu sayfada onun yüksekliğine göre konumlanır.
+  const headerAtom = layout.pages[0]?.columns
+    .flatMap((column) => column.atoms)
+    .find((placed) => placed.atom.render.type === "header");
+  const bandHeight =
+    document.theme.headerBand && headerAtom ? headerBandHeight(geometry, headerAtom.height) : 0;
+  const sidebarEnabled = columns === 2 && Boolean(document.theme.sidebarBackground);
 
   return (
     <div className="cv-pages" style={{ ...themeVariables(document), ["--cv-zoom" as string]: zoom }}>
@@ -111,12 +125,25 @@ export function ResumePreview({
             paddingLeft: px(geometry.margins.left),
           }}
         >
-          {band && (
-            <div
-              className="cv-sidebar-band"
-              style={{ left: px(band.x), width: px(band.width) }}
-              aria-hidden="true"
-            />
+          {sidebarEnabled &&
+            (() => {
+              const top = sidebarTop(geometry, page.index === 0 && headerAtom ? headerAtom.height : null);
+              const rect = sidebarBandRect(geometry, document.theme.sidebarSide, top);
+              return (
+                <div
+                  className="cv-sidebar-band"
+                  style={{
+                    left: px(rect.x),
+                    width: px(rect.width),
+                    top: px(rect.y),
+                    height: px(rect.height),
+                  }}
+                  aria-hidden="true"
+                />
+              );
+            })()}
+          {bandHeight > 0 && page.index === 0 && (
+            <div className="cv-header-band" style={{ height: px(bandHeight) }} aria-hidden="true" />
           )}
           <div className="cv-page-body">
             {page.columns.map((column) => {
@@ -126,6 +153,9 @@ export function ResumePreview({
                 <div
                   key={column.slot}
                   className="cv-column"
+                  // Koyu yan şeritte metin rengini değiştiren kurallar bu işarete bağlı;
+                  // ölçüm katmanı ile sayfa katmanı aynı seçicilerle eşleşmeli.
+                  data-slot={column.slot}
                   style={{ left: px(left), width: px(width) }}
                 >
                   {column.atoms.map((placed) => (
