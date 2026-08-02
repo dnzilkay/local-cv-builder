@@ -51,6 +51,18 @@ Kalite kontrolleri:
 npm test && npm run typecheck && npm run lint && npm run build
 ```
 
+Uzun içeriğin önizlemeden indirilen PDF'in metin katmanına eksiksiz geçtiğini
+Chromium ile uçtan uca doğrulamak için:
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+GitHub Actions, her push ve pull request'te kalite kontrollerini ve bu E2E akışını
+çalıştırır; başarısız E2E denemelerinde ekran görüntüsü, video ve trace raporunu
+artifact olarak saklar.
+
 ## Mimari
 
 | Katman | Dosya | Sorumluluk |
