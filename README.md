@@ -10,10 +10,9 @@ sayfa düzeni ve tipografi tek tek ayarlanabilir, önizleme ile PDF birebir ayn�
   adlandırılır, sürüklenerek sıralanır, gizlenir, çoğaltılır ve beş içerik tipinden
   birine dönüştürülür (serbest metin, zaman çizelgesi, etiket grupları, ad–detay
   listesi, madde listesi). Tip değiştirilirse mevcut metin en yakın alana taşınır.
-- **Dokuz hazır şablon.** ATS Tek Sütun, Kompakt, İki Sütun, Serif Klasik, Fotoğraflı
-  Modern, Yönetici, Yeni Mezun, Teknik ve Minimal. Şablon uygulamak yazdığın metni
-  silmez; yalnızca tipografiyi, sayfa düzenini ve bölüm iskeletini değiştirir ve tek
-  adımda geri alınır.
+- **On hazır şablon.** Galeri altı fotoğrafsız ve dört fotoğraflı görünüm olarak
+  ayrılır. Şablon uygulamak yazılan metni veya bölüm sırasını değiştirmez;
+  yalnızca görünümü ve sütun dağılımını günceller ve tek adımda geri alınır.
 - **İsteğe bağlı portre.** Başlık alanına fotoğraf eklenebilir (daire/yuvarlak/kare,
   sol veya sağ, boyutu ayarlanır). Görsel kareye kırpılıp küçültülerek belgeye gömülür,
   PDF'e gerçek görsel olarak yazılır ve ATS panelinde hangi ülkelerde önerilmediği
@@ -23,7 +22,8 @@ sayfa düzeni ve tipografi tek tek ayarlanabilir, önizleme ile PDF birebir ayn�
   "Hedefe sığdır", metne dokunmadan tipografiyi ve kenar boşluklarını ölçekler.
 - **Ayarlanabilir tipografi.** Yazı ailesi, gövde boyutu, satır aralığı, başlık
   ölçeği, bölüm/öğe aralıkları, başlık stili, madde işareti, renkler, kenar
-  boşlukları, tek veya iki sütun; ayrıca blok başına boyut ve aralık geçersiz kılma.
+  boşlukları, tek veya iki sütun; ayrıca Sıkı/Dengeli/Ferah hızlı yoğunluk
+  seçimleri ve blok başına boyut ve aralık geçersiz kılma.
 - **WYSIWYG PDF.** PDF, önizlemenin ekran görüntüsü değildir: ölçüm katmanından
   okunan gerçek metin satırları `pdf-lib` ile yazılır. Çıktı seçilebilir, aranabilir
   ve doğru okuma sırasındadır; bağlantılar tıklanabilir kalır.
