@@ -29,6 +29,13 @@ describe("ATS scoring", () => {
     expect(result.issues.some((item) => item.category === "parseability")).toBe(true);
   });
 
+  it("PDF doğrulamasından sonra içerik değiştiğinde güncel olmayan çıktıyı kullanmaz", () => {
+    const document = createSampleDocument("tr");
+    const result = calculateAts(document, "", document.jobDescription, "stale");
+    expect(result.parseability).toBe(0);
+    expect(result.issues.some((item) => item.message.includes("son PDF doğrulamasından sonra değişti"))).toBe(true);
+  });
+
   it("iki sütunlu düzeni yerleşim riski olarak bildirir", () => {
     const document = createSampleDocument("tr");
     document.page = { ...document.page, columns: 2 };

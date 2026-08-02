@@ -1,5 +1,5 @@
 import { blockText } from "@/lib/blocks";
-import type { AtsIssue, AtsResult, Locale, ResumeDocument } from "@/types/resume";
+import { hasPortrait, type AtsIssue, type AtsResult, type Locale, type ResumeDocument } from "@/types/resume";
 
 const stopWords: Record<Locale, Set<string>> = {
   tr: new Set(["ve", "veya", "ile", "bir", "bu", "için", "olan", "olarak", "en", "da", "de", "mi"]),
@@ -42,6 +42,7 @@ function issue(issues: AtsIssue[], value: Omit<AtsIssue, "id">) {
 }
 
 const pick = (locale: Locale, tr: string, en: string) => (locale === "tr" ? tr : en);
+export type PdfVerificationStatus = "unverified" | "verified" | "stale";
 
 /**
  * Puan bir işe alım garantisi değildir; belgenin makine tarafından ne kadar güvenilir
@@ -52,6 +53,7 @@ export function calculateAts(
   document: ResumeDocument,
   extractedPdfText = "",
   jobDescription = document.jobDescription,
+  pdfStatus: PdfVerificationStatus = extractedPdfText ? "verified" : "unverified",
 ): AtsResult {
   const issues: AtsIssue[] = [];
   const locale = document.locale;
@@ -66,12 +68,14 @@ export function calculateAts(
     issue(issues, {
       level: "warning",
       category: "parseability",
-      message: pick(locale, "PDF henüz oluşturulmadı.", "No PDF has been generated yet."),
-      suggestion: pick(
-        locale,
-        "PDF oluştur’a basınca çıktı metni okunur ve bu bölüm gerçek ölçümle dolar.",
-        "Generate the PDF to measure the real extracted text.",
-      ),
+      message:
+        pdfStatus === "stale"
+          ? pick(locale, "CV, son PDF doğrulamasından sonra değişti.", "The resume changed after its last PDF verification.")
+          : pick(locale, "PDF henüz doğrulanmadı.", "The PDF has not been verified yet."),
+      suggestion:
+        pdfStatus === "stale"
+          ? pick(locale, "Güncel içerikle yeniden PDF doğrulaması yap.", "Verify the PDF again with the current content.")
+          : pick(locale, "PDF doğrulaması metin katmanının gerçekten okunabildiğini ölçer.", "PDF verification measures whether the text layer can actually be read."),
     });
   } else {
     parseability += 25;
@@ -140,7 +144,7 @@ export function calculateAts(
       ),
     });
   }
-  if (document.header.photo) {
+  if (hasPortrait(document.header.photo)) {
     issue(issues, {
       level: "warning",
       category: "layout",
