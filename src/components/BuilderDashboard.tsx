@@ -1,12 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
 import { TemplateGallery } from "@/components/editor/TemplateGallery";
 import { DocumentLightbox } from "@/components/preview/DocumentLightbox";
 import { DocumentThumbnail } from "@/components/preview/DocumentThumbnail";
 import { createBlankDocument, createSampleDocument, duplicateDocument } from "@/lib/defaults";
+import {
+  createBackupFilename,
+  exportResumeBackup,
+  importResumeBackup,
+  MAX_BACKUP_BYTES,
+} from "@/lib/backup";
 import {
   clearAllLocalData,
   deleteDocument,
@@ -15,7 +21,7 @@ import {
   saveDocument,
   type DocumentSummary,
 } from "@/lib/db";
-import { applyTemplate } from "@/lib/packages";
+import { applyTemplate, downloadBytes } from "@/lib/packages";
 import { getLocalePreference, setLocalePreference } from "@/lib/preferences";
 import type { Locale, ResumeDocument, TemplatePackage } from "@/types/resume";
 
@@ -24,6 +30,7 @@ export function BuilderDashboard() {
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [locale, setLocale] = useState<Locale>("tr");
   const [status, setStatus] = useState("");
+  const importInputRef = useRef<HTMLInputElement>(null);
   /**
    * Yeni belgede başlangıç içeriği. Şablon seçimiyle dik bir tercih olduğu için
    * ayrı bir kart değil, galerinin üstünde tek bir anahtar olarak sunulur.
@@ -72,6 +79,45 @@ export function BuilderDashboard() {
     }
     await saveDocument(duplicateDocument(source));
     await refresh();
+  }
+
+  async function backupOne(summary: DocumentSummary) {
+    const source = await getDocument(summary.id);
+    if (!source) {
+      setStatus("Bu belge okunamadı, yedeklenemedi.");
+      return;
+    }
+    try {
+      downloadBytes(exportResumeBackup([source]), createBackupFilename(source.title), "application/json");
+      setStatus(`“${source.title}” JSON yedeği indirildi.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "CV yedeklenemedi.");
+    }
+  }
+
+  async function backupAll() {
+    try {
+      const sources = await Promise.all(
+        documents.filter((document) => !document.broken).map((document) => getDocument(document.id)),
+      );
+      const readable = sources.filter((document): document is ResumeDocument => Boolean(document));
+      downloadBytes(exportResumeBackup(readable), createBackupFilename(), "application/json");
+      setStatus(`${readable.length} CV tek JSON yedeğinde indirildi.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "CV’ler yedeklenemedi.");
+    }
+  }
+
+  async function restoreBackup(file: File) {
+    try {
+      if (file.size > MAX_BACKUP_BYTES) throw new Error("JSON yedeği 50 MB boyut sınırını aşıyor.");
+      const restored = importResumeBackup(new Uint8Array(await file.arrayBuffer()));
+      await Promise.all(restored.map((document) => saveDocument(document)));
+      await refresh();
+      setStatus(`${restored.length} CV geri yüklendi; mevcut belgelerin üzerine yazılmadı.`);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Yedek geri yüklenemedi.");
+    }
   }
 
   async function remove(document: DocumentSummary) {
@@ -143,13 +189,32 @@ export function BuilderDashboard() {
         />
       </section>
 
-      {status && <p className="inline-status">{status}</p>}
+      {status && <p className="inline-status" role="status" aria-live="polite">{status}</p>}
 
       <section className="documents-section">
         <div className="section-title-row">
           <h2>Yerel belgeler</h2>
           <div className="section-title-actions">
             <span>{documents.length} belge</span>
+            <input
+              ref={importInputRef}
+              type="file"
+              className="sr-only"
+              accept=".json,application/json"
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                if (file) void restoreBackup(file);
+                event.currentTarget.value = "";
+              }}
+            />
+            <button type="button" className="small-button" onClick={() => importInputRef.current?.click()}>
+              Yedeği yükle
+            </button>
+            {documents.some((document) => !document.broken) && (
+              <button type="button" className="small-button" onClick={() => void backupAll()}>
+                Tümünü yedekle
+              </button>
+            )}
             {documents.length > 0 && (
               <button type="button" className="danger-text small-button" onClick={() => void clearAll()}>
                 Tümünü sil
@@ -192,6 +257,13 @@ export function BuilderDashboard() {
                 </button>
                 <time>{new Date(document.updatedAt).toLocaleDateString("tr-TR")}</time>
                 <div className="row-actions">
+                  <button
+                    disabled={document.broken}
+                    title={document.broken ? "Okunamayan belge yedeklenemez" : undefined}
+                    onClick={() => void backupOne(document)}
+                  >
+                    Yedekle
+                  </button>
                   <button onClick={() => void duplicate(document)}>Çoğalt</button>
                   <button className="danger-text" onClick={() => void remove(document)}>
                     Sil

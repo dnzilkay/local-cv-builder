@@ -30,7 +30,9 @@ sayfa düzeni ve tipografi tek tek ayarlanabilir, önizleme ile PDF birebir ayn�
 - **Açıklanabilir ATS değerlendirmesi.** Ayrıştırılabilirlik puanı, üretilen PDF'in
   metin katmanı `pdf.js` ile geri okunarak hesaplanır — tahmin değil, ölçüm.
 - **Yerel ve gizli.** Hesap, sunucu, analitik veya ağ isteği yok. Belgeler
-  tarayıcının IndexedDB alanında tutulur.
+  tarayıcının IndexedDB alanında tutulur. Tek CV veya bütün arşiv sürümlü JSON
+  yedeği olarak indirilebilir ve başka bir tarayıcıda mevcut belgelerin üzerine
+  yazmadan geri yüklenebilir.
 
 ## Çalıştırma
 
@@ -55,6 +57,7 @@ npm test && npm run typecheck && npm run lint && npm run build
 | --- | --- | --- |
 | Veri modeli | `src/types/resume.ts` | Blok, tema, sayfa düzeni tipleri |
 | Doğrulama | `src/lib/resume-schema.ts`, `src/lib/migrate.ts` | Zod şeması ve v1 → v2 taşıma |
+| Yedekleme | `src/lib/backup.ts` | Sürümlü JSON dışa/içe aktarma ve sınır kontrolleri |
 | Şablonlar | `src/lib/templates/presets.ts` | Hazır düzenler; kod değil veri |
 | Yerleşim | `src/lib/layout/atoms.ts` | Belgeyi bölünemez atomlara ayırır |
 | Sayfalama | `src/lib/layout/paginate.ts` | Saf, test edilebilir sayfa bölme |
