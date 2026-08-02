@@ -7,6 +7,9 @@ import { mmToPt } from "@/lib/layout/units";
 import type { AtomRender } from "@/lib/layout/atoms";
 import { hasPortrait, type HeaderSettings, type ResumeDocument, type Theme } from "@/types/resume";
 
+/** Atom çizimi; bloklar, sayfa ayarları ve ATS metni gibi belge alanlarına ihtiyaç duymaz. */
+export type AtomViewDocument = Pick<ResumeDocument, "title" | "locale" | "header" | "theme">;
+
 /**
  * Tema değerlerini CSS değişkenlerine çevirir. Ölçüm katmanı ile sayfa katmanı aynı
  * değişkenleri kullandığı için ikisinin ölçüleri birebir örtüşür.
@@ -58,7 +61,7 @@ function ContactLine({ header, theme }: { header: HeaderSettings; theme: Theme }
   );
 }
 
-export function AtomView({ render, document }: { render: AtomRender; document: ResumeDocument }) {
+export function AtomView({ render, document }: { render: AtomRender; document: AtomViewDocument }) {
   const { theme, header } = document;
 
   switch (render.type) {

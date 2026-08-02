@@ -1,8 +1,12 @@
 "use client";
 
-import { memo, type CSSProperties, type RefObject } from "react";
-import { AtomView, themeVariables } from "@/components/preview/AtomView";
-import type { LayoutAtom } from "@/lib/layout/atoms";
+import { memo, useMemo, type CSSProperties, type RefObject } from "react";
+import {
+  AtomView,
+  themeVariables,
+  type AtomViewDocument,
+} from "@/components/preview/AtomView";
+import { sameLayoutAtom, type LayoutAtom } from "@/lib/layout/atoms";
 import type { PaginationResult } from "@/lib/layout/paginate";
 import {
   columnOffset,
@@ -36,14 +40,60 @@ const MeasuredAtom = memo(function MeasuredAtom({
   document,
 }: {
   atom: LayoutAtom;
-  document: ResumeDocument;
+  document: AtomViewDocument;
 }) {
   return (
     <div data-atom-id={atom.id} style={atomStyle(atom)}>
       <AtomView render={atom.render} document={document} />
     </div>
   );
-});
+}, sameMeasuredAtom);
+
+function sameMeasuredAtom(
+  previous: { atom: LayoutAtom; document: AtomViewDocument },
+  next: { atom: LayoutAtom; document: AtomViewDocument },
+) {
+  if (!sameLayoutAtom(previous.atom, next.atom)) return false;
+  if (previous.document === next.document) return true;
+
+  const before = previous.document;
+  const after = next.document;
+  switch (next.atom.render.type) {
+    case "header":
+      return (
+        before.title === after.title &&
+        before.locale === after.locale &&
+        before.header === after.header &&
+        before.theme.nameCase === after.theme.nameCase &&
+        before.theme.headerBand === after.theme.headerBand &&
+        before.theme.accent === after.theme.accent &&
+        before.theme.contactLayout === after.theme.contactLayout
+      );
+    case "blockHeading":
+      return (
+        before.locale === after.locale &&
+        before.theme.headingStyle === after.theme.headingStyle &&
+        before.theme.headingBackground === after.theme.headingBackground &&
+        before.theme.headingAccentBar === after.theme.headingAccentBar
+      );
+    case "timelineHead":
+      return (
+        before.theme.dateAlign === after.theme.dateAlign &&
+        before.theme.timelineMarker === after.theme.timelineMarker
+      );
+    case "timelineBullet":
+      return (
+        before.theme.bulletChar === after.theme.bulletChar &&
+        before.theme.timelineMarker === after.theme.timelineMarker
+      );
+    case "bullet":
+      return before.theme.bulletChar === after.theme.bulletChar;
+    case "paragraph":
+    case "tagGroup":
+    case "pair":
+      return true;
+  }
+}
 
 /**
  * Ekran dışındaki ölçüm katmanı. Sayfadaki gerçek sütun genişlikleriyle render eder,
@@ -60,6 +110,17 @@ export function MeasureLayer({
   geometry: PageGeometry;
   containerRef: RefObject<HTMLDivElement | null>;
 }) {
+  // Metin yazılırken tam belge nesnesi değişir; atom görünümünün kullandığı bu
+  // dört referans ise aynı kalır. Böylece değişmeyen ölçüm atomları memo'dan çıkar.
+  const atomDocument = useMemo<AtomViewDocument>(
+    () => ({
+      title: document.title,
+      locale: document.locale,
+      header: document.header,
+      theme: document.theme,
+    }),
+    [document.header, document.locale, document.theme, document.title],
+  );
   const slots: ColumnSlot[] = document.page.columns === 2 ? ["full", "main", "side"] : ["full"];
   return (
     <div ref={containerRef} aria-hidden="true" className="cv-measure-layer" style={themeVariables(document)}>
@@ -76,7 +137,7 @@ export function MeasureLayer({
             style={{ width: px(columnWidth(slot, geometry, document.page.columns)) }}
           >
             {slotAtoms.map((atom) => (
-              <MeasuredAtom key={atom.id} atom={atom} document={document} />
+              <MeasuredAtom key={atom.id} atom={atom} document={atomDocument} />
             ))}
           </div>
         );

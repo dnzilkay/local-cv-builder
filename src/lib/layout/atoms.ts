@@ -43,6 +43,57 @@ export type AtomLineSplit = {
   lines: string[];
 };
 
+/**
+ * `buildAtoms` her belge güncellemesinde yeni nesneler üretir. Ölçüm katmanı için
+ * önemli alanlar aynıysa atomun görünümü de aynıdır ve React mevcut DOM'u güvenle
+ * yeniden kullanabilir.
+ */
+export function sameLayoutAtom(previous: LayoutAtom, next: LayoutAtom) {
+  return (
+    previous.id === next.id &&
+    previous.blockId === next.blockId &&
+    previous.column === next.column &&
+    previous.spaceBefore === next.spaceBefore &&
+    previous.keepWithNext === next.keepWithNext &&
+    previous.breakBefore === next.breakBefore &&
+    previous.fontSize === next.fontSize &&
+    previous.headingSize === next.headingSize &&
+    sameAtomRender(previous.render, next.render)
+  );
+}
+
+function sameAtomRender(previous: AtomRender, next: AtomRender) {
+  if (previous.type !== next.type) return false;
+
+  switch (previous.type) {
+    case "header":
+      return true;
+    case "blockHeading":
+      return next.type === "blockHeading" && previous.title === next.title;
+    case "paragraph":
+      return next.type === "paragraph" && previous.text === next.text;
+    case "timelineHead":
+      return next.type === "timelineHead" && previous.item === next.item;
+    case "timelineBullet":
+      return (
+        next.type === "timelineBullet" &&
+        previous.text === next.text &&
+        previous.itemId === next.itemId &&
+        previous.continuation === next.continuation
+      );
+    case "tagGroup":
+      return next.type === "tagGroup" && previous.group === next.group;
+    case "pair":
+      return next.type === "pair" && previous.pair === next.pair;
+    case "bullet":
+      return (
+        next.type === "bullet" &&
+        previous.text === next.text &&
+        previous.continuation === next.continuation
+      );
+  }
+}
+
 /** Yalnızca sayfa arasında güvenle bölünebilen düz metin atomlarının kaynağını verir. */
 export function splittableAtomText(atom: LayoutAtom) {
   switch (atom.render.type) {

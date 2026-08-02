@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createBlock } from "@/lib/blocks";
 import { createBlankDocument, createSampleDocument } from "@/lib/defaults";
-import { buildAtoms, splitAtomsAtMeasuredLines } from "@/lib/layout/atoms";
+import { buildAtoms, sameLayoutAtom, splitAtomsAtMeasuredLines } from "@/lib/layout/atoms";
 
 describe("buildAtoms", () => {
   it("gövdesi boş bir bölümü kâğıda hiç koymaz", () => {
@@ -43,6 +43,40 @@ describe("buildAtoms", () => {
     const document = createSampleDocument("tr");
     document.blocks = document.blocks.map((block) => ({ ...block, column: "side" as const }));
     expect(buildAtoms(document).every((atom) => atom.column === "full")).toBe(true);
+  });
+
+  it("yeniden üretilen ama değişmeyen atomları ölçüm için eşit kabul eder", () => {
+    const document = createSampleDocument("tr");
+    const first = buildAtoms(document);
+    const second = buildAtoms({ ...document, jobDescription: "Yalnızca ATS alanı değişti." });
+
+    expect(first.every((atom, index) => atom !== second[index])).toBe(true);
+    expect(first.every((atom, index) => sameLayoutAtom(atom, second[index]))).toBe(true);
+  });
+
+  it("yalnızca metni değişen paragraf atomunu farklı kabul eder", () => {
+    const document = createSampleDocument("tr");
+    const summary = document.blocks.find((block) => block.content.kind === "text");
+    if (!summary || summary.content.kind !== "text") throw new Error("Özet bulunamadı.");
+    const summaryContent = summary.content;
+    const first = buildAtoms(document);
+    const changed = {
+      ...document,
+      blocks: document.blocks.map((block) =>
+        block.id === summary.id
+          ? { ...block, content: { ...summaryContent, text: `${summaryContent.text} Yeni cümle.` } }
+          : block,
+      ),
+    };
+    const second = new Map(buildAtoms(changed).map((atom) => [atom.id, atom]));
+    const changedIds = first
+      .filter((atom) => {
+        const next = second.get(atom.id);
+        return !next || !sameLayoutAtom(atom, next);
+      })
+      .map((atom) => atom.id);
+
+    expect(changedIds).toEqual([`${summary.id}:p0`]);
   });
 
   it("ölçülen paragraf satırlarını sırasını ve boşluklarını koruyarak atomlara böler", () => {
