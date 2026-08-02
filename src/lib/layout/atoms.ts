@@ -120,6 +120,17 @@ function blockAtoms(block: ResumeBlock, document: ResumeDocument): LayoutAtom[] 
     }
     case "timeline": {
       content.items.forEach((item) => {
+        // Tamamen boş bir kayıt (yeni eklenmiş ama doldurulmamış) kâğıda düşmez.
+        const filled =
+          item.title.trim() ||
+          item.organization.trim() ||
+          item.location.trim() ||
+          item.startDate.trim() ||
+          item.endDate.trim() ||
+          item.description.trim() ||
+          item.highlights.some((line) => line.trim());
+        if (!filled) return;
+
         const hasHighlights = item.highlights.some((line) => line.trim().length > 0);
         push(
           `${item.id}:head`,
@@ -166,6 +177,14 @@ function blockAtoms(block: ResumeBlock, document: ResumeDocument): LayoutAtom[] 
       break;
     }
   }
+
+  /**
+   * Gövdesi tamamen boş bir blok kâğıda hiç düşmez. Şablon iskeletleri doldurulmayı
+   * bekleyen bölümler önerir; bunlar editörde durmaya devam eder ama yalnız başına
+   * bir başlık ne belgede iyi görünür ne de ATS tarafında anlamlı okunur.
+   */
+  const hasBody = result.some((atom) => atom.render.type !== "blockHeading");
+  if (!hasBody) return [];
 
   if (result.length > 0 && block.style.pageBreakBefore) {
     result[0].breakBefore = true;
