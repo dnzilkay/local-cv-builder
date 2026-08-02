@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ResumeEditor } from "@/components/ResumeEditor";
 
-export const metadata: Metadata = { title: "Editör" };
+export const metadata: Metadata = { title: "Editör / Editor" };
 
 export default async function ResumeEditorPage({
   params,

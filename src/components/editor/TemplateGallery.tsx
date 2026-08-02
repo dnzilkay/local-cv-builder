@@ -12,7 +12,7 @@ type PhotoFilter = "without" | "with";
 export function TemplateGallery({
   locale,
   activeName,
-  actionLabel = "Uygula",
+  actionLabel,
   onApply,
   previewWidth = 168,
 }: {
@@ -25,6 +25,8 @@ export function TemplateGallery({
   /** Kart genişliği; dar editör panelinde küçük, dashboard'da geniş kullanılır. */
   previewWidth?: number;
 }) {
+  const tr = locale === "tr";
+  const resolvedActionLabel = actionLabel ?? (tr ? "Uygula" : "Apply");
   const allTemplates = useMemo(() => builtInTemplates(locale), [locale]);
   const [photoFilter, setPhotoFilter] = useState<PhotoFilter>("without");
   const templates = useMemo(
@@ -80,25 +82,25 @@ export function TemplateGallery({
               type="button"
               className="template-zoom-button"
               onClick={() => setZoomed(template)}
-              aria-label={`${template.name} şablonunu büyüt`}
+              aria-label={tr ? `${template.name} şablonunu büyüt` : `Enlarge ${template.name} template`}
             >
               <TemplatePreview template={template} locale={locale} width={previewWidth} />
               <span className="template-zoom-hint" aria-hidden="true">
-                Büyüt
+                {tr ? "Büyüt" : "Enlarge"}
               </span>
             </button>
             <div className="template-meta">
               <strong>{template.name}</strong>
               <small>{template.description}</small>
               <div className="template-tags">
-                <span>{template.page.columns === 2 ? "İki sütun" : "Tek sütun"}</span>
+                <span>{template.page.columns === 2 ? (tr ? "İki sütun" : "Two columns") : (tr ? "Tek sütun" : "One column")}</span>
                 <span>{FONTS[template.theme.fontId].label}</span>
                 <span>{template.theme.baseFontSize} pt</span>
-                {template.header.photo && <span className="tag-accent">Fotoğraflı</span>}
+                {template.header.photo && <span className="tag-accent">{tr ? "Fotoğraflı" : "With photo"}</span>}
               </div>
             </div>
             <button type="button" className="secondary-button" onClick={() => onApply(template)}>
-              {actionLabel}
+              {resolvedActionLabel}
             </button>
           </article>
         ))}
@@ -109,7 +111,7 @@ export function TemplateGallery({
           document={personaForTemplate(zoomed, locale)}
           title={zoomed.name}
           subtitle={zoomed.description}
-          actionLabel={actionLabel}
+          actionLabel={resolvedActionLabel}
           onClose={() => setZoomed(null)}
           onAction={() => {
             const template = zoomed;

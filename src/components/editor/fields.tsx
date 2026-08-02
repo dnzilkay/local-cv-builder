@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { Locale } from "@/types/resume";
 
 export function Field({
   label,
@@ -156,12 +157,14 @@ export function Toggle({
 /** Sürüklenebilir kart başlığı: taşıma tutamacı, klavye düğmeleri ve eylemler. */
 export function SortableCardHeader({
   title,
+  locale = "tr",
   onMoveUp,
   onMoveDown,
   onRemove,
   extra,
 }: {
   title: ReactNode;
+  locale?: Locale;
   onMoveUp: () => void;
   onMoveDown: () => void;
   onRemove: () => void;
@@ -175,13 +178,13 @@ export function SortableCardHeader({
       <div className="sortable-title">{title}</div>
       {extra}
       <div className="sortable-actions">
-        <button type="button" aria-label="Yukarı taşı" onClick={onMoveUp}>
+        <button type="button" aria-label={locale === "tr" ? "Yukarı taşı" : "Move up"} onClick={onMoveUp}>
           ↑
         </button>
-        <button type="button" aria-label="Aşağı taşı" onClick={onMoveDown}>
+        <button type="button" aria-label={locale === "tr" ? "Aşağı taşı" : "Move down"} onClick={onMoveDown}>
           ↓
         </button>
-        <button type="button" aria-label="Sil" className="danger-text" onClick={onRemove}>
+        <button type="button" aria-label={locale === "tr" ? "Sil" : "Delete"} className="danger-text" onClick={onRemove}>
           ✕
         </button>
       </div>

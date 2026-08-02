@@ -39,9 +39,14 @@ export function BuilderDashboard() {
   /** Listedeki küçük görüntüler için yüklenen tam belgeler. */
   const [loaded, setLoaded] = useState<Record<string, ResumeDocument>>({});
   const [preview, setPreview] = useState<ResumeDocument | null>(null);
+  const text = dashboardText[locale];
 
   useEffect(() => {
-    queueMicrotask(() => setLocale(getLocalePreference()));
+    queueMicrotask(() => {
+      const preferred = getLocalePreference();
+      setLocale(preferred);
+      document.documentElement.lang = preferred;
+    });
     void refresh();
   }, []);
 
@@ -74,7 +79,7 @@ export function BuilderDashboard() {
   async function duplicate(summary: DocumentSummary) {
     const source = await getDocument(summary.id);
     if (!source) {
-      setStatus("Bu belge okunamadı, çoğaltılamadı.");
+      setStatus(text.unreadableDuplicate);
       return;
     }
     await saveDocument(duplicateDocument(source));
@@ -84,14 +89,14 @@ export function BuilderDashboard() {
   async function backupOne(summary: DocumentSummary) {
     const source = await getDocument(summary.id);
     if (!source) {
-      setStatus("Bu belge okunamadı, yedeklenemedi.");
+      setStatus(text.unreadableBackup);
       return;
     }
     try {
       downloadBytes(exportResumeBackup([source]), createBackupFilename(source.title), "application/json");
-      setStatus(`“${source.title}” JSON yedeği indirildi.`);
+      setStatus(text.backupDownloaded(source.title));
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "CV yedeklenemedi.");
+      setStatus(locale === "tr" && error instanceof Error ? error.message : text.backupFailed);
     }
   }
 
@@ -102,26 +107,26 @@ export function BuilderDashboard() {
       );
       const readable = sources.filter((document): document is ResumeDocument => Boolean(document));
       downloadBytes(exportResumeBackup(readable), createBackupFilename(), "application/json");
-      setStatus(`${readable.length} CV tek JSON yedeğinde indirildi.`);
+      setStatus(text.allBackedUp(readable.length));
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "CV’ler yedeklenemedi.");
+      setStatus(locale === "tr" && error instanceof Error ? error.message : text.allBackupFailed);
     }
   }
 
   async function restoreBackup(file: File) {
     try {
-      if (file.size > MAX_BACKUP_BYTES) throw new Error("JSON yedeği 50 MB boyut sınırını aşıyor.");
+      if (file.size > MAX_BACKUP_BYTES) throw new Error(text.backupTooLarge);
       const restored = importResumeBackup(new Uint8Array(await file.arrayBuffer()));
       await Promise.all(restored.map((document) => saveDocument(document)));
       await refresh();
-      setStatus(`${restored.length} CV geri yüklendi; mevcut belgelerin üzerine yazılmadı.`);
+      setStatus(text.restored(restored.length));
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Yedek geri yüklenemedi.");
+      setStatus(locale === "tr" && error instanceof Error ? error.message : text.restoreFailed);
     }
   }
 
   async function remove(document: DocumentSummary) {
-    if (!window.confirm(`“${document.title}” silinsin mi? Bu işlem geri alınamaz.`)) return;
+    if (!window.confirm(text.confirmDelete(document.title))) return;
     await deleteDocument(document.id);
     await refresh();
   }
@@ -129,14 +134,14 @@ export function BuilderDashboard() {
   async function clearAll() {
     if (
       !window.confirm(
-        `${documents.length} belgenin tamamı bu cihazdan silinecek. Bu işlem geri alınamaz. Devam edilsin mi?`,
+        text.confirmDeleteAll(documents.length),
       )
     ) {
       return;
     }
     await clearAllLocalData();
     await refresh();
-    setStatus("Bütün yerel belgeler silindi.");
+    setStatus(text.allDeleted);
   }
 
   return (
@@ -144,11 +149,11 @@ export function BuilderDashboard() {
       <AppHeader compact />
       <section className="dashboard-hero">
         <div>
-          <p className="eyebrow">Yalnızca bu cihazda</p>
-          <h1>CV’lerin</h1>
-          <p>Hesap yok, sunucu yok. Belgeler tarayıcındaki IndexedDB’de kalır.</p>
+          <p className="eyebrow">{text.localOnly}</p>
+          <h1>{text.resumes}</h1>
+          <p>{text.localDescription}</p>
         </div>
-        <div className="locale-toggle" aria-label="Dil seçimi">
+        <div className="locale-toggle" aria-label={text.languageSelection}>
           {(["tr", "en"] as Locale[]).map((item) => (
             <button
               className={locale === item ? "active" : ""}
@@ -156,6 +161,7 @@ export function BuilderDashboard() {
               onClick={() => {
                 setLocale(item);
                 setLocalePreference(item);
+                document.documentElement.lang = item;
               }}
             >
               {item.toUpperCase()}
@@ -164,11 +170,11 @@ export function BuilderDashboard() {
         </div>
       </section>
 
-      <section className="start-section" aria-label="Yeni CV oluştur">
+      <section className="start-section" aria-label={text.createNew}>
         <div className="start-bar">
           <div>
-            <h2>Bir şablon seç, başla</h2>
-            <p>Şablon yalnızca düzeni belirler; bölümleri sonra istediğin gibi değiştirebilirsin.</p>
+            <h2>{text.chooseTemplate}</h2>
+            <p>{text.templateHint}</p>
           </div>
           <div className="start-options">
             <label className="switch-label">
@@ -177,14 +183,14 @@ export function BuilderDashboard() {
                 checked={withSample}
                 onChange={(event) => setWithSample(event.target.checked)}
               />
-              Örnek içerikle doldur
+              {text.useSample}
             </label>
           </div>
         </div>
 
         <TemplateGallery
           locale={locale}
-          actionLabel="Bu şablonla başla"
+          actionLabel={text.startWithTemplate}
           onApply={(template) => void createFromTemplate(template)}
         />
       </section>
@@ -193,9 +199,9 @@ export function BuilderDashboard() {
 
       <section className="documents-section">
         <div className="section-title-row">
-          <h2>Yerel belgeler</h2>
+            <h2>{text.localDocuments}</h2>
           <div className="section-title-actions">
-            <span>{documents.length} belge</span>
+            <span>{text.documentCount(documents.length)}</span>
             <input
               ref={importInputRef}
               type="file"
@@ -208,24 +214,24 @@ export function BuilderDashboard() {
               }}
             />
             <button type="button" className="small-button" onClick={() => importInputRef.current?.click()}>
-              Yedeği yükle
+              {text.restoreBackup}
             </button>
             {documents.some((document) => !document.broken) && (
               <button type="button" className="small-button" onClick={() => void backupAll()}>
-                Tümünü yedekle
+                {text.backupAll}
               </button>
             )}
             {documents.length > 0 && (
               <button type="button" className="danger-text small-button" onClick={() => void clearAll()}>
-                Tümünü sil
+                {text.deleteAll}
               </button>
             )}
           </div>
         </div>
         {documents.length === 0 ? (
           <div className="empty-state">
-            <strong>Henüz CV yok.</strong>
-            <p>Yukarıdaki şablonlardan biriyle yeni bir CV oluşturabilirsin.</p>
+            <strong>{text.noResumes}</strong>
+            <p>{text.noResumesHint}</p>
           </div>
         ) : (
           <div className="document-list">
@@ -236,7 +242,7 @@ export function BuilderDashboard() {
                     type="button"
                     className="document-thumb-button"
                     onClick={() => setPreview(loaded[document.id])}
-                    aria-label={`${document.title} önizlemesini büyüt`}
+                    aria-label={text.enlargePreview(document.title)}
                   >
                     <DocumentThumbnail document={loaded[document.id]} width={54} heightRatio={0.9} />
                   </button>
@@ -250,23 +256,23 @@ export function BuilderDashboard() {
                     <strong>{document.title}</strong>
                     <small>
                       {document.broken
-                        ? "Bu belge güncel biçime taşınamadı"
-                        : `${document.targetRole || "Hedef pozisyon belirtilmedi"} · ${document.blockCount} bölüm · ${document.locale.toUpperCase()}`}
+                        ? text.brokenDocument
+                        : `${document.targetRole || text.noTargetRole} · ${text.blockCount(document.blockCount)} · ${document.locale.toUpperCase()}`}
                     </small>
                   </span>
                 </button>
-                <time>{new Date(document.updatedAt).toLocaleDateString("tr-TR")}</time>
+                <time>{new Date(document.updatedAt).toLocaleDateString(locale === "tr" ? "tr-TR" : "en-US")}</time>
                 <div className="row-actions">
                   <button
                     disabled={document.broken}
-                    title={document.broken ? "Okunamayan belge yedeklenemez" : undefined}
+                    title={document.broken ? text.unreadableCannotBackup : undefined}
                     onClick={() => void backupOne(document)}
                   >
-                    Yedekle
+                    {text.backup}
                   </button>
-                  <button onClick={() => void duplicate(document)}>Çoğalt</button>
+                  <button onClick={() => void duplicate(document)}>{text.duplicate}</button>
                   <button className="danger-text" onClick={() => void remove(document)}>
-                    Sil
+                    {text.delete}
                   </button>
                 </div>
               </article>
@@ -279,8 +285,8 @@ export function BuilderDashboard() {
         <DocumentLightbox
           document={preview}
           title={preview.title}
-          subtitle={`${preview.blocks.filter((block) => block.visible).length} bölüm`}
-          actionLabel="Düzenle"
+          subtitle={text.blockCount(preview.blocks.filter((block) => block.visible).length)}
+          actionLabel={text.edit}
           onClose={() => setPreview(null)}
           onAction={() => router.push(`/builder/${preview.id}`)}
         />
@@ -288,3 +294,28 @@ export function BuilderDashboard() {
     </main>
   );
 }
+
+const dashboardText = {
+  tr: {
+    unreadableDuplicate: "Bu belge okunamadı, çoğaltılamadı.", unreadableBackup: "Bu belge okunamadı, yedeklenemedi.",
+    backupDownloaded: (title: string) => `“${title}” JSON yedeği indirildi.`, backupFailed: "CV yedeklenemedi.",
+    allBackedUp: (count: number) => `${count} CV tek JSON yedeğinde indirildi.`, allBackupFailed: "CV’ler yedeklenemedi.",
+    backupTooLarge: "JSON yedeği 50 MB boyut sınırını aşıyor.", restored: (count: number) => `${count} CV geri yüklendi; mevcut belgelerin üzerine yazılmadı.`, restoreFailed: "Yedek geri yüklenemedi.",
+    confirmDelete: (title: string) => `“${title}” silinsin mi? Bu işlem geri alınamaz.`, confirmDeleteAll: (count: number) => `${count} belgenin tamamı bu cihazdan silinecek. Bu işlem geri alınamaz. Devam edilsin mi?`, allDeleted: "Bütün yerel belgeler silindi.",
+    localOnly: "Yalnızca bu cihazda", resumes: "CV’lerin", localDescription: "Hesap yok, sunucu yok. Belgeler tarayıcındaki IndexedDB’de kalır.", languageSelection: "Dil seçimi", createNew: "Yeni CV oluştur",
+    chooseTemplate: "Bir şablon seç, başla", templateHint: "Şablon yalnızca düzeni belirler; bölümleri sonra istediğin gibi değiştirebilirsin.", useSample: "Örnek içerikle doldur", startWithTemplate: "Bu şablonla başla",
+    localDocuments: "Yerel belgeler", documentCount: (count: number) => `${count} belge`, restoreBackup: "Yedeği yükle", backupAll: "Tümünü yedekle", deleteAll: "Tümünü sil",
+    noResumes: "Henüz CV yok.", noResumesHint: "Yukarıdaki şablonlardan biriyle yeni bir CV oluşturabilirsin.", enlargePreview: (title: string) => `${title} önizlemesini büyüt`, brokenDocument: "Bu belge güncel biçime taşınamadı", noTargetRole: "Hedef pozisyon belirtilmedi", blockCount: (count: number) => `${count} bölüm`, unreadableCannotBackup: "Okunamayan belge yedeklenemez", backup: "Yedekle", duplicate: "Çoğalt", delete: "Sil", edit: "Düzenle",
+  },
+  en: {
+    unreadableDuplicate: "This document could not be read or duplicated.", unreadableBackup: "This document could not be read or backed up.",
+    backupDownloaded: (title: string) => `Downloaded a JSON backup of “${title}”.`, backupFailed: "The resume could not be backed up.",
+    allBackedUp: (count: number) => `Downloaded ${count} resumes in one JSON backup.`, allBackupFailed: "The resumes could not be backed up.",
+    backupTooLarge: "The JSON backup exceeds the 50 MB limit.", restored: (count: number) => `Restored ${count} resumes without overwriting existing documents.`, restoreFailed: "The backup could not be restored.",
+    confirmDelete: (title: string) => `Delete “${title}”? This cannot be undone.`, confirmDeleteAll: (count: number) => `Delete all ${count} documents from this device? This cannot be undone.`, allDeleted: "All local documents were deleted.",
+    localOnly: "Only on this device", resumes: "Your resumes", localDescription: "No account, no server. Documents stay in your browser's IndexedDB.", languageSelection: "Language selection", createNew: "Create a new resume",
+    chooseTemplate: "Choose a template and start", templateHint: "A template only sets the layout; you can change every section later.", useSample: "Fill with sample content", startWithTemplate: "Start with this template",
+    localDocuments: "Local documents", documentCount: (count: number) => `${count} document${count === 1 ? "" : "s"}`, restoreBackup: "Restore backup", backupAll: "Back up all", deleteAll: "Delete all",
+    noResumes: "No resumes yet.", noResumesHint: "Create one with a template above.", enlargePreview: (title: string) => `Enlarge preview of ${title}`, brokenDocument: "This document could not be migrated", noTargetRole: "No target role", blockCount: (count: number) => `${count} section${count === 1 ? "" : "s"}`, unreadableCannotBackup: "An unreadable document cannot be backed up", backup: "Back up", duplicate: "Duplicate", delete: "Delete", edit: "Edit",
+  },
+} as const;

@@ -11,23 +11,26 @@ import type {
   TagGroup,
   TimelineItem,
 } from "@/types/resume";
+import type { Locale } from "@/types/resume";
 
 type Props = {
   content: BlockContent;
+  locale: Locale;
   onChange: (content: BlockContent) => void;
 };
 
-export function BlockContentEditor({ content, onChange }: Props) {
+export function BlockContentEditor({ content, locale, onChange }: Props) {
+  const text = contentText[locale];
   switch (content.kind) {
     case "text":
       return (
         <TextArea
-          label="Metin"
+          label={text.text}
           rows={6}
           value={content.text}
           maxLength={SAFE_TEXT_MAX_LENGTH}
-          placeholder="Boş satır bırakarak yeni paragraf başlatabilirsin."
-          hint={`${content.text.trim().length} / ${SAFE_TEXT_MAX_LENGTH} karakter · boş satır yeni paragraf açar`}
+          placeholder={text.textPlaceholder}
+          hint={text.characterHint(content.text.trim().length)}
           onChange={(text) => onChange({ ...content, text })}
         />
       );
@@ -35,19 +38,21 @@ export function BlockContentEditor({ content, onChange }: Props) {
       return (
         <TimelineEditor
           items={content.items}
+          locale={locale}
           onChange={(items) => onChange({ ...content, items })}
         />
       );
     case "tags":
       return (
-        <TagsEditor groups={content.groups} onChange={(groups) => onChange({ ...content, groups })} />
+        <TagsEditor locale={locale} groups={content.groups} onChange={(groups) => onChange({ ...content, groups })} />
       );
     case "pairs":
-      return <PairsEditor pairs={content.pairs} onChange={(pairs) => onChange({ ...content, pairs })} />;
+      return <PairsEditor locale={locale} pairs={content.pairs} onChange={(pairs) => onChange({ ...content, pairs })} />;
     case "bullets":
       return (
         <BulletsEditor
           bullets={content.bullets}
+          locale={locale}
           onChange={(bullets) => onChange({ ...content, bullets })}
         />
       );
@@ -56,11 +61,14 @@ export function BlockContentEditor({ content, onChange }: Props) {
 
 function TimelineEditor({
   items,
+  locale,
   onChange,
 }: {
   items: TimelineItem[];
+  locale: Locale;
   onChange: (items: TimelineItem[]) => void;
 }) {
+  const text = contentText[locale];
   const move = (from: number, to: number) => onChange(moveItem(items, from, to));
   const { itemProps } = useDragSort(move);
   const patch = (index: number, changes: Partial<TimelineItem>) =>
@@ -71,42 +79,43 @@ function TimelineEditor({
       {items.map((item, index) => (
         <article className="item-card" key={item.id} {...itemProps(index)}>
           <SortableCardHeader
-            title={item.title || <span className="muted-copy">Adsız kayıt</span>}
+            title={item.title || <span className="muted-copy">{text.untitledEntry}</span>}
+            locale={locale}
             onMoveUp={() => move(index, index - 1)}
             onMoveDown={() => move(index, index + 1)}
             onRemove={() => onChange(items.filter((current) => current.id !== item.id))}
           />
           <div className="two-col">
-            <Field label="Başlık" value={item.title} onChange={(title) => patch(index, { title })} />
+            <Field label={text.title} value={item.title} onChange={(title) => patch(index, { title })} />
             <Field
-              label="Kurum"
+              label={text.organization}
               value={item.organization}
               onChange={(organization) => patch(index, { organization })}
             />
             <Field
-              label="Başlangıç"
+              label={text.start}
               value={item.startDate}
-              placeholder="Oca 2024"
+              placeholder={text.startPlaceholder}
               onChange={(startDate) => patch(index, { startDate })}
             />
             <Field
-              label="Bitiş"
+              label={text.end}
               value={item.endDate}
-              placeholder="Devam"
+              placeholder={text.present}
               onChange={(endDate) => patch(index, { endDate })}
             />
             <Field
-              label="Konum"
+              label={text.location}
               value={item.location}
               onChange={(location) => patch(index, { location })}
             />
-            <Field label="Bağlantı" value={item.url} onChange={(url) => patch(index, { url })} />
+            <Field label={text.link} value={item.url} onChange={(url) => patch(index, { url })} />
           </div>
           <TextArea
-            label="Maddeler · her satır bir madde"
+            label={text.bulletsPerLine}
             rows={Math.min(8, Math.max(3, item.highlights.length + 1))}
             value={item.highlights.join("\n")}
-            hint={bulletHint(item.highlights)}
+            hint={bulletHint(item.highlights, locale)}
             onChange={(value) => patch(index, { highlights: value.split("\n") })}
           />
         </article>
@@ -116,28 +125,31 @@ function TimelineEditor({
         className="secondary-button"
         onClick={() => onChange([...items, createTimelineItem()])}
       >
-        + Kayıt ekle
+        + {text.addEntry}
       </button>
     </div>
   );
 }
 
 /** Uzun maddeler tek satıra sığmaz ve okunurluğu düşürür; kullanıcıyı erken uyarır. */
-function bulletHint(highlights: string[]) {
+function bulletHint(highlights: string[], locale: Locale) {
+  const text = contentText[locale];
   const filled = highlights.filter((line) => line.trim());
   const longest = filled.reduce((max, line) => Math.max(max, line.length), 0);
-  if (filled.length === 0) return "Sonuç odaklı 2–4 madde önerilir.";
-  if (longest > 180) return `${filled.length} madde · en uzunu ${longest} karakter, kısaltmayı düşün.`;
-  return `${filled.length} madde · en uzunu ${longest} karakter`;
+  if (filled.length === 0) return text.bulletRecommendation;
+  return text.bulletStats(filled.length, longest, longest > 180);
 }
 
 function TagsEditor({
   groups,
+  locale,
   onChange,
 }: {
   groups: TagGroup[];
+  locale: Locale;
   onChange: (groups: TagGroup[]) => void;
 }) {
+  const text = contentText[locale];
   const move = (from: number, to: number) => onChange(moveItem(groups, from, to));
   const { itemProps } = useDragSort(move);
   const patch = (index: number, changes: Partial<TagGroup>) =>
@@ -148,22 +160,23 @@ function TagsEditor({
       {groups.map((group, index) => (
         <article className="item-card" key={group.id} {...itemProps(index)}>
           <SortableCardHeader
-            title={group.label || <span className="muted-copy">Adsız grup</span>}
+            title={group.label || <span className="muted-copy">{text.untitledGroup}</span>}
+            locale={locale}
             onMoveUp={() => move(index, index - 1)}
             onMoveDown={() => move(index, index + 1)}
             onRemove={() => onChange(groups.filter((current) => current.id !== group.id))}
           />
           <div className="two-col">
             <Field
-              label="Grup adı"
+              label={text.groupName}
               value={group.label}
-              placeholder="Diller"
+              placeholder={text.groupNamePlaceholder}
               onChange={(label) => patch(index, { label })}
             />
             <Field
-              label="Etiketler · virgülle ayır"
+              label={text.tagsCommaSeparated}
               value={group.tags.join(", ")}
-              hint={`${group.tags.length} etiket`}
+              hint={text.tags(group.tags.length)}
               onChange={(value) =>
                 patch(index, {
                   tags: value
@@ -181,7 +194,7 @@ function TagsEditor({
         className="secondary-button"
         onClick={() => onChange([...groups, { id: uid(), label: "", tags: [] }])}
       >
-        + Grup ekle
+        + {text.addGroup}
       </button>
     </div>
   );
@@ -189,11 +202,14 @@ function TagsEditor({
 
 function PairsEditor({
   pairs,
+  locale,
   onChange,
 }: {
   pairs: PairItem[];
+  locale: Locale;
   onChange: (pairs: PairItem[]) => void;
 }) {
+  const text = contentText[locale];
   const move = (from: number, to: number) => onChange(moveItem(pairs, from, to));
   const { itemProps } = useDragSort(move);
   const patch = (index: number, changes: Partial<PairItem>) =>
@@ -204,21 +220,22 @@ function PairsEditor({
       {pairs.map((pair, index) => (
         <article className="item-card" key={pair.id} {...itemProps(index)}>
           <SortableCardHeader
-            title={pair.name || <span className="muted-copy">Adsız kayıt</span>}
+            title={pair.name || <span className="muted-copy">{text.untitledEntry}</span>}
+            locale={locale}
             onMoveUp={() => move(index, index - 1)}
             onMoveDown={() => move(index, index + 1)}
             onRemove={() => onChange(pairs.filter((current) => current.id !== pair.id))}
           />
           <div className="two-col">
-            <Field label="Ad" value={pair.name} onChange={(name) => patch(index, { name })} />
-            <Field label="Detay" value={pair.detail} onChange={(detail) => patch(index, { detail })} />
+            <Field label={text.name} value={pair.name} onChange={(name) => patch(index, { name })} />
+            <Field label={text.detail} value={pair.detail} onChange={(detail) => patch(index, { detail })} />
             <Field
-              label="Sağdaki bilgi"
+              label={text.rightSideInfo}
               value={pair.meta}
               placeholder="2025"
               onChange={(meta) => patch(index, { meta })}
             />
-            <Field label="Bağlantı" value={pair.url} onChange={(url) => patch(index, { url })} />
+            <Field label={text.link} value={pair.url} onChange={(url) => patch(index, { url })} />
           </div>
         </article>
       ))}
@@ -227,7 +244,7 @@ function PairsEditor({
         className="secondary-button"
         onClick={() => onChange([...pairs, { id: uid(), name: "", detail: "", meta: "", url: "" }])}
       >
-        + Kayıt ekle
+        + {text.addEntry}
       </button>
     </div>
   );
@@ -235,17 +252,20 @@ function PairsEditor({
 
 function BulletsEditor({
   bullets,
+  locale,
   onChange,
 }: {
   bullets: BulletItem[];
+  locale: Locale;
   onChange: (bullets: BulletItem[]) => void;
 }) {
+  const text = contentText[locale];
   return (
     <TextArea
-      label="Maddeler · her satır bir madde"
+      label={text.bulletsPerLine}
       rows={Math.min(10, Math.max(3, bullets.length + 1))}
       value={bullets.map((bullet) => bullet.text).join("\n")}
-      hint={`${bullets.filter((bullet) => bullet.text.trim()).length} madde`}
+      hint={text.bullets(bullets.filter((bullet) => bullet.text.trim()).length)}
       onChange={(value) =>
         onChange(
           value.split("\n").map((text, index) => ({
@@ -258,3 +278,12 @@ function BulletsEditor({
     />
   );
 }
+
+const contentText = {
+  tr: {
+    text: "Metin", textPlaceholder: "Boş satır bırakarak yeni paragraf başlatabilirsin.", characterHint: (count: number) => `${count} / ${SAFE_TEXT_MAX_LENGTH} karakter · boş satır yeni paragraf açar`, untitledEntry: "Adsız kayıt", title: "Başlık", organization: "Kurum", start: "Başlangıç", startPlaceholder: "Oca 2024", end: "Bitiş", present: "Devam", location: "Konum", link: "Bağlantı", bulletsPerLine: "Maddeler · her satır bir madde", addEntry: "Kayıt ekle", bulletRecommendation: "Sonuç odaklı 2–4 madde önerilir.", bulletStats: (count: number, longest: number, shorten: boolean) => `${count} madde · en uzunu ${longest} karakter${shorten ? ", kısaltmayı düşün." : ""}`, untitledGroup: "Adsız grup", groupName: "Grup adı", groupNamePlaceholder: "Diller", tagsCommaSeparated: "Etiketler · virgülle ayır", tags: (count: number) => `${count} etiket`, addGroup: "Grup ekle", name: "Ad", detail: "Detay", rightSideInfo: "Sağdaki bilgi", bullets: (count: number) => `${count} madde`,
+  },
+  en: {
+    text: "Text", textPlaceholder: "Leave a blank line to start a new paragraph.", characterHint: (count: number) => `${count} / ${SAFE_TEXT_MAX_LENGTH} characters · a blank line starts a new paragraph`, untitledEntry: "Untitled entry", title: "Title", organization: "Organization", start: "Start", startPlaceholder: "Jan 2024", end: "End", present: "Present", location: "Location", link: "Link", bulletsPerLine: "Bullets · one per line", addEntry: "Add entry", bulletRecommendation: "Two to four outcome-focused bullets are recommended.", bulletStats: (count: number, longest: number, shorten: boolean) => `${count} bullet${count === 1 ? "" : "s"} · longest is ${longest} characters${shorten ? "; consider shortening it." : ""}`, untitledGroup: "Untitled group", groupName: "Group name", groupNamePlaceholder: "Languages", tagsCommaSeparated: "Tags · comma separated", tags: (count: number) => `${count} tag${count === 1 ? "" : "s"}`, addGroup: "Add group", name: "Name", detail: "Detail", rightSideInfo: "Right-side info", bullets: (count: number) => `${count} bullet${count === 1 ? "" : "s"}`,
+  },
+} as const;

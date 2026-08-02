@@ -33,6 +33,9 @@ sayfa düzeni ve tipografi tek tek ayarlanabilir, önizleme ile PDF birebir ayn�
   tarayıcının IndexedDB alanında tutulur. Tek CV veya bütün arşiv sürümlü JSON
   yedeği olarak indirilebilir ve başka bir tarayıcıda mevcut belgelerin üzerine
   yazmadan geri yüklenebilir.
+- **Türkçe ve İngilizce arayüz.** Ana sayfa, belge listesi ve editör seçilen dilde
+  çalışır. Editörde belge dili değiştirildiğinde arayüz de anında değişir; kullanıcının
+  yazdığı CV metni otomatik çevrilmez.
 
 ## Çalıştırma
 

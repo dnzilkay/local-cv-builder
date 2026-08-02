@@ -27,6 +27,7 @@ export function DesignPanel({
   onDensity,
 }: Props) {
   const { theme, page } = document;
+  const text = designText[document.locale];
   const overLimit = pageCount > page.maxPages;
   const activeDensity = densityPreset(theme, page);
   const needsDistribution =
@@ -38,9 +39,9 @@ export function DesignPanel({
         <div className="card-heading">
           <div>
             <span>01</span>
-            <h2>Hızlı görünüm</h2>
+            <h2>{text.quickLook}</h2>
           </div>
-          <small>En çok kullanılan ayarlar</small>
+          <small>{text.commonSettings}</small>
         </div>
 
         <div className="font-grid">
@@ -55,19 +56,19 @@ export function DesignPanel({
               <span style={{ fontFamily: `'${font.cssFamily}', ${font.fallback}` }}>
                 {font.label}
               </span>
-              <small>{font.note}</small>
+              <small>{text.fontNotes[font.id]}</small>
             </button>
           ))}
         </div>
 
         <div className="design-quick-grid">
           <label className="field color-field">
-            <span>Vurgu rengi</span>
+            <span>{text.accentColor}</span>
             <span className="color-control">
               <input
                 type="color"
                 value={theme.accent}
-                aria-label="Vurgu rengini seç"
+                aria-label={text.selectAccentColor}
                 onChange={(event) => onTheme({ accent: event.target.value })}
               />
               <em>{theme.accent.toUpperCase()}</em>
@@ -75,13 +76,13 @@ export function DesignPanel({
           </label>
 
           <div className="field">
-            <span>Yoğunluk</span>
-            <div className="choice-row" role="group" aria-label="Hızlı yoğunluk">
+            <span>{text.density}</span>
+            <div className="choice-row" role="group" aria-label={text.quickDensity}>
               {(
                 [
-                  ["compact", "Sıkı"],
-                  ["balanced", "Dengeli"],
-                  ["comfortable", "Ferah"],
+                  ["compact", text.compact],
+                  ["balanced", text.balanced],
+                  ["comfortable", text.comfortable],
                 ] as const
               ).map(([value, label]) => (
                 <button
@@ -98,11 +99,11 @@ export function DesignPanel({
           </div>
 
           <Choice
-            label="Sütun düzeni"
+            label={text.columnLayout}
             value={String(page.columns) as "1" | "2"}
             options={[
-              { value: "1", label: "Tek sütun" },
-              { value: "2", label: "İki sütun" },
+              { value: "1", label: text.oneColumn },
+              { value: "2", label: text.twoColumns },
             ]}
             onChange={(value) => onPage({ columns: value === "2" ? 2 : 1 })}
           />
@@ -110,14 +111,14 @@ export function DesignPanel({
 
         {page.columns === 2 && (
           <p className="notice">
-            İki sütun görsel olarak güçlüdür; kritik ATS başvurularında tek sütun daha güvenlidir.
+            {text.twoColumnWarning}
           </p>
         )}
         {needsDistribution && onAutoDistribute && (
           <div className="overflow-hint">
-            <span>Bölümler henüz sütunlara dağıtılmadı.</span>
+            <span>{text.notDistributed}</span>
             <button type="button" className="secondary-button" onClick={onAutoDistribute}>
-              Otomatik dağıt
+              {text.autoDistribute}
             </button>
           </div>
         )}
@@ -125,24 +126,24 @@ export function DesignPanel({
 
       <details className="advanced-settings">
         <summary>
-          <span>Gelişmiş ayarlar</span>
-          <small>Punto, aralıklar, başlıklar ve sayfa ölçüleri</small>
+          <span>{text.advanced}</span>
+          <small>{text.advancedHint}</small>
         </summary>
         <div className="panel-stack advanced-settings-content">
           <section className="editor-card">
             <div className="card-heading">
               <div>
                 <span>Aa</span>
-                <h2>Tipografi ölçüleri</h2>
+                <h2>{text.typography}</h2>
               </div>
-              <small>PDF ile birebir</small>
+              <small>{text.matchesPdf}</small>
             </div>
             <div className="two-col">
-              <Slider label="Gövde boyutu" min={8} max={13} step={0.25} value={theme.baseFontSize} format={(value) => `${value} pt`} onChange={(baseFontSize) => onTheme({ baseFontSize })} />
-              <Slider label="Satır aralığı" min={1} max={1.8} step={0.05} value={theme.lineHeight} format={(value) => value.toFixed(2)} onChange={(lineHeight) => onTheme({ lineHeight })} />
-              <Slider label="Başlık ölçeği" min={1} max={1.8} step={0.05} value={theme.headingScale} format={(value) => `${(theme.baseFontSize * value).toFixed(1)} pt`} onChange={(headingScale) => onTheme({ headingScale })} />
-              <Slider label="Bölüm aralığı" min={0} max={30} step={1} value={theme.sectionGap} format={(value) => `${value} pt`} onChange={(sectionGap) => onTheme({ sectionGap })} />
-              <Slider label="Öğe aralığı" min={0} max={20} step={1} value={theme.itemGap} format={(value) => `${value} pt`} onChange={(itemGap) => onTheme({ itemGap })} />
+              <Slider label={text.bodySize} min={8} max={13} step={0.25} value={theme.baseFontSize} format={(value) => `${value} pt`} onChange={(baseFontSize) => onTheme({ baseFontSize })} />
+              <Slider label={text.lineHeight} min={1} max={1.8} step={0.05} value={theme.lineHeight} format={(value) => value.toFixed(2)} onChange={(lineHeight) => onTheme({ lineHeight })} />
+              <Slider label={text.headingScale} min={1} max={1.8} step={0.05} value={theme.headingScale} format={(value) => `${(theme.baseFontSize * value).toFixed(1)} pt`} onChange={(headingScale) => onTheme({ headingScale })} />
+              <Slider label={text.sectionGap} min={0} max={30} step={1} value={theme.sectionGap} format={(value) => `${value} pt`} onChange={(sectionGap) => onTheme({ sectionGap })} />
+              <Slider label={text.itemGap} min={0} max={20} step={1} value={theme.itemGap} format={(value) => `${value} pt`} onChange={(itemGap) => onTheme({ itemGap })} />
             </div>
           </section>
 
@@ -150,38 +151,38 @@ export function DesignPanel({
             <div className="card-heading">
               <div>
                 <span>¶</span>
-                <h2>Başlık ve işaretler</h2>
+                <h2>{text.headingsAndMarkers}</h2>
               </div>
             </div>
             <Choice
-              label="Bölüm başlığı stili"
+              label={text.headingStyle}
               value={theme.headingStyle}
               options={[
-                { value: "plain", label: "Düz" },
-                { value: "caps", label: "BÜYÜK" },
-                { value: "rule", label: "İnce çizgi" },
-                { value: "underline", label: "Kalın çizgi" },
+                { value: "plain", label: text.plain },
+                { value: "caps", label: text.caps },
+                { value: "rule", label: text.thinRule },
+                { value: "underline", label: text.thickRule },
               ]}
               onChange={(headingStyle) => onTheme({ headingStyle })}
             />
             <Choice
-              label="Tarih hizası"
+              label={text.dateAlignment}
               value={theme.dateAlign}
               options={[
-                { value: "right", label: "Sağda" },
-                { value: "inline", label: "Başlık yanında" },
+                { value: "right", label: text.onRight },
+                { value: "inline", label: text.nextToTitle },
               ]}
               onChange={(dateAlign) => onTheme({ dateAlign })}
             />
             <div className="two-col">
-              <Field label="Madde işareti" value={theme.bulletChar} onChange={(bulletChar) => onTheme({ bulletChar })} hint="Boş bırakılırsa gösterilmez." />
-              <ColorField label="Metin rengi" value={theme.textColor} onChange={(textColor) => onTheme({ textColor })} />
-              <ColorField label="İkincil metin" value={theme.mutedColor} onChange={(mutedColor) => onTheme({ mutedColor })} />
+              <Field label={text.bullet} value={theme.bulletChar} onChange={(bulletChar) => onTheme({ bulletChar })} hint={text.bulletHint} />
+              <ColorField label={text.textColor} value={theme.textColor} locale={document.locale} onChange={(textColor) => onTheme({ textColor })} />
+              <ColorField label={text.secondaryText} value={theme.mutedColor} locale={document.locale} onChange={(mutedColor) => onTheme({ mutedColor })} />
             </div>
             <div className="field">
-              <span>Seçenekler</span>
-              <Toggle label="Bölüm başlıklarını vurgu renginde göster" checked={theme.headingColored} onChange={(headingColored) => onTheme({ headingColored })} />
-              <Toggle label="Bağlantıların altını çiz" checked={theme.linkUnderline} onChange={(linkUnderline) => onTheme({ linkUnderline })} />
+              <span>{text.options}</span>
+              <Toggle label={text.coloredHeadings} checked={theme.headingColored} onChange={(headingColored) => onTheme({ headingColored })} />
+              <Toggle label={text.underlineLinks} checked={theme.linkUnderline} onChange={(linkUnderline) => onTheme({ linkUnderline })} />
             </div>
           </section>
 
@@ -189,31 +190,31 @@ export function DesignPanel({
             <div className="card-heading">
               <div>
                 <span>▭</span>
-                <h2>Sayfa ölçüleri</h2>
+                <h2>{text.pageDimensions}</h2>
               </div>
               <small>{PAGE_SIZES[page.size].label}</small>
             </div>
-            <Choice label="Kâğıt" value={page.size} options={[{ value: "a4", label: "A4" }, { value: "letter", label: "Letter" }]} onChange={(size) => onPage({ size })} />
+            <Choice label={text.paper} value={page.size} options={[{ value: "a4", label: "A4" }, { value: "letter", label: "Letter" }]} onChange={(size) => onPage({ size })} />
 
             {page.columns === 2 && (
               <div className="two-col">
-                <Slider label="Yan sütun genişliği" min={0.22} max={0.46} step={0.01} value={page.sideColumnRatio} format={(value) => `%${Math.round(value * 100)}`} onChange={(sideColumnRatio) => onPage({ sideColumnRatio })} />
-                <Slider label="Sütun arası" min={3} max={16} step={1} value={page.columnGap} format={(value) => `${value} mm`} onChange={(columnGap) => onPage({ columnGap })} />
+                <Slider label={text.sidebarWidth} min={0.22} max={0.46} step={0.01} value={page.sideColumnRatio} format={(value) => `%${Math.round(value * 100)}`} onChange={(sideColumnRatio) => onPage({ sideColumnRatio })} />
+                <Slider label={text.columnGap} min={3} max={16} step={1} value={page.columnGap} format={(value) => `${value} mm`} onChange={(columnGap) => onPage({ columnGap })} />
               </div>
             )}
 
             <div className="two-col">
               {(["top", "right", "bottom", "left"] as const).map((side) => (
-                <Slider key={side} label={`${marginLabels[side]} boşluk`} min={8} max={35} step={1} value={page.margins[side]} format={(value) => `${value} mm`} onChange={(value) => onPage({ margins: { ...page.margins, [side]: value } })} />
+                <Slider key={side} label={text.margin(side)} min={8} max={35} step={1} value={page.margins[side]} format={(value) => `${value} mm`} onChange={(value) => onPage({ margins: { ...page.margins, [side]: value } })} />
               ))}
             </div>
 
             <div className="two-col">
-              <Slider label="Hedef sayfa sayısı" min={1} max={4} step={1} value={page.maxPages} format={(value) => `${value} sayfa`} onChange={(maxPages) => onPage({ maxPages })} />
+              <Slider label={text.targetPages} min={1} max={4} step={1} value={page.maxPages} format={text.pages} onChange={(maxPages) => onPage({ maxPages })} />
               <div className="field">
-                <span>Durum</span>
-                <p className={overLimit ? "status-line over" : "status-line"}>{pageCount} sayfa · hedef {page.maxPages}</p>
-                {overLimit && onFit && <button type="button" className="secondary-button" onClick={onFit}>Hedefe sığdırmayı dene</button>}
+                <span>{text.status}</span>
+                <p className={overLimit ? "status-line over" : "status-line"}>{text.pageStatus(pageCount, page.maxPages)}</p>
+                {overLimit && onFit && <button type="button" className="secondary-button" onClick={onFit}>{text.tryFit}</button>}
               </div>
             </div>
           </section>
@@ -223,12 +224,12 @@ export function DesignPanel({
   );
 }
 
-function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+function ColorField({ label, value, locale, onChange }: { label: string; value: string; locale: ResumeDocument["locale"]; onChange: (value: string) => void }) {
   return (
     <label className="field color-field">
       <span>{label}</span>
       <span className="color-control">
-        <input type="color" value={value} aria-label={`${label} seç`} onChange={(event) => onChange(event.target.value)} />
+        <input type="color" value={value} aria-label={locale === "tr" ? `${label} seç` : `Select ${label.toLocaleLowerCase("en")}`} onChange={(event) => onChange(event.target.value)} />
         <em>{value.toUpperCase()}</em>
       </span>
     </label>
@@ -244,4 +245,13 @@ function densityPreset(theme: Theme, page: PageSetup): DensityPreset | null {
   return values.find(([, fontSize, lineHeight, top]) => theme.baseFontSize === fontSize && theme.lineHeight === lineHeight && page.margins.top === top)?.[0] ?? null;
 }
 
-const marginLabels = { top: "Üst", right: "Sağ", bottom: "Alt", left: "Sol" } as const;
+const designText = {
+  tr: {
+    quickLook: "Hızlı görünüm", commonSettings: "En çok kullanılan ayarlar", accentColor: "Vurgu rengi", selectAccentColor: "Vurgu rengini seç", density: "Yoğunluk", quickDensity: "Hızlı yoğunluk", compact: "Sıkı", balanced: "Dengeli", comfortable: "Ferah", columnLayout: "Sütun düzeni", oneColumn: "Tek sütun", twoColumns: "İki sütun", twoColumnWarning: "İki sütun görsel olarak güçlüdür; kritik ATS başvurularında tek sütun daha güvenlidir.", notDistributed: "Bölümler henüz sütunlara dağıtılmadı.", autoDistribute: "Otomatik dağıt", advanced: "Gelişmiş ayarlar", advancedHint: "Punto, aralıklar, başlıklar ve sayfa ölçüleri", typography: "Tipografi ölçüleri", matchesPdf: "PDF ile birebir", bodySize: "Gövde boyutu", lineHeight: "Satır aralığı", headingScale: "Başlık ölçeği", sectionGap: "Bölüm aralığı", itemGap: "Öğe aralığı", headingsAndMarkers: "Başlık ve işaretler", headingStyle: "Bölüm başlığı stili", plain: "Düz", caps: "BÜYÜK", thinRule: "İnce çizgi", thickRule: "Kalın çizgi", dateAlignment: "Tarih hizası", onRight: "Sağda", nextToTitle: "Başlık yanında", bullet: "Madde işareti", bulletHint: "Boş bırakılırsa gösterilmez.", textColor: "Metin rengi", secondaryText: "İkincil metin", options: "Seçenekler", coloredHeadings: "Bölüm başlıklarını vurgu renginde göster", underlineLinks: "Bağlantıların altını çiz", pageDimensions: "Sayfa ölçüleri", paper: "Kâğıt", sidebarWidth: "Yan sütun genişliği", columnGap: "Sütun arası", margin: (side: "top" | "right" | "bottom" | "left") => `${({ top: "Üst", right: "Sağ", bottom: "Alt", left: "Sol" } as const)[side]} boşluk`, targetPages: "Hedef sayfa sayısı", pages: (value: number) => `${value} sayfa`, status: "Durum", pageStatus: (count: number, target: number) => `${count} sayfa · hedef ${target}`, tryFit: "Hedefe sığdırmayı dene",
+    fontNotes: { inter: "Modern, ekranda ve baskıda net; nötr bir tercih.", carlito: "Calibri metriklerine sahip; kurumsal şablonlara yakın.", "source-serif-4": "Serif; akademik ve klasik başvurular için." },
+  },
+  en: {
+    quickLook: "Quick appearance", commonSettings: "Most-used settings", accentColor: "Accent color", selectAccentColor: "Select accent color", density: "Density", quickDensity: "Quick density", compact: "Compact", balanced: "Balanced", comfortable: "Comfortable", columnLayout: "Column layout", oneColumn: "One column", twoColumns: "Two columns", twoColumnWarning: "Two columns are visually strong, but one column is safer for critical ATS applications.", notDistributed: "Sections have not been distributed across columns yet.", autoDistribute: "Distribute automatically", advanced: "Advanced settings", advancedHint: "Type size, spacing, headings and page dimensions", typography: "Typography dimensions", matchesPdf: "Matches the PDF", bodySize: "Body size", lineHeight: "Line height", headingScale: "Heading scale", sectionGap: "Section spacing", itemGap: "Item spacing", headingsAndMarkers: "Headings and markers", headingStyle: "Section heading style", plain: "Plain", caps: "UPPERCASE", thinRule: "Thin rule", thickRule: "Thick rule", dateAlignment: "Date alignment", onRight: "On the right", nextToTitle: "Next to title", bullet: "Bullet character", bulletHint: "Leave blank to hide it.", textColor: "Text color", secondaryText: "Secondary text", options: "Options", coloredHeadings: "Show section headings in the accent color", underlineLinks: "Underline links", pageDimensions: "Page dimensions", paper: "Paper", sidebarWidth: "Sidebar width", columnGap: "Column gap", margin: (side: "top" | "right" | "bottom" | "left") => `${({ top: "Top", right: "Right", bottom: "Bottom", left: "Left" } as const)[side]} margin`, targetPages: "Target page count", pages: (value: number) => `${value} page${value === 1 ? "" : "s"}`, status: "Status", pageStatus: (count: number, target: number) => `${count} page${count === 1 ? "" : "s"} · target ${target}`, tryFit: "Try to fit target",
+    fontNotes: { inter: "Modern and clear on screen and in print; a neutral choice.", carlito: "Calibri-compatible metrics; a close fit for corporate templates.", "source-serif-4": "A serif face for academic and classic applications." },
+  },
+} as const;

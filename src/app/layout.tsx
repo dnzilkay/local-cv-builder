@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     default: "Local CV Builder",
     template: "%s · Local CV Builder",
   },
-  description: "Backendsiz, yerel ve ATS odaklı açık kaynak CV oluşturucu.",
+  description: "Yerel ve ATS odaklı açık kaynak CV oluşturucu · Local, ATS-focused open-source resume builder.",
   applicationName: "Local CV Builder",
   manifest: "/manifest.webmanifest",
 };

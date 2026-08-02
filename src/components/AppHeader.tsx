@@ -1,6 +1,15 @@
 import Link from "next/link";
+import type { Locale } from "@/types/resume";
 
-export function AppHeader({ compact = false }: { compact?: boolean }) {
+export function AppHeader({
+  compact = false,
+  locale = "tr",
+  onLocaleChange,
+}: {
+  compact?: boolean;
+  locale?: Locale;
+  onLocaleChange?: (locale: Locale) => void;
+}) {
   return (
     <header className="app-header">
       <Link className="brand" href="/">
@@ -8,8 +17,23 @@ export function AppHeader({ compact = false }: { compact?: boolean }) {
         <span>Local CV Builder</span>
       </Link>
       <nav>
-        {!compact && <Link href="/builder">CV’lerim</Link>}
+        {!compact && <Link href="/builder">{locale === "tr" ? "CV’lerim" : "My resumes"}</Link>}
         <a href="https://github.com/dnzilkay/local-cv-builder" rel="noreferrer" target="_blank">GitHub</a>
+        {onLocaleChange && (
+          <div className="header-locale-toggle" role="group" aria-label={locale === "tr" ? "Dil seçimi" : "Language selection"}>
+            {(["tr", "en"] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={locale === item ? "active" : ""}
+                aria-pressed={locale === item}
+                onClick={() => onLocaleChange(item)}
+              >
+                {item.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        )}
       </nav>
     </header>
   );

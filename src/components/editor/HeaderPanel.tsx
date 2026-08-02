@@ -18,6 +18,7 @@ import {
   type ContactField,
   type HeaderPhoto,
   type HeaderSettings,
+  type Locale,
   type ResumeDocument,
   type Theme,
 } from "@/types/resume";
@@ -41,14 +42,17 @@ function pointerDistance(points: PointerPosition[]) {
 function PhotoCropDialog({
   source,
   busy,
+  locale,
   onCancel,
   onApply,
 }: {
   source: CropSource;
   busy: boolean;
+  locale: Locale;
   onCancel: () => void;
   onApply: (focus: Focus, zoom: number) => void;
 }) {
+  const text = headerText[locale];
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const focusRef = useRef<Focus>({ x: 0.5, y: 0.5 });
@@ -188,10 +192,10 @@ function PhotoCropDialog({
       <div className="crop-dialog-panel">
         <div className="crop-dialog-heading">
           <div>
-            <h2 id="crop-dialog-title">Fotoğrafı ayarla</h2>
-            <p>CV’de görünecek kare alanı belirle.</p>
+            <h2 id="crop-dialog-title">{text.adjustPhoto}</h2>
+            <p>{text.chooseCrop}</p>
           </div>
-          <button type="button" className="icon-button" onClick={onCancel} aria-label="Pencereyi kapat">
+          <button type="button" className="icon-button" onClick={onCancel} aria-label={text.closeWindow}>
             ✕
           </button>
         </div>
@@ -203,7 +207,7 @@ function PhotoCropDialog({
             height={600}
             role="application"
             tabIndex={0}
-            aria-label="Fotoğraf kırpma alanı. Fotoğrafı sürükleyin, tekerlekle yakınlaştırın."
+            aria-label={text.cropAreaLabel}
             aria-describedby="crop-gesture-help"
             onPointerDown={startPointer}
             onPointerMove={movePointer}
@@ -215,7 +219,7 @@ function PhotoCropDialog({
         </div>
 
         <div className="crop-gesture-toolbar">
-          <p id="crop-gesture-help">Sürükleyerek konumlandır · Tekerlekle veya iki parmakla yakınlaştır</p>
+          <p id="crop-gesture-help">{text.cropHelp}</p>
           <span>{Math.round(zoom * 100)}%</span>
           <button
             type="button"
@@ -225,16 +229,16 @@ function PhotoCropDialog({
               changeZoom(1);
             }}
           >
-            Sıfırla
+            {text.reset}
           </button>
         </div>
 
         <div className="crop-dialog-actions">
           <button type="button" className="secondary-button" onClick={onCancel} disabled={busy}>
-            Vazgeç
+            {text.cancel}
           </button>
           <button type="button" className="primary-button" onClick={() => onApply(focus, zoom)} disabled={busy || !ready}>
-            {busy ? "İşleniyor…" : "Fotoğrafı kullan"}
+            {busy ? text.processing : text.usePhoto}
           </button>
         </div>
       </div>
@@ -244,11 +248,14 @@ function PhotoCropDialog({
 
 function PhotoField({
   photo,
+  locale,
   onChange,
 }: {
   photo: HeaderPhoto | null;
+  locale: Locale;
   onChange: (photo: HeaderPhoto | null) => void;
 }) {
+  const text = headerText[locale];
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -277,7 +284,7 @@ function PhotoField({
       onChange({ ...(photo ?? DEFAULT_PHOTO), dataUrl });
       setCrop(null);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Görsel yüklenemedi.");
+      setError(locale === "tr" && failure instanceof Error ? failure.message : text.imageFailed);
     } finally {
       setBusy(false);
     }
@@ -290,7 +297,7 @@ function PhotoField({
           {uploaded ? (
             // Data URL olduğu için next/image'ın optimizasyonuna konu değil.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo.dataUrl} alt="Yüklenen portre" />
+            <img src={photo.dataUrl} alt={text.uploadedPortrait} />
           ) : (
             <span aria-hidden="true">◍</span>
           )}
@@ -299,11 +306,11 @@ function PhotoField({
         <div className="photo-controls">
           <div className="inline-actions">
             <button type="button" className="secondary-button" onClick={() => input.current?.click()} disabled={busy}>
-              {uploaded ? "Fotoğrafı değiştir" : "Fotoğraf ekle"}
+              {uploaded ? text.changePhoto : text.addPhoto}
             </button>
             {uploaded && (
               <button type="button" className="danger-text small-button" onClick={() => onChange({ ...photo, dataUrl: null })}>
-                Kaldır
+                {text.remove}
               </button>
             )}
             <input
@@ -317,7 +324,7 @@ function PhotoField({
               }}
             />
           </div>
-          <p className="muted-copy">Yüklerken kadrajı ve yakınlığı seçebilirsin.</p>
+          <p className="muted-copy">{text.uploadHint}</p>
           {error && <p className="status-banner error">{error}</p>}
         </div>
       </section>
@@ -326,6 +333,7 @@ function PhotoField({
         <PhotoCropDialog
           source={crop}
           busy={busy}
+          locale={locale}
           onCancel={() => setCrop(null)}
           onApply={(focus, zoom) => void apply(focus, zoom)}
         />
@@ -334,11 +342,11 @@ function PhotoField({
   );
 }
 
-function DetailHeading({ title, hint, onBack }: { title: string; hint: string; onBack: () => void }) {
+function DetailHeading({ title, hint, backLabel, onBack }: { title: string; hint: string; backLabel: string; onBack: () => void }) {
   return (
     <div className="detail-heading">
       <button type="button" className="detail-back" onClick={onBack}>
-        ← Tüm bölümler
+        ← {backLabel}
       </button>
       <div>
         <h2>{title}</h2>
@@ -364,6 +372,7 @@ export function HeaderPanel({
   onTheme: (patch: Partial<Theme>) => void;
 }) {
   const { header, theme } = document;
+  const text = headerText[document.locale];
   const portrait = hasPortrait(header.photo) ? header.photo : null;
   const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
   const move = (from: number, to: number) => onHeader({ fields: moveItem(header.fields, from, to) });
@@ -378,14 +387,14 @@ export function HeaderPanel({
     return (
       <div className="panel-stack">
         <section className="editor-card content-detail-card">
-          <DetailHeading title="Belge ve hedef" hint="Yalnızca uygulama içinde görünür" onBack={onBack} />
+          <DetailHeading title={text.documentAndTarget} hint={text.appOnly} backLabel={text.allSections} onBack={onBack} />
           <div className="two-col">
-            <Field label="Belge adı" value={document.title} onChange={(title) => onDocument({ title })} />
+            <Field label={text.documentName} value={document.title} onChange={(title) => onDocument({ title })} />
             <Field
-              label="Hedef pozisyon"
+              label={text.targetRole}
               value={document.targetRole}
-              placeholder="Yazılım Mühendisi"
-              hint="ATS eşleşmesinde ve dosya adında kullanılır."
+              placeholder={text.targetRolePlaceholder}
+              hint={text.targetRoleHint}
               onChange={(targetRole) => onDocument({ targetRole })}
             />
           </div>
@@ -397,24 +406,24 @@ export function HeaderPanel({
   return (
     <div className="panel-stack">
       <section className="editor-card content-detail-card">
-        <DetailHeading title="Kişisel bilgiler" hint="Başlık, fotoğraf ve iletişim" onBack={onBack} />
+        <DetailHeading title={text.personalDetails} hint={text.headerPhotoContact} backLabel={text.allSections} onBack={onBack} />
 
-        <PhotoField photo={header.photo} onChange={(photo) => onHeader({ photo })} />
+        <PhotoField photo={header.photo} locale={document.locale} onChange={(photo) => onHeader({ photo })} />
 
         <div className="two-col">
-          <Field label="Ad soyad" value={header.fullName} onChange={(fullName) => onHeader({ fullName })} />
+          <Field label={text.fullName} value={header.fullName} onChange={(fullName) => onHeader({ fullName })} />
           <Field
-            label="Ünvan"
+            label={text.headline}
             value={header.headline}
-            placeholder="Full Stack Yazılım Mühendisi"
+            placeholder={text.headlinePlaceholder}
             onChange={(headline) => onHeader({ headline })}
           />
         </div>
 
         <div className="subsection-heading">
           <div>
-            <h3>İletişim bilgileri</h3>
-            <small>E-posta, telefon ve web bağlantıları otomatik tanınır.</small>
+            <h3>{text.contactDetails}</h3>
+            <small>{text.contactHint}</small>
           </div>
           <button
             type="button"
@@ -425,7 +434,7 @@ export function HeaderPanel({
               setActiveFieldId(id);
             }}
           >
-            + Alan ekle
+            + {text.addField}
           </button>
         </div>
 
@@ -436,19 +445,19 @@ export function HeaderPanel({
               <article className="contact-card" key={field.id} data-active={active || undefined} data-hidden={!field.visible || undefined} {...itemProps(index)}>
                 <span className="drag-handle" aria-hidden="true">⠿</span>
                 <button type="button" className="contact-open" onClick={() => setActiveFieldId(active ? null : field.id)} aria-expanded={active}>
-                  <strong>{field.label || "Adsız alan"}</strong>
-                  <span>{field.value || "Henüz değer girilmedi"}</span>
-                  <small>{contactLinkDescription(field)}</small>
+                  <strong>{field.label || text.untitledField}</strong>
+                  <span>{field.value || text.noValue}</span>
+                  <small>{contactLinkDescription(field, document.locale)}</small>
                 </button>
                 <div className="block-row-actions">
-                  <button type="button" aria-label={field.visible ? "Alanı gizle" : "Alanı göster"} onClick={() => patchField(index, { visible: !field.visible })}>
+                  <button type="button" aria-label={field.visible ? text.hideField : text.showField} onClick={() => patchField(index, { visible: !field.visible })}>
                     {field.visible ? "◉" : "○"}
                   </button>
                   <details className="block-menu">
-                    <summary aria-label={`${field.label || "Adsız alan"} işlemleri`}>•••</summary>
+                    <summary aria-label={text.fieldActions(field.label || text.untitledField)}>•••</summary>
                     <div className="block-menu-popover">
-                      <button type="button" disabled={index === 0} onClick={() => move(index, index - 1)}>↑ Yukarı taşı</button>
-                      <button type="button" disabled={index === header.fields.length - 1} onClick={() => move(index, index + 1)}>↓ Aşağı taşı</button>
+                      <button type="button" disabled={index === 0} onClick={() => move(index, index - 1)}>↑ {text.moveUp}</button>
+                      <button type="button" disabled={index === header.fields.length - 1} onClick={() => move(index, index + 1)}>↓ {text.moveDown}</button>
                       <button
                         type="button"
                         className="danger-text"
@@ -457,7 +466,7 @@ export function HeaderPanel({
                           if (active) setActiveFieldId(null);
                         }}
                       >
-                        ✕ Sil
+                        ✕ {text.delete}
                       </button>
                     </div>
                   </details>
@@ -466,25 +475,25 @@ export function HeaderPanel({
                 {active && (
                   <div className="contact-editor">
                     <div className="two-col">
-                      <Field label="Alan adı" value={field.label} onChange={(label) => patchField(index, { label })} />
-                      <Field label="Değer" value={field.value} onChange={(value) => patchField(index, { value })} />
+                      <Field label={text.fieldName} value={field.label} onChange={(label) => patchField(index, { label })} />
+                      <Field label={text.value} value={field.value} onChange={(value) => patchField(index, { value })} />
                     </div>
                     <Choice
-                      label="Tıklanabilir bağlantı"
+                      label={text.clickableLink}
                       value={contactLinkMode(field)}
                       options={[
-                        { value: "auto", label: "Otomatik" },
-                        { value: "none", label: "Kapalı" },
-                        { value: "custom", label: "Özel" },
+                        { value: "auto", label: text.automatic },
+                        { value: "none", label: text.disabled },
+                        { value: "custom", label: text.custom },
                       ]}
                       onChange={(linkMode) => patchField(index, { linkMode })}
                     />
                     {contactLinkMode(field) === "custom" && (
                       <Field
-                        label="Özel bağlantı"
+                        label={text.customLink}
                         value={field.href}
                         placeholder="profil.example.com"
-                        hint="mailto: veya https:// yazmak zorunda değilsin."
+                        hint={text.customLinkHint}
                         onChange={(href) => patchField(index, { href })}
                       />
                     )}
@@ -497,19 +506,19 @@ export function HeaderPanel({
 
         <details className="advanced-settings header-settings">
           <summary>
-            <span>Başlık görünümü</span>
-            <small>Hizalama, ayraç ve fotoğraf yerleşimi</small>
+            <span>{text.headerAppearance}</span>
+            <small>{text.headerAppearanceHint}</small>
           </summary>
           <div className="header-settings-content">
             <div className="two-col">
               <Choice
-                label="Hizalama"
+                label={text.alignment}
                 value={header.align}
-                options={[{ value: "left", label: "Sola" }, { value: "center", label: "Ortaya" }]}
+                options={[{ value: "left", label: text.left }, { value: "center", label: text.center }]}
                 onChange={(align) => onHeader({ align })}
               />
               <Slider
-                label="Ad boyutu"
+                label={text.nameSize}
                 min={0}
                 max={12}
                 step={0.5}
@@ -518,51 +527,51 @@ export function HeaderPanel({
                 onChange={(nameSizeDelta) => onHeader({ nameSizeDelta })}
               />
               <Choice
-                label="İletişim düzeni"
+                label={text.contactLayout}
                 value={theme.contactLayout}
-                options={[{ value: "inline", label: "Yan yana" }, { value: "stacked", label: "Alt alta" }]}
+                options={[{ value: "inline", label: text.inline }, { value: "stacked", label: text.stacked }]}
                 onChange={(contactLayout) => onTheme({ contactLayout })}
               />
               {theme.contactLayout === "inline" && (
                 <Choice
-                  label="Alan ayracı"
+                  label={text.fieldSeparator}
                   value={header.separator}
                   options={[
                     { value: "·", label: "·" },
                     { value: "|", label: "|" },
                     { value: "•", label: "•" },
                     { value: "—", label: "—" },
-                    { value: "", label: "Yok" },
+                    { value: "", label: text.none },
                   ]}
                   onChange={(separator) => onHeader({ separator })}
                 />
               )}
               <div className="field">
-                <span>Seçenekler</span>
-                <Toggle label="Ünvanı göster" checked={header.showHeadline} onChange={(showHeadline) => onHeader({ showHeadline })} />
+                <span>{text.options}</span>
+                <Toggle label={text.showHeadline} checked={header.showHeadline} onChange={(showHeadline) => onHeader({ showHeadline })} />
               </div>
             </div>
 
             {portrait && (
               <div className="two-col photo-layout-settings">
                 <Choice
-                  label="Fotoğraf şekli"
+                  label={text.photoShape}
                   value={portrait.shape}
                   options={[
-                    { value: "circle", label: "Daire" },
-                    { value: "rounded", label: "Yuvarlak" },
-                    { value: "square", label: "Kare" },
+                    { value: "circle", label: text.circle },
+                    { value: "rounded", label: text.rounded },
+                    { value: "square", label: text.square },
                   ]}
                   onChange={(shape) => onHeader({ photo: { ...portrait, shape } })}
                 />
                 <Choice
-                  label="Fotoğraf konumu"
+                  label={text.photoPosition}
                   value={portrait.position}
-                  options={[{ value: "left", label: "Solda" }, { value: "right", label: "Sağda" }]}
+                  options={[{ value: "left", label: text.onLeft }, { value: "right", label: text.onRight }]}
                   onChange={(position) => onHeader({ photo: { ...portrait, position } })}
                 />
                 <Slider
-                  label="Fotoğraf boyutu"
+                  label={text.photoSize}
                   min={15}
                   max={45}
                   step={1}
@@ -578,3 +587,12 @@ export function HeaderPanel({
     </div>
   );
 }
+
+const headerText = {
+  tr: {
+    adjustPhoto: "Fotoğrafı ayarla", chooseCrop: "CV’de görünecek kare alanı belirle.", closeWindow: "Pencereyi kapat", cropAreaLabel: "Fotoğraf kırpma alanı. Fotoğrafı sürükleyin, tekerlekle yakınlaştırın.", cropHelp: "Sürükleyerek konumlandır · Tekerlekle veya iki parmakla yakınlaştır", reset: "Sıfırla", cancel: "Vazgeç", processing: "İşleniyor…", usePhoto: "Fotoğrafı kullan", imageFailed: "Görsel yüklenemedi.", uploadedPortrait: "Yüklenen portre", changePhoto: "Fotoğrafı değiştir", addPhoto: "Fotoğraf ekle", remove: "Kaldır", uploadHint: "Yüklerken kadrajı ve yakınlığı seçebilirsin.", documentAndTarget: "Belge ve hedef", appOnly: "Yalnızca uygulama içinde görünür", allSections: "Tüm bölümler", documentName: "Belge adı", targetRole: "Hedef pozisyon", targetRolePlaceholder: "Yazılım Mühendisi", targetRoleHint: "ATS eşleşmesinde ve dosya adında kullanılır.", personalDetails: "Kişisel bilgiler", headerPhotoContact: "Başlık, fotoğraf ve iletişim", fullName: "Ad soyad", headline: "Ünvan", headlinePlaceholder: "Full Stack Yazılım Mühendisi", contactDetails: "İletişim bilgileri", contactHint: "E-posta, telefon ve web bağlantıları otomatik tanınır.", addField: "Alan ekle", untitledField: "Adsız alan", noValue: "Henüz değer girilmedi", hideField: "Alanı gizle", showField: "Alanı göster", fieldActions: (name: string) => `${name} işlemleri`, moveUp: "Yukarı taşı", moveDown: "Aşağı taşı", delete: "Sil", fieldName: "Alan adı", value: "Değer", clickableLink: "Tıklanabilir bağlantı", automatic: "Otomatik", disabled: "Kapalı", custom: "Özel", customLink: "Özel bağlantı", customLinkHint: "mailto: veya https:// yazmak zorunda değilsin.", headerAppearance: "Başlık görünümü", headerAppearanceHint: "Hizalama, ayraç ve fotoğraf yerleşimi", alignment: "Hizalama", left: "Sola", center: "Ortaya", nameSize: "Ad boyutu", contactLayout: "İletişim düzeni", inline: "Yan yana", stacked: "Alt alta", fieldSeparator: "Alan ayracı", none: "Yok", options: "Seçenekler", showHeadline: "Ünvanı göster", photoShape: "Fotoğraf şekli", circle: "Daire", rounded: "Yuvarlak", square: "Kare", photoPosition: "Fotoğraf konumu", onLeft: "Solda", onRight: "Sağda", photoSize: "Fotoğraf boyutu",
+  },
+  en: {
+    adjustPhoto: "Adjust photo", chooseCrop: "Choose the square area shown on the resume.", closeWindow: "Close window", cropAreaLabel: "Photo crop area. Drag the photo and use the wheel to zoom.", cropHelp: "Drag to position · Use the wheel or pinch to zoom", reset: "Reset", cancel: "Cancel", processing: "Processing…", usePhoto: "Use photo", imageFailed: "The image could not be loaded.", uploadedPortrait: "Uploaded portrait", changePhoto: "Change photo", addPhoto: "Add photo", remove: "Remove", uploadHint: "Choose the crop and zoom while uploading.", documentAndTarget: "Document and target", appOnly: "Only visible inside the app", allSections: "All sections", documentName: "Document name", targetRole: "Target role", targetRolePlaceholder: "Software Engineer", targetRoleHint: "Used for ATS matching and the filename.", personalDetails: "Personal details", headerPhotoContact: "Heading, photo and contact information", fullName: "Full name", headline: "Headline", headlinePlaceholder: "Full Stack Software Engineer", contactDetails: "Contact details", contactHint: "Email, phone and web addresses are detected automatically.", addField: "Add field", untitledField: "Untitled field", noValue: "No value entered yet", hideField: "Hide field", showField: "Show field", fieldActions: (name: string) => `${name} actions`, moveUp: "Move up", moveDown: "Move down", delete: "Delete", fieldName: "Field name", value: "Value", clickableLink: "Clickable link", automatic: "Automatic", disabled: "Disabled", custom: "Custom", customLink: "Custom link", customLinkHint: "You do not need to type mailto: or https://.", headerAppearance: "Header appearance", headerAppearanceHint: "Alignment, separator and photo placement", alignment: "Alignment", left: "Left", center: "Center", nameSize: "Name size", contactLayout: "Contact layout", inline: "Inline", stacked: "Stacked", fieldSeparator: "Field separator", none: "None", options: "Options", showHeadline: "Show headline", photoShape: "Photo shape", circle: "Circle", rounded: "Rounded", square: "Square", photoPosition: "Photo position", onLeft: "Left", onRight: "Right", photoSize: "Photo size",
+  },
+} as const;

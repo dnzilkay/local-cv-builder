@@ -28,6 +28,7 @@ export function DocumentLightbox({
   onClose: () => void;
   onAction: () => void;
 }) {
+  const tr = document.locale === "tr";
   const [zoom, setZoom] = useState(0.65);
   const { document: measured, atoms, geometry, layout, measureRef } = useResumeLayout(document);
 
@@ -50,7 +51,7 @@ export function DocumentLightbox({
       className="lightbox"
       role="dialog"
       aria-modal="true"
-      aria-label={`${title} önizlemesi`}
+      aria-label={tr ? `${title} önizlemesi` : `${title} preview`}
       onClick={(event) => {
         // Yalnızca dışarıya tıklandığında kapanır.
         if (event.target === event.currentTarget) onClose();
@@ -63,7 +64,7 @@ export function DocumentLightbox({
           <div>
             <strong>{title}</strong>
             <span>
-              {layout.pageCount} sayfa
+              {layout.pageCount} {tr ? "sayfa" : layout.pageCount === 1 ? "page" : "pages"}
               {subtitle ? ` · ${subtitle}` : ""}
             </span>
           </div>
@@ -83,7 +84,7 @@ export function DocumentLightbox({
             <button type="button" className="primary-button" onClick={onAction}>
               {actionLabel}
             </button>
-            <button type="button" className="icon-button" onClick={onClose} aria-label="Kapat">
+            <button type="button" className="icon-button" onClick={onClose} aria-label={tr ? "Kapat" : "Close"}>
               ✕
             </button>
           </div>

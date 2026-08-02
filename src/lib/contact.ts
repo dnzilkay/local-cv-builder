@@ -1,4 +1,4 @@
-import type { ContactField } from "@/types/resume";
+import type { ContactField, Locale } from "@/types/resume";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WEB_ADDRESS = /^(?:https?:\/\/)?(?:[\p{L}\d-]+\.)+[\p{L}]{2,}(?:[/?#][^\s]*)?$/iu;
@@ -39,10 +39,16 @@ export function normalizeHref(value: string): string | null {
   return `https://${trimmed}`;
 }
 
-export function contactLinkDescription(field: ContactField) {
+export function contactLinkDescription(field: ContactField, locale: Locale = "tr") {
   const mode = contactLinkMode(field);
-  if (mode === "none") return "Bağlantı kapalı";
+  if (mode === "none") return locale === "tr" ? "Bağlantı kapalı" : "Link disabled";
   const href = resolveContactHref(field);
-  if (mode === "custom") return href ? "Özel bağlantı" : "Özel bağlantı eksik";
-  return href ? "Otomatik bağlantı" : "Düz metin";
+  if (mode === "custom") {
+    return href
+      ? locale === "tr" ? "Özel bağlantı" : "Custom link"
+      : locale === "tr" ? "Özel bağlantı eksik" : "Custom link missing";
+  }
+  return href
+    ? locale === "tr" ? "Otomatik bağlantı" : "Automatic link"
+    : locale === "tr" ? "Düz metin" : "Plain text";
 }
