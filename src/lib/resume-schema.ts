@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { SAFE_TEXT_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH } from "@/lib/limits";
 import { BLOCK_KINDS, FONT_IDS } from "@/types/resume";
 
-const safeText = z.string().max(10_000);
-const shortText = z.string().max(400);
+const safeText = z.string().max(SAFE_TEXT_MAX_LENGTH);
+const shortText = z.string().max(SHORT_TEXT_MAX_LENGTH);
 const id = z.string().min(1).max(120);
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 

@@ -28,6 +28,8 @@ export type PaginationResult = {
   firstOverflowAtomId: string | null;
   /** Ölçüsü bulunamayan atomlar; ölçüm turu tamamlanmadan doğru sonuç beklenmez. */
   unmeasuredAtomIds: string[];
+  /** Sayfa içerik alanının alt sınırını aşan atomlar; PDF'de kırpılma riski taşır. */
+  outOfBoundsAtomIds: string[];
 };
 
 export type PaginateInput = {
@@ -155,6 +157,17 @@ export function paginate({ atoms, heights, contentHeight, columns }: PaginateInp
   const usedOnLast = lastPage
     ? lastPage.columns.reduce((max, column) => Math.max(max, column.usedHeight), 0)
     : 0;
+  const outOfBoundsAtomIds = Array.from(
+    new Set(
+      pages.flatMap((page) =>
+        page.columns.flatMap((column) =>
+          column.atoms
+            .filter((item) => item.y + item.height > safeHeight + 0.05)
+            .map((item) => item.atom.id),
+        ),
+      ),
+    ),
+  );
 
   return {
     pages,
@@ -166,5 +179,6 @@ export function paginate({ atoms, heights, contentHeight, columns }: PaginateInp
       sideFlow?.firstOverflowAtomId ??
       null,
     unmeasuredAtomIds: unmeasured,
+    outOfBoundsAtomIds,
   };
 }

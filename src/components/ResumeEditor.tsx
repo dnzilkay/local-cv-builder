@@ -12,6 +12,7 @@ import { useResumeLayout } from "@/components/preview/useResumeLayout";
 import { calculateAts, type PdfVerificationStatus } from "@/lib/ats";
 import { createPdfFilename } from "@/lib/filename";
 import { fitToPages } from "@/lib/layout/fit";
+import { SAFE_TEXT_MAX_LENGTH } from "@/lib/limits";
 import { applyTemplate, downloadBytes } from "@/lib/packages";
 import { extractPdfText } from "@/lib/pdf";
 import { useResumeDocument } from "@/lib/use-resume-document";
@@ -127,6 +128,9 @@ function EditorShell({
   );
   const displayedScore = pdfStatus === "verified" ? ats.overall : ats.content;
   const overLimit = layout.pageCount > document.page.maxPages;
+  const unsafeOverflowAtomId = layout.outOfBoundsAtomIds[0] ?? null;
+  const unsafeOverflowBlockId = overflowBlockId(unsafeOverflowAtomId);
+  const hasUnsafeOverflow = unsafeOverflowAtomId !== null;
 
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 760px)");
@@ -226,6 +230,13 @@ function EditorShell({
   }, [update]);
 
   const runPdf = useCallback(async (action: PdfAction) => {
+    if (layout.outOfBoundsAtomIds.length > 0) {
+      setStatus({
+        tone: "error",
+        message: "PDF oluşturulmadı: bir içerik tek sayfaya sığmadığı için metin kırpılabilir.",
+      });
+      return;
+    }
     if (!measureRef.current) return;
     setPdfAction(action);
     setStatus({ tone: "info", message: action === "download" ? "PDF oluşturuluyor…" : "PDF metin katmanı doğrulanıyor…" });
@@ -299,7 +310,13 @@ function EditorShell({
             <option value="tr">TR</option>
             <option value="en">EN</option>
           </select>
-          <button type="button" className="primary-button" onClick={() => void runPdf("download")} disabled={pdfAction !== null || stale}>
+          <button
+            type="button"
+            className="primary-button"
+            onClick={() => void runPdf("download")}
+            disabled={pdfAction !== null || stale || hasUnsafeOverflow}
+            title={hasUnsafeOverflow ? "Önce sayfa dışına taşan içeriği düzenle" : undefined}
+          >
             {pdfAction === "download" ? "Oluşturuluyor…" : "PDF indir"}
           </button>
         </div>
@@ -387,7 +404,7 @@ function EditorShell({
                 onMoveBlock={moveBlock}
                 onAddBlock={addBlock}
                 onRemoveBlock={removeBlock}
-                overflowBlockId={overflowBlockId(layout.firstOverflowAtomId)}
+                overflowBlockId={unsafeOverflowBlockId ?? overflowBlockId(layout.firstOverflowAtomId)}
               />
             )
           )}
@@ -452,7 +469,8 @@ function EditorShell({
                 <button
                   type="button"
                   className="secondary-button"
-                  disabled={pdfAction !== null || stale}
+                  disabled={pdfAction !== null || stale || hasUnsafeOverflow}
+                  title={hasUnsafeOverflow ? "Önce sayfa dışına taşan içeriği düzenle" : undefined}
                   onClick={() => void runPdf("verify")}
                 >
                   {pdfAction === "verify" ? "Doğrulanıyor…" : pdfStatus === "verified" ? "Yeniden doğrula" : "PDF’yi doğrula"}
@@ -477,7 +495,9 @@ function EditorShell({
                   label="Hedef iş ilanı"
                   rows={10}
                   value={document.jobDescription}
+                  maxLength={SAFE_TEXT_MAX_LENGTH}
                   placeholder="İlan metnini buraya yapıştır…"
+                  hint={`${document.jobDescription.length} / ${SAFE_TEXT_MAX_LENGTH} karakter`}
                   onChange={(jobDescription) => update((current) => ({ ...current, jobDescription }))}
                 />
               </section>
@@ -539,7 +559,32 @@ function EditorShell({
             </p>
           )}
 
-          {overLimit && (
+          {hasUnsafeOverflow && (
+            <div className="overflow-hint unsafe" role="alert">
+              <span>
+                <strong>PDF güvenliği:</strong> Bir içerik tek sayfaya sığmıyor ve çıktıdan kesilebilir.
+              </span>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => {
+                  setTab("content");
+                  setMobilePane("edit");
+                  if (unsafeOverflowAtomId === "__header") {
+                    setActiveBlockId(null);
+                    setContentView("header");
+                  } else if (unsafeOverflowBlockId) {
+                    setActiveBlockId(unsafeOverflowBlockId);
+                    setContentView("block");
+                  }
+                }}
+              >
+                İçeriği düzenle
+              </button>
+            </div>
+          )}
+
+          {overLimit && !hasUnsafeOverflow && (
             <div className="overflow-hint">
               <span>İçerik {layout.pageCount} sayfaya taşıyor.</span>
               <button type="button" className="secondary-button" onClick={fit}>

@@ -3,6 +3,7 @@
 import { Field, SortableCardHeader, TextArea } from "@/components/editor/fields";
 import { useDragSort } from "@/components/editor/useDragSort";
 import { createTimelineItem, moveItem, uid } from "@/lib/blocks";
+import { SAFE_TEXT_MAX_LENGTH } from "@/lib/limits";
 import type {
   BlockContent,
   BulletItem,
@@ -24,8 +25,9 @@ export function BlockContentEditor({ content, onChange }: Props) {
           label="Metin"
           rows={6}
           value={content.text}
+          maxLength={SAFE_TEXT_MAX_LENGTH}
           placeholder="Boş satır bırakarak yeni paragraf başlatabilirsin."
-          hint={`${content.text.trim().length} karakter · boş satır yeni paragraf açar`}
+          hint={`${content.text.trim().length} / ${SAFE_TEXT_MAX_LENGTH} karakter · boş satır yeni paragraf açar`}
           onChange={(text) => onChange({ ...content, text })}
         />
       );

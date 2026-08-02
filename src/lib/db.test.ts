@@ -8,6 +8,7 @@ import {
   saveDocument,
 } from "@/lib/db";
 import { createBlankDocument, createSampleDocument } from "@/lib/defaults";
+import { SAFE_TEXT_MAX_LENGTH } from "@/lib/limits";
 
 describe("yerel belge deposu", () => {
   beforeEach(async () => {
@@ -28,6 +29,19 @@ describe("yerel belge deposu", () => {
     document.updatedAt = "2020-01-01T00:00:00.000Z";
     const saved = await saveDocument(document);
     expect(saved.updatedAt).not.toBe("2020-01-01T00:00:00.000Z");
+  });
+
+  it("şema sınırını aşan metni kaydetmez ve son geçerli sürümü korur", async () => {
+    const document = createBlankDocument("tr");
+    await saveDocument(document);
+    const textBlock = document.blocks.find((block) => block.content.kind === "text");
+    if (!textBlock || textBlock.content.kind !== "text") throw new Error("Metin bloğu bulunamadı.");
+    textBlock.content.text = "x".repeat(SAFE_TEXT_MAX_LENGTH + 1);
+
+    await expect(saveDocument(document)).rejects.toThrow("güvenli biçimde kaydedilemedi");
+    const restored = await getDocument(document.id);
+    const restoredText = restored?.blocks.find((block) => block.id === textBlock.id);
+    expect(restoredText?.content.kind === "text" ? restoredText.content.text : null).toBe("");
   });
 
   it("listeyi en son güncellenen başta olacak şekilde döndürür", async () => {

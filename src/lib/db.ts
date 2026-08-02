@@ -2,6 +2,7 @@
 
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { migrateDocument } from "@/lib/migrate";
+import { resumeDocumentSchema } from "@/lib/resume-schema";
 import type { ResumeDocument } from "@/types/resume";
 
 /**
@@ -67,8 +68,12 @@ export async function getDocument(id: string): Promise<ResumeDocument | null> {
 
 export async function saveDocument(document: ResumeDocument) {
   const next = { ...document, updatedAt: new Date().toISOString() };
-  await (await getDatabase()).put("documents", next);
-  return next;
+  const parsed = resumeDocumentSchema.safeParse(next);
+  if (!parsed.success) {
+    throw new Error("Belge güvenli biçimde kaydedilemedi; bazı alanlar izin verilen sınırları aşıyor.");
+  }
+  await (await getDatabase()).put("documents", parsed.data);
+  return parsed.data;
 }
 
 export async function deleteDocument(id: string) {

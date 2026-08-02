@@ -620,6 +620,8 @@ a { color: inherit; text-decoration: none; }
   padding: 8px 10px;
 }
 .overflow-hint .secondary-button { min-height: 30px; padding: 5px 10px; }
+.overflow-hint.unsafe { background: #fcf2ef; border-left-color: #b94a37; color: #7d3024; }
+.overflow-hint.unsafe span { line-height: 1.45; }
 .paper-stage { flex: 1; overflow: auto; padding: 8px 0 30px; }
 .loading-screen { align-items: center; display: flex; flex: 1; flex-direction: column; gap: 12px; justify-content: center; min-height: 100vh; }
 .loading-screen a { border-bottom: 1px solid; font-size: 12px; }

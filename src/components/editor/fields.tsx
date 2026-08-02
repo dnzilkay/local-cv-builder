@@ -9,6 +9,7 @@ export function Field({
   placeholder,
   type = "text",
   hint,
+  maxLength,
 }: {
   label: string;
   value: string;
@@ -16,6 +17,7 @@ export function Field({
   placeholder?: string;
   type?: string;
   hint?: string;
+  maxLength?: number;
 }) {
   return (
     <label className="field">
@@ -24,7 +26,10 @@ export function Field({
         type={type}
         value={value}
         placeholder={placeholder}
-        onChange={(event) => onChange(event.target.value)}
+        maxLength={maxLength}
+        onChange={(event) =>
+          onChange(maxLength === undefined ? event.target.value : event.target.value.slice(0, maxLength))
+        }
       />
       {hint && <small className="field-hint">{hint}</small>}
     </label>
@@ -38,6 +43,7 @@ export function TextArea({
   rows = 4,
   placeholder,
   hint,
+  maxLength,
 }: {
   label: string;
   value: string;
@@ -45,6 +51,7 @@ export function TextArea({
   rows?: number;
   placeholder?: string;
   hint?: string;
+  maxLength?: number;
 }) {
   return (
     <label className="field">
@@ -53,7 +60,10 @@ export function TextArea({
         rows={rows}
         value={value}
         placeholder={placeholder}
-        onChange={(event) => onChange(event.target.value)}
+        maxLength={maxLength}
+        onChange={(event) =>
+          onChange(maxLength === undefined ? event.target.value : event.target.value.slice(0, maxLength))
+        }
       />
       {hint && <small className="field-hint">{hint}</small>}
     </label>

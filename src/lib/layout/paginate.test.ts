@@ -34,6 +34,7 @@ describe("paginate", () => {
     expect(result.pages[0].columns[0].atoms.map((item) => item.y)).toEqual([0, 110]);
     expect(result.remainingOnLastPage).toBe(190);
     expect(result.firstOverflowAtomId).toBeNull();
+    expect(result.outOfBoundsAtomIds).toEqual([]);
   });
 
   it("taşan atomu sonraki sayfaya taşır ve sayfa başındaki boşluğu düşürür", () => {
@@ -84,6 +85,31 @@ describe("paginate", () => {
     expect(result.pageCount).toBe(2);
     expect(result.pages[0].columns[0].atoms.map((item) => item.atom.id)).toEqual(["head"]);
     expect(result.pages[1].columns[0].atoms.map((item) => item.atom.id)).toEqual(["body"]);
+  });
+
+  it("tek başına sayfadan uzun atomu PDF kırpılma riski olarak raporlar", () => {
+    const result = paginate({
+      atoms: [atom("long")],
+      heights: heights({ long: 500 }),
+      contentHeight: 400,
+      columns: 1,
+    });
+
+    expect(result.pageCount).toBe(1);
+    expect(result.firstOverflowAtomId).toBeNull();
+    expect(result.outOfBoundsAtomIds).toEqual(["long"]);
+  });
+
+  it("uzun keepWithNext zincirinde sonraki sayfayı aşan atomu raporlar", () => {
+    const result = paginate({
+      atoms: [atom("head", { keepWithNext: true }), atom("body")],
+      heights: heights({ head: 30, body: 500 }),
+      contentHeight: 400,
+      columns: 1,
+    });
+
+    expect(result.pages[1].columns[0].atoms[0].atom.id).toBe("body");
+    expect(result.outOfBoundsAtomIds).toEqual(["body"]);
   });
 
   it("sayfa sonu isteğini uygular", () => {
