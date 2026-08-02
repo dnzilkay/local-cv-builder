@@ -1,15 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BlocksPanel } from "@/components/editor/BlocksPanel";
-import { DesignPanel } from "@/components/editor/DesignPanel";
+import { DesignPanel, type DensityPreset } from "@/components/editor/DesignPanel";
 import { HeaderPanel } from "@/components/editor/HeaderPanel";
 import { TemplateGallery } from "@/components/editor/TemplateGallery";
 import { TextArea } from "@/components/editor/fields";
 import { MeasureLayer, ResumePreview } from "@/components/preview/ResumePreview";
 import { useResumeLayout } from "@/components/preview/useResumeLayout";
-import { calculateAts } from "@/lib/ats";
+import { calculateAts, type PdfVerificationStatus } from "@/lib/ats";
 import { createPdfFilename } from "@/lib/filename";
 import { fitToPages } from "@/lib/layout/fit";
 import { applyTemplate, downloadBytes } from "@/lib/packages";
@@ -18,8 +18,11 @@ import { useResumeDocument } from "@/lib/use-resume-document";
 import type { HeaderSettings, PageSetup, ResumeDocument, Theme } from "@/types/resume";
 
 type Tab = "content" | "design" | "ats";
+type MobilePane = "edit" | "preview";
+type PdfAction = "download" | "verify";
+type ContentView = "list" | "document" | "header" | "block";
 
-const ZOOM_STEPS = [0.5, 0.65, 0.8, 1, 1.25];
+const ZOOM_STEPS = [0.45, 0.65, 0.8, 1, 1.25];
 
 export function ResumeEditor({ id }: { id: string }) {
   const {
@@ -84,11 +87,14 @@ function EditorShell({
   canRedo,
 }: ShellProps) {
   const [tab, setTab] = useState<Tab>("content");
+  const [mobilePane, setMobilePane] = useState<MobilePane>("edit");
+  const [contentView, setContentView] = useState<ContentView>("list");
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
+  const formPaneRef = useRef<HTMLElement>(null);
   const [zoom, setZoom] = useState(0.8);
-  const [pdfText, setPdfText] = useState("");
+  const [pdfVerification, setPdfVerification] = useState<{ key: string; text: string } | null>(null);
   const [status, setStatus] = useState<{ tone: "info" | "error"; message: string } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [pdfAction, setPdfAction] = useState<PdfAction | null>(null);
   // Dosya adı belgeden türetilir; kullanıcı elle değiştirirse tercihi korunur.
   const [customFilename, setCustomFilename] = useState<string | null>(null);
   const filename = customFilename ?? createPdfFilename(document);
@@ -102,8 +108,37 @@ function EditorShell({
     stale,
   } = useResumeLayout(document);
 
-  const ats = useMemo(() => calculateAts(document, pdfText), [document, pdfText]);
+  const verificationKey = useMemo(() => pdfVerificationKey(document), [document]);
+  const measuredVerificationKey = useMemo(() => pdfVerificationKey(measuredDocument), [measuredDocument]);
+  const pdfStatus: PdfVerificationStatus = !pdfVerification
+    ? "unverified"
+    : pdfVerification.key === verificationKey
+      ? "verified"
+      : "stale";
+  const ats = useMemo(
+    () =>
+      calculateAts(
+        document,
+        pdfStatus === "verified" ? pdfVerification?.text : "",
+        document.jobDescription,
+        pdfStatus,
+      ),
+    [document, pdfStatus, pdfVerification?.text],
+  );
+  const displayedScore = pdfStatus === "verified" ? ats.overall : ats.content;
   const overLimit = layout.pageCount > document.page.maxPages;
+
+  useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 760px)");
+    const syncZoom = () => setZoom((current) => (mobile.matches ? 0.45 : current === 0.45 ? 0.8 : current));
+    syncZoom();
+    mobile.addEventListener("change", syncZoom);
+    return () => mobile.removeEventListener("change", syncZoom);
+  }, []);
+
+  useEffect(() => {
+    if (tab === "content") formPaneRef.current?.scrollTo({ top: 0, behavior: "auto" });
+  }, [contentView, tab]);
 
   const patchTheme = useCallback(
     (patch: Partial<Theme>) => update((current) => ({ ...current, theme: { ...current.theme, ...patch } })),
@@ -116,6 +151,30 @@ function EditorShell({
   const patchHeader = useCallback(
     (patch: Partial<HeaderSettings>) =>
       update((current) => ({ ...current, header: { ...current.header, ...patch } })),
+    [update],
+  );
+  const applyDensity = useCallback(
+    (preset: DensityPreset) => {
+      const settings = {
+        compact: {
+          theme: { baseFontSize: 9.25, lineHeight: 1.22, sectionGap: 7, itemGap: 4 },
+          margins: { top: 12, right: 13, bottom: 12, left: 13 },
+        },
+        balanced: {
+          theme: { baseFontSize: 10, lineHeight: 1.35, sectionGap: 12, itemGap: 7 },
+          margins: { top: 16, right: 16, bottom: 16, left: 16 },
+        },
+        comfortable: {
+          theme: { baseFontSize: 10.5, lineHeight: 1.45, sectionGap: 16, itemGap: 9 },
+          margins: { top: 20, right: 20, bottom: 20, left: 20 },
+        },
+      }[preset];
+      update((current) => ({
+        ...current,
+        theme: { ...current.theme, ...settings.theme },
+        page: { ...current.page, margins: settings.margins },
+      }));
+    },
     [update],
   );
 
@@ -166,10 +225,10 @@ function EditorShell({
     setStatus({ tone: "info", message: "Bölümler sütunlara dağıtıldı; geri almak için ⌘Z." });
   }, [update]);
 
-  const generatePdf = useCallback(async () => {
+  const runPdf = useCallback(async (action: PdfAction) => {
     if (!measureRef.current) return;
-    setBusy(true);
-    setStatus({ tone: "info", message: "PDF oluşturuluyor…" });
+    setPdfAction(action);
+    setStatus({ tone: "info", message: action === "download" ? "PDF oluşturuluyor…" : "PDF metin katmanı doğrulanıyor…" });
     try {
       const { exportResumePdf } = await import("@/lib/pdf/export");
       const result = await exportResumePdf({
@@ -178,15 +237,15 @@ function EditorShell({
         geometry,
         measureRoot: measureRef.current,
       });
-      downloadBytes(result.bytes, filename, "application/pdf");
+      if (action === "download") downloadBytes(result.bytes, filename, "application/pdf");
       // Üretilen dosyanın metnini geri okumak, ATS puanını gerçek çıktıya dayandırır.
       const text = await extractPdfText(result.bytes);
-      setPdfText(text);
+      setPdfVerification(text.trim() ? { key: measuredVerificationKey, text } : null);
       setStatus(
         text.trim()
           ? {
               tone: "info",
-              message: `${result.pageCount} sayfa · ${result.durationMs} ms · metin katmanından ${text.length} karakter okundu.`,
+              message: `${action === "download" ? "PDF indirildi" : "PDF doğrulandı"} · ${result.pageCount} sayfa · metin katmanından ${text.length} karakter okundu.`,
             }
           : {
               tone: "error",
@@ -199,9 +258,9 @@ function EditorShell({
         message: error instanceof Error ? error.message : "PDF oluşturulamadı.",
       });
     } finally {
-      setBusy(false);
+      setPdfAction(null);
     }
-  }, [filename, geometry, layout, measureRef, measuredDocument]);
+  }, [filename, geometry, layout, measureRef, measuredDocument, measuredVerificationKey]);
 
   return (
     <main className="editor-shell">
@@ -230,7 +289,8 @@ function EditorShell({
             ↻
           </button>
           <select
-            aria-label="CV dili"
+            aria-label="İçerik ve ATS dili"
+            title="Mevcut metinler otomatik çevrilmez"
             value={document.locale}
             onChange={(event) =>
               update((current) => ({ ...current, locale: event.target.value as "tr" | "en" }))
@@ -239,8 +299,8 @@ function EditorShell({
             <option value="tr">TR</option>
             <option value="en">EN</option>
           </select>
-          <button type="button" className="primary-button" onClick={() => void generatePdf()} disabled={busy}>
-            {busy ? "Oluşturuluyor…" : "PDF indir"}
+          <button type="button" className="primary-button" onClick={() => void runPdf("download")} disabled={pdfAction !== null || stale}>
+            {pdfAction === "download" ? "Oluşturuluyor…" : "PDF indir"}
           </button>
         </div>
       </header>
@@ -250,41 +310,86 @@ function EditorShell({
           [
             ["content", "İçerik"],
             ["design", "Tasarım"],
-            ["ats", `ATS ${ats.overall}`],
+            ["ats", `ATS ${displayedScore}`],
           ] as const
         ).map(([key, label]) => (
           <button
             key={key}
+            id={`editor-tab-${key}`}
+            type="button"
             role="tab"
             aria-selected={tab === key}
+            aria-controls={`editor-panel-${key}`}
             className={tab === key ? "active" : ""}
-            onClick={() => setTab(key)}
+            onClick={() => {
+              setTab(key);
+              setMobilePane("edit");
+            }}
           >
             {label}
           </button>
         ))}
       </div>
 
-      <div className="editor-workspace">
-        <section className="editor-form-pane">
+      <div className="mobile-view-switch" role="group" aria-label="Editör görünümü">
+        <button
+          type="button"
+          className={mobilePane === "edit" ? "active" : ""}
+          aria-pressed={mobilePane === "edit"}
+          onClick={() => setMobilePane("edit")}
+        >
+          Düzenle
+        </button>
+        <button
+          type="button"
+          className={mobilePane === "preview" ? "active" : ""}
+          aria-pressed={mobilePane === "preview"}
+          onClick={() => setMobilePane("preview")}
+        >
+          Önizleme · {layout.pageCount} sayfa
+        </button>
+      </div>
+
+      <div className="editor-workspace" data-mobile-pane={mobilePane}>
+        <section
+          ref={formPaneRef}
+          className="editor-form-pane"
+          id={`editor-panel-${tab}`}
+          role="tabpanel"
+          aria-labelledby={`editor-tab-${tab}`}
+        >
           {tab === "content" && (
-            <>
+            contentView === "document" || contentView === "header" ? (
               <HeaderPanel
                 document={document}
+                view={contentView}
+                onBack={() => setContentView("list")}
                 onDocument={(patch) => update((current) => ({ ...current, ...patch }))}
                 onHeader={patchHeader}
+                onTheme={patchTheme}
               />
+            ) : (
               <BlocksPanel
                 document={document}
+                mode={contentView === "block" ? "detail" : "list"}
                 activeBlockId={activeBlockId}
-                onSelect={setActiveBlockId}
+                onSelect={(blockId) => {
+                  setActiveBlockId(blockId);
+                  setContentView("block");
+                }}
+                onBack={() => {
+                  setActiveBlockId(null);
+                  setContentView("list");
+                }}
+                onSelectDocument={() => setContentView("document")}
+                onSelectHeader={() => setContentView("header")}
                 onUpdateBlock={updateBlock}
                 onMoveBlock={moveBlock}
                 onAddBlock={addBlock}
                 onRemoveBlock={removeBlock}
                 overflowBlockId={overflowBlockId(layout.firstOverflowAtomId)}
               />
-            </>
+            )
           )}
 
           {tab === "design" && (
@@ -296,30 +401,30 @@ function EditorShell({
                 pageCount={layout.pageCount}
                 onFit={fit}
                 onAutoDistribute={autoDistribute}
+                onDensity={applyDensity}
               />
-              <section className="editor-card">
-                <div className="card-heading">
-                  <div>
-                    <span>▦</span>
-                    <h2>Hazır şablonlar</h2>
-                  </div>
-                  <small>Uygulamak içeriğini korur</small>
+              <details className="advanced-settings template-settings">
+                <summary>
+                  <span>Hazır şablonlar</span>
+                  <small>Görünümü değiştir, içeriği koru</small>
+                </summary>
+                <div className="template-settings-content">
+                  <p className="muted-copy">
+                    Şablon görünümü ve sütun yerleşimini değiştirir. Sonucu beğenmezsen ⌘Z ile geri alabilirsin.
+                  </p>
+                  <TemplateGallery
+                    locale={document.locale}
+                    onApply={(template) => {
+                      update((current) => applyTemplate(current, template));
+                      setStatus({
+                        tone: "info",
+                        message: `“${template.name}” uygulandı; geri almak için ⌘Z.`,
+                      });
+                    }}
+                    previewWidth={150}
+                  />
                 </div>
-                <p className="muted-copy">
-                  Şablon yalnızca tipografiyi, sayfa düzenini ve bölüm iskeletini değiştirir.
-                  Yazdığın hiçbir metin silinmez; sonucu beğenmezsen ⌘Z ile geri alabilirsin.
-                </p>
-                <TemplateGallery
-                  locale={document.locale}
-                  onApply={(template) => {
-                    update((current) => applyTemplate(current, template));
-                    setStatus({
-                      tone: "info",
-                      message: `“${template.name}” uygulandı; geri almak için ⌘Z.`,
-                    });
-                  }}
-                />
-              </section>
+              </details>
             </>
           )}
 
@@ -327,21 +432,36 @@ function EditorShell({
             <div className="panel-stack">
               <section className="editor-card ats-hero">
                 <div className="score-ring">
-                  <strong>{ats.overall}</strong>
-                  <span>/ 100</span>
+                  <strong>{displayedScore}</strong>
+                  <span>{pdfStatus === "verified" ? "/ 100" : "içerik"}</span>
                 </div>
                 <div>
                   <h2>Açıklanabilir ATS değerlendirmesi</h2>
                   <p>
-                    Bu puan işe kabul garantisi değildir. Ayrıştırılabilirlik bölümü, indirdiğin
-                    PDF’in metin katmanından okunan gerçek içerikle hesaplanır.
+                    İçerik ve ilan eşleşmesi canlı hesaplanır. PDF ayrıştırılabilirliği ayrıca
+                    doğrulanır; bu puan işe kabul garantisi değildir.
                   </p>
                 </div>
+              </section>
+              <section className={`editor-card ats-verification ${pdfStatus}`}>
+                <div>
+                  <span>PDF doğrulaması</span>
+                  <strong>{pdfVerificationLabel[pdfStatus]}</strong>
+                  <small>{pdfVerificationHint[pdfStatus]}</small>
+                </div>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={pdfAction !== null || stale}
+                  onClick={() => void runPdf("verify")}
+                >
+                  {pdfAction === "verify" ? "Doğrulanıyor…" : pdfStatus === "verified" ? "Yeniden doğrula" : "PDF’yi doğrula"}
+                </button>
               </section>
               <section className="score-grid">
                 <div>
                   <span>Ayrıştırılabilirlik · %40</span>
-                  <strong>{ats.parseability}</strong>
+                  <strong>{pdfStatus === "verified" ? ats.parseability : "—"}</strong>
                 </div>
                 <div>
                   <span>İçerik kalitesi · %25</span>
@@ -413,7 +533,11 @@ function EditorShell({
             <input value={filename} onChange={(event) => setCustomFilename(event.target.value)} />
           </label>
 
-          {status && <p className={`status-banner ${status.tone}`}>{status.message}</p>}
+          {status && (
+            <p className={`status-banner ${status.tone}`} role={status.tone === "error" ? "alert" : "status"}>
+              {status.message}
+            </p>
+          )}
 
           {overLimit && (
             <div className="overflow-hint">
@@ -434,6 +558,8 @@ function EditorShell({
               onSelectBlock={(blockId) => {
                 setTab("content");
                 setActiveBlockId(blockId);
+                setContentView("block");
+                setMobilePane("edit");
               }}
             />
           </div>
@@ -446,6 +572,39 @@ function EditorShell({
 function overflowBlockId(atomId: string | null) {
   return atomId ? atomId.split(":")[0] : null;
 }
+
+function pdfVerificationKey(document: ResumeDocument) {
+  const photo = document.header.photo;
+  return JSON.stringify({
+    locale: document.locale,
+    header: {
+      ...document.header,
+      photo: photo
+        ? {
+            ...photo,
+            dataUrl: photo.dataUrl
+              ? `${photo.dataUrl.length}:${photo.dataUrl.slice(0, 32)}:${photo.dataUrl.slice(-32)}`
+              : null,
+          }
+        : null,
+    },
+    blocks: document.blocks,
+    theme: document.theme,
+    page: document.page,
+  });
+}
+
+const pdfVerificationLabel: Record<PdfVerificationStatus, string> = {
+  unverified: "Henüz doğrulanmadı",
+  verified: "Güncel PDF doğrulandı",
+  stale: "İçerik değişti",
+};
+
+const pdfVerificationHint: Record<PdfVerificationStatus, string> = {
+  unverified: "Metin katmanının ATS tarafından okunabildiğini kontrol et.",
+  verified: "Ayrıştırılabilirlik puanı güncel PDF çıktısına dayanıyor.",
+  stale: "Ayrıştırılabilirlik puanı için güncel içerikle yeniden doğrula.",
+};
 
 const saveStateLabel: Record<ReturnType<typeof useResumeDocument>["saveState"], string> = {
   loading: "Yükleniyor…",

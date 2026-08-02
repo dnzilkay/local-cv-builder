@@ -18,7 +18,11 @@ export type PhotoLoadResult = {
  * megabayt olur ve belge JSON'una gömüldüğünde IndexedDB kaydını gereksiz
  * yere şişirirdi. Kırpma merkezden yapılır; kullanıcı çerçeveyi editörden kaydırabilir.
  */
-export async function loadPortrait(file: File, focus = { x: 0.5, y: 0.5 }): Promise<PhotoLoadResult> {
+export async function loadPortrait(
+  file: File,
+  focus = { x: 0.5, y: 0.5 },
+  zoom = 1,
+): Promise<PhotoLoadResult> {
   if (!ACCEPTED.includes(file.type)) {
     throw new Error("Yalnızca JPEG, PNG veya WebP görseller kullanılabilir.");
   }
@@ -28,7 +32,8 @@ export async function loadPortrait(file: File, focus = { x: 0.5, y: 0.5 }): Prom
 
   const bitmap = await createImageBitmap(file);
   try {
-    const side = Math.min(bitmap.width, bitmap.height);
+    const safeZoom = Math.min(Math.max(zoom, 1), 3);
+    const side = Math.min(bitmap.width, bitmap.height) / safeZoom;
     // Odak noktası kareyi görselin içinde tutacak şekilde sınırlanır.
     const maxLeft = bitmap.width - side;
     const maxTop = bitmap.height - side;

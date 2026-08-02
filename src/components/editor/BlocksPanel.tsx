@@ -10,8 +10,12 @@ import { BLOCK_KINDS, type BlockKind, type ResumeBlock, type ResumeDocument } fr
 
 type Props = {
   document: ResumeDocument;
+  mode: "list" | "detail";
   activeBlockId: string | null;
-  onSelect: (blockId: string | null) => void;
+  onSelect: (blockId: string) => void;
+  onBack: () => void;
+  onSelectDocument: () => void;
+  onSelectHeader: () => void;
   onUpdateBlock: (blockId: string, updater: (block: ResumeBlock) => ResumeBlock) => void;
   onMoveBlock: (from: number, to: number) => void;
   onAddBlock: (block: ResumeBlock, index?: number) => void;
@@ -22,8 +26,12 @@ type Props = {
 
 export function BlocksPanel({
   document,
+  mode,
   activeBlockId,
   onSelect,
+  onBack,
+  onSelectDocument,
+  onSelectHeader,
   onUpdateBlock,
   onMoveBlock,
   onAddBlock,
@@ -33,6 +41,20 @@ export function BlocksPanel({
   const { itemProps } = useDragSort(onMoveBlock);
   const [adding, setAdding] = useState(false);
   const twoColumns = document.page.columns === 2;
+  const activeBlock = document.blocks.find((block) => block.id === activeBlockId);
+
+  if (mode === "detail" && activeBlock) {
+    return (
+      <div className="panel-stack">
+        <BlockDetail
+          block={activeBlock}
+          document={document}
+          onBack={onBack}
+          onUpdate={(updater) => onUpdateBlock(activeBlock.id, updater)}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="panel-stack">
@@ -45,14 +67,31 @@ export function BlocksPanel({
           <small>Sürükleyerek sırala · adı sen belirle</small>
         </div>
 
+        <div className="content-fixed-list">
+          <button type="button" className="content-nav-row" onClick={onSelectDocument}>
+            <span className="content-nav-index">00</span>
+            <span>
+              <strong>Belge ve hedef</strong>
+              <small>{[document.title, document.targetRole].filter(Boolean).join(" · ") || "Belge bilgileri"}</small>
+            </span>
+            <span aria-hidden="true">›</span>
+          </button>
+          <button type="button" className="content-nav-row" onClick={onSelectHeader}>
+            <span className="content-nav-index">01</span>
+            <span>
+              <strong>Kişisel bilgiler ve iletişim</strong>
+              <small>{document.header.fullName || "Ad soyad"} · {document.header.fields.length} alan</small>
+            </span>
+            <span aria-hidden="true">›</span>
+          </button>
+        </div>
+
         <div className="block-list">
           {document.blocks.map((block, index) => {
-            const active = block.id === activeBlockId;
             return (
               <div
                 key={block.id}
                 className="block-row"
-                data-active={active || undefined}
                 data-hidden={!block.visible || undefined}
                 data-overflow={block.id === overflowBlockId || undefined}
                 {...itemProps(index)}
@@ -63,8 +102,7 @@ export function BlocksPanel({
                 <button
                   type="button"
                   className="block-open"
-                  onClick={() => onSelect(active ? null : block.id)}
-                  aria-expanded={active}
+                  onClick={() => onSelect(block.id)}
                 >
                   <strong>{block.title || "Adsız bölüm"}</strong>
                   <small>
@@ -75,53 +113,47 @@ export function BlocksPanel({
                 <div className="block-row-actions">
                   <button
                     type="button"
-                    aria-label="Yukarı taşı"
-                    onClick={() => onMoveBlock(index, index - 1)}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Aşağı taşı"
-                    onClick={() => onMoveBlock(index, index + 1)}
-                  >
-                    ↓
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={block.visible ? "Gizle" : "Göster"}
+                    aria-label={block.visible ? "Bölümü gizle" : "Bölümü göster"}
                     aria-pressed={!block.visible}
                     onClick={() => onUpdateBlock(block.id, (current) => ({ ...current, visible: !current.visible }))}
                   >
                     {block.visible ? "◉" : "○"}
                   </button>
-                  <button
-                    type="button"
-                    aria-label="Çoğalt"
-                    onClick={() =>
-                      onAddBlock(
-                        {
-                          ...structuredClone(block),
-                          id: crypto.randomUUID(),
-                          title: `${block.title} (kopya)`,
-                        },
-                        index + 1,
-                      )
-                    }
-                  >
-                    ⧉
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Sil"
-                    className="danger-text"
-                    onClick={() => {
-                      onRemoveBlock(block.id);
-                      if (active) onSelect(null);
-                    }}
-                  >
-                    ✕
-                  </button>
+                  <details className="block-menu">
+                    <summary aria-label={`${block.title || "Adsız bölüm"} işlemleri`}>•••</summary>
+                    <div className="block-menu-popover">
+                      <button type="button" disabled={index === 0} onClick={() => onMoveBlock(index, index - 1)}>
+                        ↑ Yukarı taşı
+                      </button>
+                      <button type="button" disabled={index === document.blocks.length - 1} onClick={() => onMoveBlock(index, index + 1)}>
+                        ↓ Aşağı taşı
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onAddBlock(
+                            {
+                              ...structuredClone(block),
+                              id: crypto.randomUUID(),
+                              title: `${block.title} (kopya)`,
+                            },
+                            index + 1,
+                          )
+                        }
+                      >
+                        ⧉ Çoğalt
+                      </button>
+                      <button
+                        type="button"
+                        className="danger-text"
+                        onClick={() => {
+                          onRemoveBlock(block.id);
+                        }}
+                      >
+                        ✕ Sil
+                      </button>
+                    </div>
+                  </details>
                 </div>
               </div>
             );
@@ -166,17 +198,6 @@ export function BlocksPanel({
           </button>
         )}
       </section>
-
-      {document.blocks.map((block) =>
-        block.id === activeBlockId ? (
-          <BlockDetail
-            key={block.id}
-            block={block}
-            document={document}
-            onUpdate={(updater) => onUpdateBlock(block.id, updater)}
-          />
-        ) : null,
-      )}
     </div>
   );
 }
@@ -188,23 +209,27 @@ function columnLabel(column: ResumeBlock["column"]) {
 function BlockDetail({
   block,
   document,
+  onBack,
   onUpdate,
 }: {
   block: ResumeBlock;
   document: ResumeDocument;
+  onBack: () => void;
   onUpdate: (updater: (block: ResumeBlock) => ResumeBlock) => void;
 }) {
   const [showStyle, setShowStyle] = useState(false);
   const twoColumns = document.page.columns === 2;
 
   return (
-    <section className="editor-card">
-      <div className="card-heading">
+    <section className="editor-card block-detail content-detail-card">
+      <div className="detail-heading">
+        <button type="button" className="detail-back" onClick={onBack}>
+          ← Tüm bölümler
+        </button>
         <div>
-          <span>·</span>
           <h2>{block.title || "Adsız bölüm"}</h2>
+          <small>{blockKindHints[document.locale][block.content.kind]}</small>
         </div>
-        <small>{blockKindHints[document.locale][block.content.kind]}</small>
       </div>
 
       <div className="two-col">
