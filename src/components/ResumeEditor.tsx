@@ -102,9 +102,11 @@ function EditorShell({
 
   const {
     document: measuredDocument,
+    sourceMeasureAtoms,
     atoms,
     geometry,
     layout,
+    sourceMeasureRef,
     measureRef,
     stale,
   } = useResumeLayout(document);
@@ -275,6 +277,12 @@ function EditorShell({
 
   return (
     <main className="editor-shell">
+      <MeasureLayer
+        atoms={sourceMeasureAtoms}
+        document={measuredDocument}
+        geometry={geometry}
+        containerRef={sourceMeasureRef}
+      />
       <MeasureLayer
         atoms={atoms}
         document={measuredDocument}

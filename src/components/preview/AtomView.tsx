@@ -119,7 +119,7 @@ export function AtomView({ render, document }: { render: AtomRender; document: R
       );
 
     case "paragraph":
-      return <p className="cv-paragraph">{render.text}</p>;
+      return <p className="cv-paragraph" data-splittable-text>{render.text}</p>;
 
     case "timelineHead": {
       const { item } = render;
@@ -152,6 +152,7 @@ export function AtomView({ render, document }: { render: AtomRender; document: R
       return (
         <div
           className="cv-bullet"
+          data-continuation={render.continuation || undefined}
           data-marker={
             render.type === "timelineBullet" && theme.timelineMarker === "line" ? true : undefined
           }
@@ -159,7 +160,7 @@ export function AtomView({ render, document }: { render: AtomRender; document: R
           <span className="cv-bullet-mark" aria-hidden="true">
             {theme.bulletChar}
           </span>
-          <span className="cv-bullet-text">{render.text}</span>
+          <span className="cv-bullet-text" data-splittable-text>{render.text}</span>
         </div>
       );
 

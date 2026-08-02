@@ -2,9 +2,15 @@
 
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FONTS } from "@/lib/fonts";
-import { buildAtoms } from "@/lib/layout/atoms";
+import {
+  buildAtoms,
+  splitAtomsAtMeasuredLines,
+  splittableAtomText,
+  type AtomLineSplit,
+} from "@/lib/layout/atoms";
 import { paginate } from "@/lib/layout/paginate";
 import { pageGeometry, pxToPt } from "@/lib/layout/units";
+import { extractSplittableTextLines } from "@/lib/pdf/line-boxes";
 import type { ResumeDocument } from "@/types/resume";
 
 /**
@@ -18,11 +24,38 @@ import type { ResumeDocument } from "@/types/resume";
  */
 export function useResumeLayout(document: ResumeDocument) {
   const deferredDocument = useDeferredValue(document);
+  const sourceMeasureRef = useRef<HTMLDivElement | null>(null);
   const measureRef = useRef<HTMLDivElement | null>(null);
   const [heights, setHeights] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const [lineSplits, setLineSplits] = useState<ReadonlyMap<string, AtomLineSplit>>(() => new Map());
 
-  const atoms = useMemo(() => buildAtoms(deferredDocument), [deferredDocument]);
+  const sourceAtoms = useMemo(() => buildAtoms(deferredDocument), [deferredDocument]);
+  const sourceMeasureAtoms = useMemo(
+    () => sourceAtoms.filter((atom) => splittableAtomText(atom) !== null),
+    [sourceAtoms],
+  );
+  const sourceAtomsById = useMemo(() => new Map(sourceAtoms.map((atom) => [atom.id, atom])), [sourceAtoms]);
+  const atoms = useMemo(
+    () => splitAtomsAtMeasuredLines(sourceAtoms, lineSplits),
+    [lineSplits, sourceAtoms],
+  );
   const geometry = useMemo(() => pageGeometry(deferredDocument.page), [deferredDocument.page]);
+
+  const analyzeLines = useCallback(() => {
+    const container = sourceMeasureRef.current;
+    if (!container) return;
+    const next = new Map<string, AtomLineSplit>();
+    for (const node of container.querySelectorAll<HTMLElement>("[data-atom-id]")) {
+      const id = node.dataset.atomId;
+      const atom = id ? sourceAtomsById.get(id) : null;
+      if (!id || !atom) continue;
+      const sourceText = splittableAtomText(atom);
+      if (sourceText === null) continue;
+      const lines = extractSplittableTextLines(node);
+      if (lines.length > 1 && lines.join("") === sourceText) next.set(id, { sourceText, lines });
+    }
+    setLineSplits((current) => (sameLineSplits(current, next) ? current : next));
+  }, [sourceAtomsById]);
 
   const measure = useCallback(() => {
     const container = measureRef.current;
@@ -36,6 +69,10 @@ export function useResumeLayout(document: ResumeDocument) {
     }
     setHeights((current) => (sameHeights(current, next) ? current : next));
   }, []);
+
+  useLayoutEffect(() => {
+    analyzeLines();
+  }, [analyzeLines, deferredDocument.theme, geometry.mainWidth, geometry.sideWidth, geometry.contentWidth]);
 
   useLayoutEffect(() => {
     measure();
@@ -71,13 +108,16 @@ export function useResumeLayout(document: ResumeDocument) {
     ])
       .then(() => window.document.fonts.ready)
       .then(() => {
-        if (!cancelled) measure();
+        if (!cancelled) {
+          analyzeLines();
+          measure();
+        }
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [deferredDocument.theme.fontId, deferredDocument.theme.baseFontSize, measure]);
+  }, [analyzeLines, deferredDocument.theme.fontId, deferredDocument.theme.baseFontSize, measure]);
 
   const layout = useMemo(
     () =>
@@ -93,13 +133,31 @@ export function useResumeLayout(document: ResumeDocument) {
   return {
     /** Ölçüm ve sayfa katmanının ortak kaynağı; girişten bir kare geride olabilir. */
     document: deferredDocument,
+    sourceMeasureAtoms,
     atoms,
     geometry,
     layout,
+    sourceMeasureRef,
     measureRef,
     /** Önizleme, girişin gerisindeyse arayüz bunu belirtebilir. */
     stale: deferredDocument !== document,
   };
+}
+
+function sameLineSplits(a: ReadonlyMap<string, AtomLineSplit>, b: ReadonlyMap<string, AtomLineSplit>) {
+  if (a.size !== b.size) return false;
+  for (const [key, value] of b) {
+    const current = a.get(key);
+    if (
+      !current ||
+      current.sourceText !== value.sourceText ||
+      current.lines.length !== value.lines.length ||
+      current.lines.some((line, index) => line !== value.lines[index])
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function sameHeights(a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>) {

@@ -18,10 +18,10 @@ export type AtomRender =
   | { type: "blockHeading"; title: string }
   | { type: "paragraph"; text: string }
   | { type: "timelineHead"; item: TimelineItem }
-  | { type: "timelineBullet"; text: string; itemId: string }
+  | { type: "timelineBullet"; text: string; itemId: string; continuation?: boolean }
   | { type: "tagGroup"; group: TagGroup }
   | { type: "pair"; pair: PairItem }
-  | { type: "bullet"; text: string };
+  | { type: "bullet"; text: string; continuation?: boolean };
 
 export type LayoutAtom = {
   id: string;
@@ -37,6 +37,69 @@ export type LayoutAtom = {
   headingSize: number;
   render: AtomRender;
 };
+
+export type AtomLineSplit = {
+  sourceText: string;
+  lines: string[];
+};
+
+/** Yalnızca sayfa arasında güvenle bölünebilen düz metin atomlarının kaynağını verir. */
+export function splittableAtomText(atom: LayoutAtom) {
+  switch (atom.render.type) {
+    case "paragraph":
+    case "timelineBullet":
+    case "bullet":
+      return atom.render.text;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Tarayıcının ölçtüğü satırları ayrı atomlara dönüştürür. İlk ve son iki satır
+ * birlikte tutulmaya çalışılır; böylece sayfa başı/sonunda tek satır bırakılmaz.
+ */
+export function splitAtomsAtMeasuredLines(
+  atoms: LayoutAtom[],
+  splits: ReadonlyMap<string, AtomLineSplit>,
+): LayoutAtom[] {
+  return atoms.flatMap((atom) => {
+    const sourceText = splittableAtomText(atom);
+    const split = splits.get(atom.id);
+    if (
+      sourceText === null ||
+      !split ||
+      split.sourceText !== sourceText ||
+      split.lines.length <= 1 ||
+      split.lines.join("") !== sourceText
+    ) {
+      return [atom];
+    }
+
+    const lastIndex = split.lines.length - 1;
+    return split.lines.map((text, index) => ({
+      ...atom,
+      id: `${atom.id}::line-${index}`,
+      spaceBefore: index === 0 ? atom.spaceBefore : 0,
+      breakBefore: index === 0 ? atom.breakBefore : false,
+      keepWithNext:
+        index === 0 || index === lastIndex - 1 || (index === lastIndex && atom.keepWithNext),
+      render: fragmentRender(atom.render, text, index > 0),
+    }));
+  });
+}
+
+function fragmentRender(render: AtomRender, text: string, continuation: boolean): AtomRender {
+  switch (render.type) {
+    case "paragraph":
+      return { ...render, text };
+    case "timelineBullet":
+    case "bullet":
+      return { ...render, text, continuation };
+    default:
+      return render;
+  }
+}
 
 const HEADER_ATOM_ID = "__header";
 

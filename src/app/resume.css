@@ -200,6 +200,7 @@
 
 .cv-bullet-mark { color: var(--cv-accent); flex: none; }
 .cv-bullet-text { flex: 1; }
+.cv-bullet[data-continuation] .cv-bullet-mark { visibility: hidden; }
 
 .cv-tags-label { font-weight: 700; }
 

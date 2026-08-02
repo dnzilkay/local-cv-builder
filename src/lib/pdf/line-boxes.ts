@@ -35,7 +35,7 @@ export function extractTextRuns(root: HTMLElement): TextRun[] {
     const element = textNode.parentElement;
     if (!element) continue;
     const style = window.getComputedStyle(element);
-    if (style.display === "none") continue;
+    if (style.display === "none" || style.visibility === "hidden") continue;
 
     const anchor = element.closest("a");
     const shared = {
@@ -189,6 +189,18 @@ export function extractRules(root: HTMLElement): RuleLine[] {
 
 type LineSlice = { text: string; rect: DOMRect };
 
+/** Sayfalama için işaretlenmiş düz metni tarayıcının gerçek satır kırımlarına böler. */
+export function extractSplittableTextLines(root: HTMLElement): string[] {
+  const target = root.querySelector<HTMLElement>("[data-splittable-text]");
+  if (!target) return [];
+  const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+  const lines: string[] = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    lines.push(...splitIntoLines(node as Text).map((line) => line.text));
+  }
+  return lines;
+}
+
 /** Metin düğümünü tarayıcının ürettiği satır kutularına böler. */
 function splitIntoLines(node: Text): LineSlice[] {
   const range = document.createRange();
@@ -235,7 +247,8 @@ function findLineEnd(node: Text, start: number, length: number, lineIndex: numbe
       low = mid + 1;
     }
   }
-  return Math.min(answer, length);
+  // `answer`, bir sonraki satırdaki ilk karakteri aralığa dahil eden ilk konumdur.
+  return Math.min(Math.max(start + 1, answer - 1), length);
 }
 
 function parseColor(value: string) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createBlock } from "@/lib/blocks";
 import { createBlankDocument, createSampleDocument } from "@/lib/defaults";
-import { buildAtoms } from "@/lib/layout/atoms";
+import { buildAtoms, splitAtomsAtMeasuredLines } from "@/lib/layout/atoms";
 
 describe("buildAtoms", () => {
   it("gövdesi boş bir bölümü kâğıda hiç koymaz", () => {
@@ -43,5 +43,48 @@ describe("buildAtoms", () => {
     const document = createSampleDocument("tr");
     document.blocks = document.blocks.map((block) => ({ ...block, column: "side" as const }));
     expect(buildAtoms(document).every((atom) => atom.column === "full")).toBe(true);
+  });
+
+  it("ölçülen paragraf satırlarını sırasını ve boşluklarını koruyarak atomlara böler", () => {
+    const document = createBlankDocument("tr");
+    const block = createBlock("text", "Özet");
+    block.content = { kind: "text", text: "Bir iki üç dört beş." };
+    document.blocks = [block];
+    const atoms = buildAtoms(document);
+    const paragraph = atoms.find((atom) => atom.render.type === "paragraph");
+    if (!paragraph || paragraph.render.type !== "paragraph") throw new Error("Paragraf bulunamadı.");
+    const lines = ["Bir ", "iki ", "üç ", "dört ", "beş."];
+
+    const split = splitAtomsAtMeasuredLines(
+      atoms,
+      new Map([[paragraph.id, { sourceText: paragraph.render.text, lines }]]),
+    ).filter((atom) => atom.blockId === block.id && atom.render.type === "paragraph");
+
+    expect(split.map((atom) => atom.id)).toEqual(lines.map((_, index) => `${paragraph.id}::line-${index}`));
+    expect(split.map((atom) => atom.render.type === "paragraph" ? atom.render.text : "").join("")).toBe(
+      paragraph.render.text,
+    );
+    expect(split.map((atom) => atom.spaceBefore)).toEqual([paragraph.spaceBefore, 0, 0, 0, 0]);
+    expect(split.map((atom) => atom.keepWithNext)).toEqual([true, false, false, true, false]);
+  });
+
+  it("bölünen maddede işareti yalnızca ilk satırda bırakır", () => {
+    const document = createBlankDocument("tr");
+    const block = createBlock("bullets", "Maddeler");
+    block.content = { kind: "bullets", bullets: [{ id: "bullet-1", text: "İlk satır devamı" }] };
+    document.blocks = [block];
+    const atoms = buildAtoms(document);
+    const bullet = atoms.find((atom) => atom.render.type === "bullet");
+    if (!bullet || bullet.render.type !== "bullet") throw new Error("Madde bulunamadı.");
+
+    const split = splitAtomsAtMeasuredLines(
+      atoms,
+      new Map([[bullet.id, { sourceText: bullet.render.text, lines: ["İlk satır ", "devamı"] }]]),
+    ).filter((atom) => atom.render.type === "bullet");
+
+    expect(split.map((atom) => atom.render.type === "bullet" && Boolean(atom.render.continuation))).toEqual([
+      false,
+      true,
+    ]);
   });
 });
