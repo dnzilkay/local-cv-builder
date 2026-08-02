@@ -28,7 +28,8 @@ sayfa düzeni ve tipografi tek tek ayarlanabilir, önizleme ile PDF birebir ayn�
   okunan gerçek metin satırları `pdf-lib` ile yazılır. Çıktı seçilebilir, aranabilir
   ve doğru okuma sırasındadır; bağlantılar tıklanabilir kalır.
 - **Açıklanabilir ATS değerlendirmesi.** Ayrıştırılabilirlik puanı, üretilen PDF'in
-  metin katmanı `pdf.js` ile geri okunarak hesaplanır — tahmin değil, ölçüm.
+  metin katmanı `pdf.js` ile geri okunarak hesaplanır — tahmin değil, ölçüm. Hedef
+  ilanda eksik kalan ifadeler, kullanıcı onayıyla tek tıkla yetkinliklere eklenebilir.
 - **Yerel ve gizli.** Hesap, sunucu, analitik veya ağ isteği yok. Belgeler
   tarayıcının IndexedDB alanında tutulur. Tek CV veya bütün arşiv sürümlü JSON
   yedeği olarak indirilebilir ve başka bir tarayıcıda mevcut belgelerin üzerine

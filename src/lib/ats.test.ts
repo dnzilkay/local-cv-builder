@@ -6,6 +6,7 @@ describe("ATS scoring", () => {
   it("normalizes Turkish characters deterministically", () => {
     expect(normalizeText("İŞ Geliştirme, Ölçek")).toBe("is gelistirme olcek");
     expect(tokenize("React ve TypeScript ile React", "tr")).toEqual(["react", "typescript"]);
+    expect(tokenize("Node.js ve Kubernetes.", "tr")).toEqual(["node.js", "kubernetes"]);
   });
 
   it("returns explainable weighted subscores", () => {

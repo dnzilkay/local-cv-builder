@@ -22,6 +22,7 @@ export function tokenize(value: string, locale: Locale) {
     ...new Set(
       normalizeText(value)
         .split(" ")
+        .map((token) => token.replace(/^\.+|\.+$/g, ""))
         .filter((token) => token.length > 1 && !stopWords[locale].has(token)),
     ),
   ];

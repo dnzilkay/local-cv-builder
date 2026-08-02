@@ -16,6 +16,7 @@ import { SAFE_TEXT_MAX_LENGTH } from "@/lib/limits";
 import { applyTemplate, downloadBytes } from "@/lib/packages";
 import { extractPdfText } from "@/lib/pdf";
 import { getLocalePreference, setLocalePreference } from "@/lib/preferences";
+import { addKeywordToSkills, keywordDisplayValue } from "@/lib/skills";
 import { useResumeDocument } from "@/lib/use-resume-document";
 import type { HeaderSettings, Locale, PageSetup, ResumeDocument, Theme } from "@/types/resume";
 
@@ -240,6 +241,15 @@ function EditorShell({
     }));
     setStatus({ tone: "info", message: text.distributedColumns });
   }, [text, update]);
+
+  const addMissingKeyword = useCallback(
+    (keyword: string) => {
+      const value = keywordDisplayValue(document.jobDescription, keyword, document.locale);
+      update((current) => addKeywordToSkills(current, value));
+      setStatus({ tone: "info", message: text.keywordAdded(value) });
+    },
+    [document.jobDescription, document.locale, text, update],
+  );
 
   const runPdf = useCallback(async (action: PdfAction) => {
     if (layout.outOfBoundsAtomIds.length > 0) {
@@ -534,7 +544,23 @@ function EditorShell({
                 {ats.missingKeywords.length > 0 && (
                   <div className="keyword-block">
                     <strong>{text.missingPhrases}</strong>
-                    <p>{ats.missingKeywords.join(" · ")}</p>
+                    <p>{text.keywordGuidance}</p>
+                    <div className="keyword-list">
+                      {ats.missingKeywords.map((keyword) => {
+                        const value = keywordDisplayValue(document.jobDescription, keyword, document.locale);
+                        return (
+                          <button
+                            type="button"
+                            className="keyword-chip"
+                            key={keyword}
+                            aria-label={text.addKeywordLabel(value)}
+                            onClick={() => addMissingKeyword(keyword)}
+                          >
+                            <span aria-hidden="true">＋</span> {value}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
               </section>
@@ -669,7 +695,7 @@ const editorText = {
     atsAssessment: "Açıklanabilir ATS değerlendirmesi", atsExplanation: "İçerik ve ilan eşleşmesi canlı hesaplanır. PDF ayrıştırılabilirliği ayrıca doğrulanır; bu puan işe kabul garantisi değildir.", pdfVerification: "PDF doğrulaması", characterCount: (count: number, max: number) => `${count} / ${max} karakter`,
     pdfVerificationLabel: { unverified: "Henüz doğrulanmadı", verified: "Güncel PDF doğrulandı", stale: "İçerik değişti" } satisfies Record<PdfVerificationStatus, string>,
     pdfVerificationHint: { unverified: "Metin katmanının ATS tarafından okunabildiğini kontrol et.", verified: "Ayrıştırılabilirlik puanı güncel PDF çıktısına dayanıyor.", stale: "Ayrıştırılabilirlik puanı için güncel içerikle yeniden doğrula." } satisfies Record<PdfVerificationStatus, string>,
-    verifying: "Doğrulanıyor…", verifyAgain: "Yeniden doğrula", verifyPdf: "PDF’yi doğrula", parseability: "Ayrıştırılabilirlik", contentQuality: "İçerik kalitesi", jobMatch: "İlan eşleşmesi", targetJobPosting: "Hedef iş ilanı", pastePosting: "İlan metnini buraya yapıştır…", checks: "Kontroller", noWarnings: "Uyarı yok.", missingPhrases: "İlanda geçip CV’de olmayan ifadeler", target: "hedef", previewUpdating: "Önizleme güncelleniyor…", lastPageSpace: (space: number) => `Son sayfada ${space} pt boş`, filename: "Dosya adı", pdfSafety: "PDF güvenliği", unsafeOverflow: "Bir içerik tek sayfaya sığmıyor ve çıktıdan kesilebilir.", editContent: "İçeriği düzenle", contentOverflows: (pages: number) => `İçerik ${pages} sayfaya taşıyor.`, fitToTarget: "Hedefe sığdır",
+    verifying: "Doğrulanıyor…", verifyAgain: "Yeniden doğrula", verifyPdf: "PDF’yi doğrula", parseability: "Ayrıştırılabilirlik", contentQuality: "İçerik kalitesi", jobMatch: "İlan eşleşmesi", targetJobPosting: "Hedef iş ilanı", pastePosting: "İlan metnini buraya yapıştır…", checks: "Kontroller", noWarnings: "Uyarı yok.", missingPhrases: "İlanda geçip CV’de olmayan ifadeler", keywordGuidance: "Yalnızca gerçekten sahip olduğun yetkinlikleri ekle.", addKeywordLabel: (value: string) => `${value} yetkinliklere ekle`, keywordAdded: (value: string) => `“${value}” Anahtar Yetkinlikler grubuna eklendi.`, target: "hedef", previewUpdating: "Önizleme güncelleniyor…", lastPageSpace: (space: number) => `Son sayfada ${space} pt boş`, filename: "Dosya adı", pdfSafety: "PDF güvenliği", unsafeOverflow: "Bir içerik tek sayfaya sığmıyor ve çıktıdan kesilebilir.", editContent: "İçeriği düzenle", contentOverflows: (pages: number) => `İçerik ${pages} sayfaya taşıyor.`, fitToTarget: "Hedefe sığdır",
   },
   en: {
     documentMissing: "Document not found.", loading: "Loading…", backToResumes: "Back to my resumes",
@@ -681,6 +707,6 @@ const editorText = {
     atsAssessment: "Explainable ATS assessment", atsExplanation: "Content and job-posting match are calculated live. PDF parseability is verified separately; this score does not guarantee hiring.", pdfVerification: "PDF verification", characterCount: (count: number, max: number) => `${count} / ${max} characters`,
     pdfVerificationLabel: { unverified: "Not verified yet", verified: "Current PDF verified", stale: "Content changed" } satisfies Record<PdfVerificationStatus, string>,
     pdfVerificationHint: { unverified: "Check whether ATS software can read the text layer.", verified: "The parseability score is based on the current PDF output.", stale: "Verify again with the current content to update parseability." } satisfies Record<PdfVerificationStatus, string>,
-    verifying: "Verifying…", verifyAgain: "Verify again", verifyPdf: "Verify PDF", parseability: "Parseability", contentQuality: "Content quality", jobMatch: "Job match", targetJobPosting: "Target job posting", pastePosting: "Paste the job posting here…", checks: "Checks", noWarnings: "No warnings.", missingPhrases: "Phrases in the posting but missing from the resume", target: "target", previewUpdating: "Updating preview…", lastPageSpace: (space: number) => `${space} pt free on the last page`, filename: "Filename", pdfSafety: "PDF safety", unsafeOverflow: "One item does not fit on a page and may be clipped.", editContent: "Edit content", contentOverflows: (pages: number) => `Content flows onto ${pages} pages.`, fitToTarget: "Fit to target",
+    verifying: "Verifying…", verifyAgain: "Verify again", verifyPdf: "Verify PDF", parseability: "Parseability", contentQuality: "Content quality", jobMatch: "Job match", targetJobPosting: "Target job posting", pastePosting: "Paste the job posting here…", checks: "Checks", noWarnings: "No warnings.", missingPhrases: "Phrases in the posting but missing from the resume", keywordGuidance: "Only add skills you genuinely have.", addKeywordLabel: (value: string) => `Add ${value} to skills`, keywordAdded: (value: string) => `Added “${value}” to Core Skills.`, target: "target", previewUpdating: "Updating preview…", lastPageSpace: (space: number) => `${space} pt free on the last page`, filename: "Filename", pdfSafety: "PDF safety", unsafeOverflow: "One item does not fit on a page and may be clipped.", editContent: "Edit content", contentOverflows: (pages: number) => `Content flows onto ${pages} pages.`, fitToTarget: "Fit to target",
   },
 } as const;
