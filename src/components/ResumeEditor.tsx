@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { BlocksPanel } from "@/components/editor/BlocksPanel";
 import { DesignPanel } from "@/components/editor/DesignPanel";
 import { HeaderPanel } from "@/components/editor/HeaderPanel";
@@ -12,14 +12,7 @@ import { useResumeLayout } from "@/components/preview/useResumeLayout";
 import { calculateAts } from "@/lib/ats";
 import { createPdfFilename } from "@/lib/filename";
 import { fitToPages } from "@/lib/layout/fit";
-import {
-  createTemplateFromDocument,
-  downloadBytes,
-  exportProject,
-  exportTemplate,
-  importTemplate,
-  applyTemplate,
-} from "@/lib/packages";
+import { applyTemplate, downloadBytes } from "@/lib/packages";
 import { extractPdfText } from "@/lib/pdf";
 import { useResumeDocument } from "@/lib/use-resume-document";
 import type { HeaderSettings, PageSetup, ResumeDocument, Theme } from "@/types/resume";
@@ -99,7 +92,6 @@ function EditorShell({
   // Dosya adı belgeden türetilir; kullanıcı elle değiştirirse tercihi korunur.
   const [customFilename, setCustomFilename] = useState<string | null>(null);
   const filename = customFilename ?? createPdfFilename(document);
-  const templateInput = useRef<HTMLInputElement>(null);
 
   const {
     document: measuredDocument,
@@ -247,13 +239,6 @@ function EditorShell({
             <option value="tr">TR</option>
             <option value="en">EN</option>
           </select>
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => downloadBytes(exportProject(document), `${document.title}.localcv`)}
-          >
-            Yedekle
-          </button>
           <button type="button" className="primary-button" onClick={() => void generatePdf()} disabled={busy}>
             {busy ? "Oluşturuluyor…" : "PDF indir"}
           </button>
@@ -334,62 +319,6 @@ function EditorShell({
                     });
                   }}
                 />
-              </section>
-
-              <section className="editor-card">
-                <div className="card-heading">
-                  <div>
-                    <span>⇄</span>
-                    <h2>Şablon dosyası</h2>
-                  </div>
-                  <small>Tasarımı içerikten ayrı taşı</small>
-                </div>
-                <p className="muted-copy">
-                  Kendi düzenini dosya olarak dışa aktarabilir, başka bir cihazda ya da başka bir
-                  CV’de kullanabilirsin. Dosya kişisel içeriğini taşımaz.
-                </p>
-                <div className="inline-actions">
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    onClick={() =>
-                      downloadBytes(
-                        exportTemplate(createTemplateFromDocument(document, document.title)),
-                        `${document.title}.localcv-template`,
-                      )
-                    }
-                  >
-                    Şablonu dışa aktar
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    onClick={() => templateInput.current?.click()}
-                  >
-                    Şablon içe aktar
-                  </button>
-                  <input
-                    ref={templateInput}
-                    className="sr-only"
-                    accept=".localcv-template,application/zip"
-                    type="file"
-                    onChange={async (event) => {
-                      const file = event.target.files?.[0];
-                      event.target.value = "";
-                      if (!file) return;
-                      try {
-                        const template = importTemplate(new Uint8Array(await file.arrayBuffer()));
-                        update((current) => applyTemplate(current, template));
-                        setStatus({ tone: "info", message: `“${template.name}” şablonu uygulandı.` });
-                      } catch (error) {
-                        setStatus({
-                          tone: "error",
-                          message: error instanceof Error ? error.message : "Şablon içe aktarılamadı.",
-                        });
-                      }
-                    }}
-                  />
-                </div>
               </section>
             </>
           )}

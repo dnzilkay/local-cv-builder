@@ -15,8 +15,8 @@ export type PhotoLoadResult = {
  * Seçilen görseli kareye kırpıp yeniden boyutlandırır ve JPEG'e çevirir.
  *
  * Bu adım isteğe bağlı bir iyileştirme değil: telefondan gelen bir fotoğraf birkaç
- * megabayt olur ve belge JSON'una gömüldüğünde hem IndexedDB kaydını hem `.localcv`
- * yedeğini şişirirdi. Kırpma merkezden yapılır; kullanıcı çerçeveyi editörden kaydırabilir.
+ * megabayt olur ve belge JSON'una gömüldüğünde IndexedDB kaydını gereksiz
+ * yere şişirirdi. Kırpma merkezden yapılır; kullanıcı çerçeveyi editörden kaydırabilir.
  */
 export async function loadPortrait(file: File, focus = { x: 0.5, y: 0.5 }): Promise<PhotoLoadResult> {
   if (!ACCEPTED.includes(file.type)) {

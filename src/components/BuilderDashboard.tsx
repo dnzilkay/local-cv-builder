@@ -1,18 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
 import { TemplateGallery } from "@/components/editor/TemplateGallery";
 import { createBlankDocument, createSampleDocument, duplicateDocument } from "@/lib/defaults";
 import { deleteDocument, getDocument, listDocuments, saveDocument, type DocumentSummary } from "@/lib/db";
-import { applyTemplate, importProject } from "@/lib/packages";
+import { applyTemplate } from "@/lib/packages";
 import { getLocalePreference, setLocalePreference } from "@/lib/preferences";
 import type { Locale, TemplatePackage } from "@/types/resume";
 
 export function BuilderDashboard() {
   const router = useRouter();
-  const inputRef = useRef<HTMLInputElement>(null);
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [locale, setLocale] = useState<Locale>("tr");
   const [status, setStatus] = useState("");
@@ -50,20 +49,6 @@ export function BuilderDashboard() {
     if (!window.confirm(`“${document.title}” silinsin mi? Bu işlem geri alınamaz.`)) return;
     await deleteDocument(document.id);
     setDocuments(await listDocuments());
-  }
-
-  async function importFile(file?: File) {
-    if (!file) return;
-    try {
-      const document = importProject(new Uint8Array(await file.arrayBuffer()));
-      document.id = crypto.randomUUID();
-      document.updatedAt = new Date().toISOString();
-      await saveDocument(document);
-      setDocuments(await listDocuments());
-      setStatus("Proje yerel olarak içe aktarıldı.");
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Dosya içe aktarılamadı.");
-    }
   }
 
   return (
@@ -106,20 +91,6 @@ export function BuilderDashboard() {
               />
               Örnek içerikle doldur
             </label>
-            <button type="button" className="secondary-button" onClick={() => inputRef.current?.click()}>
-              .localcv içe aktar
-            </button>
-            <input
-              accept=".localcv,application/zip"
-              className="sr-only"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = "";
-                void importFile(file);
-              }}
-              ref={inputRef}
-              type="file"
-            />
           </div>
         </div>
 
@@ -140,7 +111,7 @@ export function BuilderDashboard() {
         {documents.length === 0 ? (
           <div className="empty-state">
             <strong>Henüz CV yok.</strong>
-            <p>Yukarıdaki şablonlardan biriyle başlayabilir ya da yedeğini içe aktarabilirsin.</p>
+            <p>Yukarıdaki şablonlardan biriyle yeni bir CV oluşturabilirsin.</p>
           </div>
         ) : (
           <div className="document-list">

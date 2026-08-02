@@ -29,8 +29,8 @@ sayfa düzeni ve tipografi tek tek ayarlanabilir, önizleme ile PDF birebir ayn�
   ve doğru okuma sırasındadır; bağlantılar tıklanabilir kalır.
 - **Açıklanabilir ATS değerlendirmesi.** Ayrıştırılabilirlik puanı, üretilen PDF'in
   metin katmanı `pdf.js` ile geri okunarak hesaplanır — tahmin değil, ölçüm.
-- **Yerel ve gizli.** Hesap, sunucu, analitik veya ağ isteği yok. Belgeler tarayıcının
-  IndexedDB alanında durur; `.localcv` yedeği ve `.localcv-template` şablonu ile taşınır.
+- **Yerel ve gizli.** Hesap, sunucu, analitik veya ağ isteği yok. Belgeler
+  tarayıcının IndexedDB alanında tutulur.
 
 ## Çalıştırma
 
@@ -82,9 +82,8 @@ bu ayrım `src/lib/pdf/font-set.ts` içinde kapsüllenmiştir.
 
 ## Gizlilik ve güvenlik
 
-Belgeler bu tarayıcının IndexedDB alanında kalır; tercihler dışında `localStorage`
-kullanılmaz. İçe aktarılan `.localcv` ve `.localcv-template` arşivlerinde dosya
-adı, sayı, boyut ve dizin dışına çıkma denetimi yapılır, içerik şemayla doğrulanır.
+Belgeler bu tarayıcının IndexedDB alanında kalır; tercihler dışında
+`localStorage` kullanılmaz.
 
 ## Lisans
 

@@ -43,7 +43,6 @@ export const copy = {
     openBuilder: "CV’lerim",
     blank: "Boş CV",
     sample: "Örnek CV",
-    importProject: "İçe aktar",
   },
   en: {
     appName: "Local CV Builder",
@@ -52,6 +51,5 @@ export const copy = {
     openBuilder: "My resumes",
     blank: "Blank resume",
     sample: "Sample resume",
-    importProject: "Import",
   },
 } satisfies Record<Locale, Record<string, string>>;

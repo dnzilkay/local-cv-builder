@@ -214,21 +214,10 @@ export type AtsResult = {
   issues: AtsIssue[];
 };
 
-export type ProjectManifest = {
-  format: "localcv-project";
-  version: 2;
-  documentId: string;
-  exportedAt: string;
-};
-
-export type TemplateManifest = {
-  format: "localcv-template";
-  version: 2;
-  id: string;
-  name: string;
-};
-
-/** Şablon = tema + sayfa düzeni + blok iskeleti (içerik olmadan). */
+/**
+ * Şablon = tema + sayfa düzeni + bloklar için yerleşim önerileri.
+ * Belgedeki bölüm sırasını veya içeriği belirlemez.
+ */
 export type TemplatePackage = {
   id: string;
   name: string;
