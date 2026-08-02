@@ -4,11 +4,20 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
 import { TemplateGallery } from "@/components/editor/TemplateGallery";
+import { DocumentLightbox } from "@/components/preview/DocumentLightbox";
+import { DocumentThumbnail } from "@/components/preview/DocumentThumbnail";
 import { createBlankDocument, createSampleDocument, duplicateDocument } from "@/lib/defaults";
-import { deleteDocument, getDocument, listDocuments, saveDocument, type DocumentSummary } from "@/lib/db";
+import {
+  clearAllLocalData,
+  deleteDocument,
+  getDocument,
+  listDocuments,
+  saveDocument,
+  type DocumentSummary,
+} from "@/lib/db";
 import { applyTemplate } from "@/lib/packages";
 import { getLocalePreference, setLocalePreference } from "@/lib/preferences";
-import type { Locale, TemplatePackage } from "@/types/resume";
+import type { Locale, ResumeDocument, TemplatePackage } from "@/types/resume";
 
 export function BuilderDashboard() {
   const router = useRouter();
@@ -20,11 +29,31 @@ export function BuilderDashboard() {
    * ayrı bir kart değil, galerinin üstünde tek bir anahtar olarak sunulur.
    */
   const [withSample, setWithSample] = useState(true);
+  /** Listedeki küçük görüntüler için yüklenen tam belgeler. */
+  const [loaded, setLoaded] = useState<Record<string, ResumeDocument>>({});
+  const [preview, setPreview] = useState<ResumeDocument | null>(null);
 
   useEffect(() => {
     queueMicrotask(() => setLocale(getLocalePreference()));
-    void listDocuments().then(setDocuments);
+    void refresh();
   }, []);
+
+  /**
+   * Liste özetleri ile birlikte belgelerin kendisi de yüklenir; küçük görüntüler
+   * gerçek belgeden çizildiği için özet tek başına yetmez.
+   */
+  async function refresh() {
+    const summaries = await listDocuments();
+    setDocuments(summaries);
+    const entries = await Promise.all(
+      summaries
+        .filter((summary) => !summary.broken)
+        .map(async (summary) => [summary.id, await getDocument(summary.id)] as const),
+    );
+    setLoaded(
+      Object.fromEntries(entries.filter((entry): entry is [string, ResumeDocument] => Boolean(entry[1]))),
+    );
+  }
 
   async function createFromTemplate(template: TemplatePackage) {
     // Belge adı belgenin kendisini anlatmalı, hangi şablonla kurulduğunu değil;
@@ -42,13 +71,26 @@ export function BuilderDashboard() {
       return;
     }
     await saveDocument(duplicateDocument(source));
-    setDocuments(await listDocuments());
+    await refresh();
   }
 
   async function remove(document: DocumentSummary) {
     if (!window.confirm(`“${document.title}” silinsin mi? Bu işlem geri alınamaz.`)) return;
     await deleteDocument(document.id);
-    setDocuments(await listDocuments());
+    await refresh();
+  }
+
+  async function clearAll() {
+    if (
+      !window.confirm(
+        `${documents.length} belgenin tamamı bu cihazdan silinecek. Bu işlem geri alınamaz. Devam edilsin mi?`,
+      )
+    ) {
+      return;
+    }
+    await clearAllLocalData();
+    await refresh();
+    setStatus("Bütün yerel belgeler silindi.");
   }
 
   return (
@@ -106,7 +148,14 @@ export function BuilderDashboard() {
       <section className="documents-section">
         <div className="section-title-row">
           <h2>Yerel belgeler</h2>
-          <span>{documents.length} belge</span>
+          <div className="section-title-actions">
+            <span>{documents.length} belge</span>
+            {documents.length > 0 && (
+              <button type="button" className="danger-text small-button" onClick={() => void clearAll()}>
+                Tümünü sil
+              </button>
+            )}
+          </div>
         </div>
         {documents.length === 0 ? (
           <div className="empty-state">
@@ -117,10 +166,21 @@ export function BuilderDashboard() {
           <div className="document-list">
             {documents.map((document) => (
               <article className="document-row" key={document.id}>
-                <button className="document-main" onClick={() => router.push(`/builder/${document.id}`)}>
+                {loaded[document.id] ? (
+                  <button
+                    type="button"
+                    className="document-thumb-button"
+                    onClick={() => setPreview(loaded[document.id])}
+                    aria-label={`${document.title} önizlemesini büyüt`}
+                  >
+                    <DocumentThumbnail document={loaded[document.id]} width={54} heightRatio={0.9} />
+                  </button>
+                ) : (
                   <span className="document-monogram">
                     {document.title.slice(0, 2).toLocaleUpperCase("tr") || "CV"}
                   </span>
+                )}
+                <button className="document-main" onClick={() => router.push(`/builder/${document.id}`)}>
                   <span>
                     <strong>{document.title}</strong>
                     <small>
@@ -142,6 +202,17 @@ export function BuilderDashboard() {
           </div>
         )}
       </section>
+
+      {preview && (
+        <DocumentLightbox
+          document={preview}
+          title={preview.title}
+          subtitle={`${preview.blocks.filter((block) => block.visible).length} bölüm`}
+          actionLabel="Düzenle"
+          onClose={() => setPreview(null)}
+          onAction={() => router.push(`/builder/${preview.id}`)}
+        />
+      )}
     </main>
   );
 }

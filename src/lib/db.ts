@@ -74,3 +74,12 @@ export async function saveDocument(document: ResumeDocument) {
 export async function deleteDocument(id: string) {
   await (await getDatabase()).delete("documents", id);
 }
+
+/**
+ * Bütün yerel veriyi siler. Verinin tamamen kullanıcıda durduğunu söyleyen bir
+ * uygulamada, o veriyi tek adımda geri alınamaz biçimde silebilmek gerçek bir
+ * özelliktir; ortak kullanılan bir bilgisayarda tek çıkış yolu budur.
+ */
+export async function clearAllLocalData() {
+  await (await getDatabase()).clear("documents");
+}
