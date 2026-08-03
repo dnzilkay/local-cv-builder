@@ -79,6 +79,41 @@ Kotlin bilgisi.`);
   it("boş ilan metninde öneri üretmez", () => {
     expect(extractSkillSuggestions("   ")).toEqual([]);
   });
+
+  it("hedef pozisyondaki teknolojiyi ilanda bir kez geçse de başa alır", () => {
+    // Gerçek bir ilandan: "Java" tek satırda, "ekip yönetimi" iki satırda geçiyor.
+    const jobPosting = `Gerekli Nitelikler
+* Java, JSF, JPA, web teknolojilerine hakim
+* Ekip yönetimi ve çalışmasına yatkın
+
+İŞ TANIMI
+* Ekip yönetimi ve görevlerine destek sağlamak`;
+
+    expect(extractPostingSkills(jobPosting)[0]).not.toBe("Java");
+    expect(extractPostingSkills(jobPosting, "Java Yazılım Mühendisi")[0]).toBe("Java");
+  });
+
+  it("çok kelimeli ifadenin son kelimesindeki Türkçe eki soyar", () => {
+    expect(extractPostingSkills("Kodlama standartları, kod incelemeleri ve birim testleri.")).toEqual([
+      "Code Review",
+      "Unit Testing",
+    ]);
+  });
+
+  it("yan hak ve işe alım süreci bölümlerini gereksinimlerin gerisinde tutar", () => {
+    const jobPosting = `Aranan nitelikler
+Python deneyimi.
+
+What We Offer
+MacBook Pro ve Docker eğitimi.
+
+Our Hiring Process
+Docker ile ilgili bir görev vereceğiz.
+Docker sorularımız olacak.`;
+
+    // Docker üç satırda, Python bir satırda geçiyor; yine de Python önde olmalı.
+    expect(extractPostingSkills(jobPosting)[0]).toBe("Python");
+  });
 });
 
 describe("yetkinliği belgeye ekleme", () => {

@@ -217,7 +217,7 @@ export function calculateAts(
   // Puan, eşleşen terim *sayısı* değil ağırlıklı kapsama: ilanın defalarca
   // tekrarladığı çekirdek yetkinliği tutturmak, tek kez geçen bir yan aracı
   // kaçırmaktan daha belirleyicidir.
-  const jobSkills = extractPostingSkillsRanked(jobDescription);
+  const jobSkills = extractPostingSkillsRanked(jobDescription, document.targetRole);
   const resumeSkills = new Set(extractPostingSkills(sourceText));
   const matchedKeywords = jobSkills.filter((skill) => resumeSkills.has(skill.label)).map((skill) => skill.label);
   const missingKeywords = jobSkills.filter((skill) => !resumeSkills.has(skill.label)).map((skill) => skill.label);

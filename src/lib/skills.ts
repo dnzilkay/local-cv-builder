@@ -17,12 +17,14 @@ import type { ResumeDocument, TagGroup } from "@/types/resume";
 
 /** Gereksinim/sorumluluk başlıkları: buradaki terimler asıl aranan yetkinliktir. */
 const BOOSTED_SECTION =
-  /what you.{0,4}do|who you are|requirement|qualification|responsibilit|bonus point|nice to have|must have|technical skill|aranan|nitelik|gorev|sorumluluk|tercihen|beklenti|aradigimiz|is tanimi/;
+  /what you.{0,4}do|what we.{0,4}looking for|who you are|your profile|requirement|qualification|responsibilit|bonus point|big plus|nice to have|must have|technical skill|aranan|nitelik|gorev|sorumluluk|tercihen|beklenti|aradigimiz|is tanimi|profil/;
 
-/** Şirket tanıtımı ve yan haklar: terim geçse bile aranan yetkinlik olma ihtimali düşük. */
+/** Şirket tanıtımı, yan haklar ve süreç anlatımı: aranan yetkinlik olma ihtimali düşük. */
 const MUTED_SECTION =
-  /^about\b|why join|what we offer|we offer|benefit|perk|hakkimizda|hakkinda|biz kimiz|neden biz|yan hak|sunduklarimiz/;
+  /^about\b|why join|what we offer|we offer|benefit|perk|hiring process|our process|how to apply|note on ai|hakkimizda|hakkinda|biz kimiz|neden biz|yan hak|sunduklarimiz|basvuru sureci|surecimiz/;
 
+/** Hedef pozisyonda geçen terim, ilanın herhangi bir satırından ağır basar. */
+const TARGET_ROLE_WEIGHT = 4;
 const BOOSTED_WEIGHT = 2;
 const MUTED_WEIGHT = 0.4;
 const DEFAULT_WEIGHT = 1;
@@ -64,23 +66,33 @@ function skillIndex(): SkillIndex {
 
 const noiseSet = new Set(postingNoise.map((word) => words(word).join(" ")));
 
-/** Ek soyarak sözlükte karşılık arar; bulunamazsa undefined döner. */
-function resolveWithSuffix(token: string, phrases: Map<string, string>) {
-  const direct = phrases.get(token);
+/**
+ * İfadeyi sözlükte arar; bulamazsa son kelimenin ekini soyup yeniden dener.
+ * Türkçede çekim son kelimeye biner: "kod incelemeleri" → "kod inceleme",
+ * "mikroservislerde" → "mikroservis".
+ */
+function resolvePhrase(parts: readonly string[], phrases: Map<string, string>) {
+  const direct = phrases.get(parts.join(" "));
   if (direct) return direct;
+  const last = parts[parts.length - 1];
+  const head = parts.slice(0, -1);
   for (const suffix of TURKISH_SUFFIXES) {
-    if (!token.endsWith(suffix)) continue;
-    const stem = token.slice(0, -suffix.length);
+    if (!last.endsWith(suffix)) continue;
+    const stem = last.slice(0, -suffix.length);
     if (stem.length < 3) continue;
-    const match = phrases.get(stem);
+    const match = phrases.get([...head, stem].join(" "));
     if (match) return match;
   }
   return undefined;
 }
 
 function sectionWeight(normalizedLine: string, rawLine: string, current: number) {
-  // Başlıklar kısadır ve madde işaretiyle başlamaz; uzun cümleler bölüm değiştirmez.
-  const isHeading = normalizedLine.split(" ").length <= 8 && !/^\s*[•\-*·]/.test(rawLine);
+  // Başlık: kısa, madde işaretiyle başlamayan ve cümle noktalamasıyla bitmeyen
+  // satır. Son koşul şart, çünkü aksi hâlde içinde bölüm kelimesi geçen kısa bir
+  // cümle ("Docker ile ilgili bir görev vereceğiz.") bölümü yanlışlıkla çevirir.
+  const line = rawLine.trim();
+  const isHeading =
+    normalizedLine.split(" ").length <= 8 && !/^[•\-*·]/.test(line) && !/[.,;]$/.test(line);
   if (!isHeading) return current;
   if (BOOSTED_SECTION.test(normalizedLine)) return BOOSTED_WEIGHT;
   if (MUTED_SECTION.test(normalizedLine)) return MUTED_WEIGHT;
@@ -113,33 +125,30 @@ export type PostingSkill = { label: string; weight: number };
 /**
  * İlandaki yetkinlikleri önem sırasına göre, ağırlıklarıyla döndürür. Ağırlık
  * ölçütü: terimin geçtiği satır sayısı × o satırların bölüm katsayısı.
+ *
+ * `targetRole` verilirse (sihirbazdaki "hedef pozisyon") oradaki terimler en
+ * ağır katsayıyı alır. Buna ihtiyaç var çünkü ilan metni pozisyonun çekirdek
+ * teknolojisini bir kez anıp geçebiliyor: "Java Yazılım Mühendisi" ilanında
+ * Java tek satırda, "ekip yönetimi" iki satırda geçtiği için sıralama yanılıyor.
  */
-export function extractPostingSkillsRanked(source: string): PostingSkill[] {
+export function extractPostingSkillsRanked(source: string, targetRole = ""): PostingSkill[] {
   const text = source.trim();
   if (!text) return [];
 
   const { phrases, maxWords } = skillIndex();
-  const spellings = originalSpellings(text);
+  const spellings = originalSpellings(`${targetRole}\n${text}`);
   const found = new Map<string, Candidate>();
   const unknown = new Map<string, Candidate>();
   let order = 0;
-  let weight = DEFAULT_WEIGHT;
-  const lines = text.split(/\r?\n/);
 
-  for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
-    const rawLine = lines[lineIndex];
-    const normalizedLine = normalizeText(rawLine);
-    if (!normalizedLine) continue;
-    weight = sectionWeight(normalizedLine, rawLine, weight);
-
+  const scan = (rawLine: string, weight: number, lineIndex: number) => {
     const tokens = words(rawLine);
     for (let index = 0; index < tokens.length; ) {
       let label: string | undefined;
       let length = 1;
 
       for (let size = Math.min(maxWords, tokens.length - index); size >= 1; size -= 1) {
-        const phrase = tokens.slice(index, index + size).join(" ");
-        const match = size === 1 ? resolveWithSuffix(phrase, phrases) : phrases.get(phrase);
+        const match = resolvePhrase(tokens.slice(index, index + size), phrases);
         if (match) {
           label = match;
           length = size;
@@ -166,6 +175,20 @@ export function extractPostingSkillsRanked(source: string): PostingSkill[] {
 
       index += length;
     }
+  };
+
+  // Hedef pozisyon önce taranır: hem en ağır katsayıyı alır hem de eşit puanda
+  // sıralamada öne geçer.
+  if (targetRole.trim()) scan(targetRole, TARGET_ROLE_WEIGHT, -1);
+
+  let weight = DEFAULT_WEIGHT;
+  const lines = text.split(/\r?\n/);
+  for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
+    const rawLine = lines[lineIndex];
+    const normalizedLine = normalizeText(rawLine);
+    if (!normalizedLine) continue;
+    weight = sectionWeight(normalizedLine, rawLine, weight);
+    scan(rawLine, weight, lineIndex);
   }
 
   // Sözlük eşleşmeleri her zaman önce; kısaltmalar yalnızca gerçekten tekrar
@@ -206,8 +229,8 @@ function rank(candidates: Map<string, Candidate>): PostingSkill[] {
 }
 
 /** Yalnızca etiketler; sıralama `extractPostingSkillsRanked` ile aynıdır. */
-export function extractPostingSkills(source: string): string[] {
-  return extractPostingSkillsRanked(source).map((skill) => skill.label);
+export function extractPostingSkills(source: string, targetRole = ""): string[] {
+  return extractPostingSkillsRanked(source, targetRole).map((skill) => skill.label);
 }
 
 /**
@@ -218,9 +241,10 @@ export function extractSkillSuggestions(
   jobDescription: string,
   existingSkills: readonly string[] = [],
   limit = 12,
+  targetRole = "",
 ) {
   const existing = new Set(existingSkills.map((skill) => normalizeText(skill)));
-  return extractPostingSkills(jobDescription)
+  return extractPostingSkills(jobDescription, targetRole)
     .filter((label) => !existing.has(normalizeText(label)))
     .slice(0, limit);
 }
