@@ -17,7 +17,7 @@ import { SAFE_TEXT_MAX_LENGTH } from "@/lib/limits";
 import { applyTemplate, downloadBytes } from "@/lib/packages";
 import { extractPdfText } from "@/lib/pdf";
 import { getLocalePreference, setLocalePreference } from "@/lib/preferences";
-import { addKeywordToSkills, keywordDisplayValue } from "@/lib/skills";
+import { addKeywordToSkills } from "@/lib/skills";
 import { useResumeDocument } from "@/lib/use-resume-document";
 import { createWizardState } from "@/lib/wizard";
 import type { HeaderSettings, Locale, PageSetup, ResumeDocument, Theme } from "@/types/resume";
@@ -252,13 +252,13 @@ function EditorShell({
     setStatus({ tone: "info", message: text.distributedColumns });
   }, [text, update]);
 
+  // Eksik ifadeler sözlükten geldiği için zaten CV'ye yazılabilir kanonik yazımdadır.
   const addMissingKeyword = useCallback(
     (keyword: string) => {
-      const value = keywordDisplayValue(document.jobDescription, keyword, document.locale);
-      update((current) => addKeywordToSkills(current, value));
-      setStatus({ tone: "info", message: text.keywordAdded(value) });
+      update((current) => addKeywordToSkills(current, keyword));
+      setStatus({ tone: "info", message: text.keywordAdded(keyword) });
     },
-    [document.jobDescription, document.locale, text, update],
+    [text, update],
   );
 
   const runPdf = useCallback(async (action: PdfAction) => {
@@ -559,20 +559,17 @@ function EditorShell({
                     <strong>{text.missingPhrases}</strong>
                     <p>{text.keywordGuidance}</p>
                     <div className="keyword-list">
-                      {ats.missingKeywords.map((keyword) => {
-                        const value = keywordDisplayValue(document.jobDescription, keyword, document.locale);
-                        return (
-                          <button
-                            type="button"
-                            className="keyword-chip"
-                            key={keyword}
-                            aria-label={text.addKeywordLabel(value)}
-                            onClick={() => addMissingKeyword(keyword)}
-                          >
-                            <span aria-hidden="true">＋</span> {value}
-                          </button>
-                        );
-                      })}
+                      {ats.missingKeywords.map((keyword) => (
+                        <button
+                          type="button"
+                          className="keyword-chip"
+                          key={keyword}
+                          aria-label={text.addKeywordLabel(keyword)}
+                          onClick={() => addMissingKeyword(keyword)}
+                        >
+                          <span aria-hidden="true">＋</span> {keyword}
+                        </button>
+                      ))}
                     </div>
                   </div>
                 )}

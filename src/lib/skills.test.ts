@@ -1,27 +1,87 @@
 import { describe, expect, it } from "vitest";
 import { createBlankDocument, createSampleDocument } from "@/lib/defaults";
-import { addKeywordToSkills, extractSkillSuggestions, keywordDisplayValue } from "@/lib/skills";
+import { addKeywordToSkills, extractPostingSkills, extractSkillSuggestions } from "@/lib/skills";
 
-describe("ATS skill suggestions", () => {
-  it("ilandan en fazla 12 tekrarsız ve özgün yazımlı öneri çıkarır", () => {
-    const suggestions = extractSkillSuggestions(
-      "TypeScript React ve Node.js deneyimi olan, SQL bilen ekip arkadaşı arıyoruz. TypeScript önemlidir.",
-      "tr",
-      ["React"],
-    );
+/** Gerçek bir ilanın kritik yeri: ilk satırlar başlık, adres ve çalışma düzenidir. */
+const posting = `İş ilanı hakkında
+Android Developer
 
-    expect(suggestions).toContain("TypeScript");
-    expect(suggestions).toContain("Node.js");
-    expect(suggestions).toContain("SQL");
-    expect(suggestions).not.toContain("React");
-    expect(suggestions).not.toContain("arıyoruz");
-    expect(suggestions.length).toBeLessThanOrEqual(12);
+📍 Location: Akmerkez (4 Days in Office, 1 Day Remote)
+⏳ Job Type: Full Time
+
+About Slayz
+
+Slayz is a modern investment platform operating in Turkey's capital markets.
+
+Who You Are
+
+• Strong knowledge of Kotlin and modern Android development.
+• Experience with Jetpack Compose, Android SDK, and reusable UI components.
+• Good understanding of MVVM, Clean Architecture, or other patterns.
+• Experience integrating REST APIs, JSON, and backend services.`;
+
+describe("ilandan yetkinlik çıkarımı", () => {
+  it("ilanın başlık ve adres satırından kelime önermez", () => {
+    const suggestions = extractSkillSuggestions(posting);
+    for (const noise of ["ilanı", "hakkında", "Location", "Akmerkez", "Days", "in", "Office", "Remote", "Job"]) {
+      expect(suggestions).not.toContain(noise);
+    }
   });
 
-  it("preserves the keyword spelling from the job posting", () => {
-    expect(keywordDisplayValue("React, TypeScript ve Kubernetes.", "kubernetes", "tr")).toBe("Kubernetes");
+  it("ilanın asıl aradığı yetkinlikleri yakalar", () => {
+    const suggestions = extractSkillSuggestions(posting);
+    for (const skill of ["Kotlin", "Jetpack Compose", "Android SDK", "MVVM", "Clean Architecture", "REST API"]) {
+      expect(suggestions).toContain(skill);
+    }
   });
 
+  it("çok kelimeli terimi tek parça sayar, parçasını ayrıca saymaz", () => {
+    const skills = extractPostingSkills("Jetpack Compose ile Clean Architecture uyguladık.");
+    expect(skills).toEqual(["Jetpack Compose", "Clean Architecture"]);
+  });
+
+  it("eş adları kanonik yazıma çevirir", () => {
+    expect(extractPostingSkills("RESTful APIs ve nodejs tecrübesi.")).toEqual(["REST API", "Node.js"]);
+  });
+
+  it("Türkçe ekleri soyarak eşleştirir", () => {
+    expect(extractPostingSkills("Mikroservislerde ve Kubernetes'te deneyim.")).toEqual([
+      "Microservices",
+      "Kubernetes",
+    ]);
+  });
+
+  it("gereksinim bölümündeki terimi tanıtım bölümündekinin önüne koyar", () => {
+    const skills = extractPostingSkills(`Hakkımızda
+Ekibimiz Python ile çalışır.
+
+Aranan nitelikler
+Kotlin bilgisi.`);
+    expect(skills).toEqual(["Kotlin", "Python"]);
+  });
+
+  it("aynı satırda tekrarlanan eş adlar terimi öne taşımaz", () => {
+    const inflated = "Release management, publishing ve application signing bilgisi.\nKotlin.\nKotlin.";
+    expect(extractPostingSkills(inflated)[0]).toBe("Kotlin");
+  });
+
+  it("sözlükte olmayan kısaltmayı yalnızca tekrar ediyorsa önerir", () => {
+    expect(extractPostingSkills("TEFAS fonları ve US Stocks.")).not.toContain("US");
+    expect(extractPostingSkills("KYC süreçleri.\nKYC doğrulaması.")).toContain("KYC");
+  });
+
+  it("CV'de zaten yazan yetkinliği önermez ve sınırı aşmaz", () => {
+    const suggestions = extractSkillSuggestions(posting, ["kotlin"], 3);
+    expect(suggestions).not.toContain("Kotlin");
+    expect(suggestions).toHaveLength(3);
+  });
+
+  it("boş ilan metninde öneri üretmez", () => {
+    expect(extractSkillSuggestions("   ")).toEqual([]);
+  });
+});
+
+describe("yetkinliği belgeye ekleme", () => {
   it("adds a keyword to a dedicated group without changing existing tags", () => {
     const document = createSampleDocument("tr");
     const updated = addKeywordToSkills(document, "Kubernetes");

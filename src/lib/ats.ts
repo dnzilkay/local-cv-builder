@@ -1,32 +1,9 @@
 import { blockText } from "@/lib/blocks";
+import { extractPostingSkills, extractPostingSkillsRanked } from "@/lib/skills";
+import { normalizeText, tokenize } from "@/lib/text";
 import { hasPortrait, type AtsIssue, type AtsResult, type Locale, type ResumeDocument } from "@/types/resume";
 
-const stopWords: Record<Locale, Set<string>> = {
-  tr: new Set(["ve", "veya", "ile", "bir", "bu", "için", "olan", "olarak", "en", "da", "de", "mi"]),
-  en: new Set(["and", "or", "with", "a", "an", "the", "for", "to", "of", "in", "on", "is", "are"]),
-};
-
-export function normalizeText(value: string) {
-  return value
-    .toLocaleLowerCase("tr")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/ı/g, "i")
-    .replace(/[^a-z0-9+#.]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-export function tokenize(value: string, locale: Locale) {
-  return [
-    ...new Set(
-      normalizeText(value)
-        .split(" ")
-        .map((token) => token.replace(/^\.+|\.+$/g, ""))
-        .filter((token) => token.length > 1 && !stopWords[locale].has(token)),
-    ),
-  ];
-}
+export { normalizeText, tokenize } from "@/lib/text";
 
 export function getDocumentText(document: ResumeDocument) {
   const header = [
@@ -234,15 +211,38 @@ export function calculateAts(
     });
   }
 
-  // 4) İlan eşleşmesi.
-  const jobTokens = tokenize(jobDescription, locale)
-    .filter((token) => token.length >= 3)
-    .slice(0, 150);
-  const resumeTokens = new Set(tokenize(normalizedSource, locale));
-  const matchedKeywords = jobTokens.filter((token) => resumeTokens.has(token));
-  const missingKeywords = jobTokens.filter((token) => !resumeTokens.has(token));
-  const match = jobTokens.length ? Math.round((matchedKeywords.length / jobTokens.length) * 100) : 0;
-  if (!jobTokens.length) {
+  // 4) İlan eşleşmesi. İki taraf da aynı sözlükten geçer: ilanda "Jetpack Compose"
+  // yazarken CV'de "Compose" yazması ya da Türkçe ekler eşleşmeyi bozmasın.
+  //
+  // Puan, eşleşen terim *sayısı* değil ağırlıklı kapsama: ilanın defalarca
+  // tekrarladığı çekirdek yetkinliği tutturmak, tek kez geçen bir yan aracı
+  // kaçırmaktan daha belirleyicidir.
+  const jobSkills = extractPostingSkillsRanked(jobDescription);
+  const resumeSkills = new Set(extractPostingSkills(sourceText));
+  const matchedKeywords = jobSkills.filter((skill) => resumeSkills.has(skill.label)).map((skill) => skill.label);
+  const missingKeywords = jobSkills.filter((skill) => !resumeSkills.has(skill.label)).map((skill) => skill.label);
+  const totalWeight = jobSkills.reduce((sum, skill) => sum + skill.weight, 0);
+  const coveredWeight = jobSkills
+    .filter((skill) => resumeSkills.has(skill.label))
+    .reduce((sum, skill) => sum + skill.weight, 0);
+  const match = totalWeight ? Math.round((coveredWeight / totalWeight) * 100) : 0;
+  if (!jobSkills.length && jobDescription.trim()) {
+    issue(issues, {
+      level: "warning",
+      category: "match",
+      message: pick(
+        locale,
+        "İlandan tanınan bir yetkinlik çıkarılamadı.",
+        "No known skill could be extracted from the posting.",
+      ),
+      suggestion: pick(
+        locale,
+        "İlanın gereksinim bölümünü de yapıştırdığından emin ol.",
+        "Make sure you pasted the requirements section of the posting.",
+      ),
+    });
+  }
+  if (!jobDescription.trim()) {
     issue(issues, {
       level: "warning",
       category: "match",
