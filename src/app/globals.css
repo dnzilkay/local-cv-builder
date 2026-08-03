@@ -603,6 +603,19 @@ a { color: inherit; text-decoration: none; }
 .keyword-chip { background: var(--paper); border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font-size: 11px; padding: 6px 9px; }
 .keyword-chip:hover { border-color: var(--green-2); color: var(--green-2); }
 .keyword-chip:focus-visible { outline: 2px solid var(--green-2); outline-offset: 2px; }
+.bullet-assistant { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 10px; }
+.bullet-assistant > summary { align-items: center; color: var(--green); cursor: pointer; display: flex; gap: 10px; list-style: none; }
+.bullet-assistant > summary::-webkit-details-marker { display: none; }
+.bullet-assistant > summary::before { content: "+"; font-size: 16px; font-weight: 700; }
+.bullet-assistant[open] > summary::before { content: "−"; }
+.bullet-assistant > summary span { font-size: 11px; font-weight: 750; }
+.bullet-assistant > summary small { color: var(--muted); font-size: 9px; }
+.bullet-assistant-content { background: #f8f8f4; border-radius: 8px; margin-top: 9px; padding: 10px; }
+.bullet-assistant-content p { color: var(--muted); font-size: 10px; line-height: 1.45; margin: 0 0 8px; }
+.bullet-verb-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.bullet-verb-list button { background: white; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font-size: 10px; padding: 5px 8px; }
+.bullet-verb-list button:hover { border-color: var(--green-2); color: var(--green-2); }
+.bullet-verb-list button:focus-visible { outline: 2px solid var(--green-2); outline-offset: 2px; }
 
 .preview-pane { background: #d8d8d2; border-left: 1px solid #c8cac5; display: flex; flex-direction: column; overflow: hidden; padding: 16px; }
 .preview-toolbar { align-items: center; display: flex; gap: 12px; justify-content: space-between; margin-bottom: 9px; }
