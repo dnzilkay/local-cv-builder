@@ -9,7 +9,8 @@ sayfa düzeni ve tipografi tek tek ayarlanabilir, önizleme ile PDF birebir ayn�
 - **Blok tabanlı editör.** Sabit bölüm listesi yok. Her blok kullanıcı tarafından
   adlandırılır, sürüklenerek sıralanır, gizlenir, çoğaltılır ve beş içerik tipinden
   birine dönüştürülür (serbest metin, zaman çizelgesi, etiket grupları, ad–detay
-  listesi, madde listesi). Tip değiştirilirse mevcut metin en yakın alana taşınır.
+  listesi, madde listesi). Fare, dokunmatik veya kalemle sıralama yapılabilir; klavye
+  düğmeleri alternatif olarak kalır. Tip değiştirilirse mevcut metin en yakın alana taşınır.
 - **On hazır şablon.** Galeri altı fotoğrafsız ve dört fotoğraflı görünüm olarak
   ayrılır. Şablon uygulamak yazılan metni veya bölüm sırasını değiştirmez;
   yalnızca görünümü ve sütun dağılımını günceller ve tek adımda geri alınır.

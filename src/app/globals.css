@@ -227,7 +227,7 @@ a { color: inherit; text-decoration: none; }
 .block-row[data-overflow] { border-color: var(--orange); }
 .block-row[data-dragging] { opacity: .4; }
 .block-row[data-drop-target] { border-color: var(--green-2); border-style: dashed; }
-.drag-handle { color: #a8afab; cursor: grab; font-size: 13px; line-height: 1; }
+.drag-handle { color: #a8afab; cursor: grab; font-size: 13px; line-height: 1; touch-action: none; user-select: none; }
 .block-open { background: none; border: 0; display: flex; flex-direction: column; gap: 2px; padding: 6px 0; text-align: left; }
 .block-open strong { font-size: 13px; }
 .block-open small { color: var(--muted); font-size: 10px; }

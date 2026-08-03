@@ -38,7 +38,7 @@ export function BlocksPanel({
   onRemoveBlock,
   overflowBlockId,
 }: Props) {
-  const { itemProps } = useDragSort(onMoveBlock);
+  const { itemProps, handleProps } = useDragSort(onMoveBlock);
   const [adding, setAdding] = useState(false);
   const twoColumns = document.page.columns === 2;
   const activeBlock = document.blocks.find((block) => block.id === activeBlockId);
@@ -97,7 +97,7 @@ export function BlocksPanel({
                 data-overflow={block.id === overflowBlockId || undefined}
                 {...itemProps(index)}
               >
-                <span className="drag-handle" aria-hidden="true">
+                <span className="drag-handle" aria-hidden="true" {...handleProps(index)}>
                   ⠿
                 </span>
                 <button

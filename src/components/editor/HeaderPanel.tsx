@@ -376,7 +376,7 @@ export function HeaderPanel({
   const portrait = hasPortrait(header.photo) ? header.photo : null;
   const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
   const move = (from: number, to: number) => onHeader({ fields: moveItem(header.fields, from, to) });
-  const { itemProps } = useDragSort(move);
+  const { itemProps, handleProps } = useDragSort(move);
 
   const patchField = (index: number, changes: Partial<ContactField>) =>
     onHeader({
@@ -443,7 +443,7 @@ export function HeaderPanel({
             const active = activeFieldId === field.id;
             return (
               <article className="contact-card" key={field.id} data-active={active || undefined} data-hidden={!field.visible || undefined} {...itemProps(index)}>
-                <span className="drag-handle" aria-hidden="true">⠿</span>
+                <span className="drag-handle" aria-hidden="true" {...handleProps(index)}>⠿</span>
                 <button type="button" className="contact-open" onClick={() => setActiveFieldId(active ? null : field.id)} aria-expanded={active}>
                   <strong>{field.label || text.untitledField}</strong>
                   <span>{field.value || text.noValue}</span>

@@ -70,7 +70,7 @@ function TimelineEditor({
 }) {
   const text = contentText[locale];
   const move = (from: number, to: number) => onChange(moveItem(items, from, to));
-  const { itemProps } = useDragSort(move);
+  const { itemProps, handleProps } = useDragSort(move);
   const patch = (index: number, changes: Partial<TimelineItem>) =>
     onChange(items.map((item, current) => (current === index ? { ...item, ...changes } : item)));
 
@@ -81,6 +81,7 @@ function TimelineEditor({
           <SortableCardHeader
             title={item.title || <span className="muted-copy">{text.untitledEntry}</span>}
             locale={locale}
+            dragHandleProps={handleProps(index)}
             onMoveUp={() => move(index, index - 1)}
             onMoveDown={() => move(index, index + 1)}
             onRemove={() => onChange(items.filter((current) => current.id !== item.id))}
@@ -151,7 +152,7 @@ function TagsEditor({
 }) {
   const text = contentText[locale];
   const move = (from: number, to: number) => onChange(moveItem(groups, from, to));
-  const { itemProps } = useDragSort(move);
+  const { itemProps, handleProps } = useDragSort(move);
   const patch = (index: number, changes: Partial<TagGroup>) =>
     onChange(groups.map((group, current) => (current === index ? { ...group, ...changes } : group)));
 
@@ -162,6 +163,7 @@ function TagsEditor({
           <SortableCardHeader
             title={group.label || <span className="muted-copy">{text.untitledGroup}</span>}
             locale={locale}
+            dragHandleProps={handleProps(index)}
             onMoveUp={() => move(index, index - 1)}
             onMoveDown={() => move(index, index + 1)}
             onRemove={() => onChange(groups.filter((current) => current.id !== group.id))}
@@ -211,7 +213,7 @@ function PairsEditor({
 }) {
   const text = contentText[locale];
   const move = (from: number, to: number) => onChange(moveItem(pairs, from, to));
-  const { itemProps } = useDragSort(move);
+  const { itemProps, handleProps } = useDragSort(move);
   const patch = (index: number, changes: Partial<PairItem>) =>
     onChange(pairs.map((pair, current) => (current === index ? { ...pair, ...changes } : pair)));
 
@@ -222,6 +224,7 @@ function PairsEditor({
           <SortableCardHeader
             title={pair.name || <span className="muted-copy">{text.untitledEntry}</span>}
             locale={locale}
+            dragHandleProps={handleProps(index)}
             onMoveUp={() => move(index, index - 1)}
             onMoveDown={() => move(index, index + 1)}
             onRemove={() => onChange(pairs.filter((current) => current.id !== pair.id))}

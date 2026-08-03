@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 import type { Locale } from "@/types/resume";
 
 export function Field({
@@ -158,6 +158,7 @@ export function Toggle({
 export function SortableCardHeader({
   title,
   locale = "tr",
+  dragHandleProps,
   onMoveUp,
   onMoveDown,
   onRemove,
@@ -165,6 +166,7 @@ export function SortableCardHeader({
 }: {
   title: ReactNode;
   locale?: Locale;
+  dragHandleProps?: HTMLAttributes<HTMLSpanElement>;
   onMoveUp: () => void;
   onMoveDown: () => void;
   onRemove: () => void;
@@ -172,7 +174,7 @@ export function SortableCardHeader({
 }) {
   return (
     <div className="sortable-head">
-      <span className="drag-handle" aria-hidden="true">
+      <span className="drag-handle" aria-hidden="true" {...dragHandleProps}>
         ⠿
       </span>
       <div className="sortable-title">{title}</div>
