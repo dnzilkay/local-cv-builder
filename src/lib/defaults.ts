@@ -239,3 +239,14 @@ export function duplicateDocument(source: ResumeDocument): ResumeDocument {
   copy.blocks = copy.blocks.map((block) => ({ ...block, id: uid() }));
   return copy;
 }
+
+export function createDocumentVariant(
+  source: ResumeDocument,
+  input: { title: string; targetRole: string; jobDescription: string },
+): ResumeDocument {
+  const variant = duplicateDocument(source);
+  variant.title = input.title.trim() || variant.title;
+  variant.targetRole = input.targetRole.trim();
+  variant.jobDescription = input.jobDescription.trim();
+  return variant;
+}

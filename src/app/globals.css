@@ -153,6 +153,17 @@ a { color: inherit; text-decoration: none; }
 .danger-text { color: #a24432; }
 .inline-status { background: #e4ece8; border-radius: 8px; color: var(--green); font-size: 12px; padding: 10px 13px; }
 
+.variant-dialog { background: white; border: 0; border-radius: 14px; box-shadow: 0 24px 70px rgb(0 0 0 / 25%); color: var(--ink); max-height: calc(100vh - 40px); max-width: 620px; overflow-y: auto; padding: 0; width: calc(100% - 40px); }
+.variant-dialog::backdrop { background: rgb(18 28 24 / 62%); }
+.variant-dialog-form { display: grid; gap: 16px; padding: 22px; }
+.variant-dialog-heading { align-items: flex-start; display: flex; gap: 20px; justify-content: space-between; }
+.variant-dialog-heading > div > span { color: var(--orange); font-size: 9px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+.variant-dialog-heading h2 { font-family: Georgia, serif; font-size: 25px; font-weight: 400; margin: 5px 0 6px; }
+.variant-dialog-heading p, .variant-dialog-note { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0; }
+.variant-dialog-note { background: #f4f1ea; border-radius: 8px; padding: 10px 12px; }
+.variant-dialog-error { color: #a24432; font-size: 12px; margin: 0; }
+.variant-dialog-actions { display: flex; gap: 9px; justify-content: flex-end; }
+
 .editor-shell { background: #ecebe6; min-height: 100vh; }
 .editor-topbar { align-items: center; background: #fff; border-bottom: 1px solid var(--line); display: flex; height: 66px; justify-content: space-between; padding: 0 22px; position: sticky; top: 0; z-index: 20; }
 .editor-title, .editor-title > div, .topbar-actions { align-items: center; display: flex; }
@@ -686,6 +697,8 @@ a { color: inherit; text-decoration: none; }
   .contact-open small { margin-top: 2px; }
   .contact-editor { grid-column: 1 / -1; }
   .crop-dialog { padding: 10px; }
+  .variant-dialog { max-height: calc(100vh - 20px); width: calc(100% - 20px); }
+  .variant-dialog-form { padding: 16px; }
   .crop-dialog-panel { max-height: calc(100vh - 20px); padding: 16px; }
   .crop-preview-stage canvas { height: min(35vh, 300px); }
   .crop-gesture-toolbar { align-items: flex-start; flex-wrap: wrap; }

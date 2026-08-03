@@ -37,6 +37,9 @@ sayfa düzeni ve tipografi tek tek ayarlanabilir, önizleme ile PDF birebir ayn�
 - **Türkçe ve İngilizce arayüz.** Ana sayfa, belge listesi ve editör seçilen dilde
   çalışır. Editörde belge dili değiştirildiğinde arayüz de anında değişir; kullanıcının
   yazdığı CV metni otomatik çevrilmez.
+- **İlana özel varyantlar.** Mevcut CV korunarak hedef pozisyon ve ilan metniyle
+  bağımsız bir kopya oluşturulur; içerik ve bölüm görünürlüğü her varyantta ayrı
+  düzenlenebilir.
 
 ## Çalıştırma
 

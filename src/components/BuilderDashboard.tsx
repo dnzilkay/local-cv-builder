@@ -6,7 +6,8 @@ import { AppHeader } from "@/components/AppHeader";
 import { TemplateGallery } from "@/components/editor/TemplateGallery";
 import { DocumentLightbox } from "@/components/preview/DocumentLightbox";
 import { DocumentThumbnail } from "@/components/preview/DocumentThumbnail";
-import { createBlankDocument, createSampleDocument, duplicateDocument } from "@/lib/defaults";
+import { VariantDialog, type VariantDetails } from "@/components/VariantDialog";
+import { createBlankDocument, createDocumentVariant, createSampleDocument, duplicateDocument } from "@/lib/defaults";
 import {
   createBackupFilename,
   exportResumeBackup,
@@ -39,6 +40,7 @@ export function BuilderDashboard() {
   /** Listedeki küçük görüntüler için yüklenen tam belgeler. */
   const [loaded, setLoaded] = useState<Record<string, ResumeDocument>>({});
   const [preview, setPreview] = useState<ResumeDocument | null>(null);
+  const [variantSource, setVariantSource] = useState<ResumeDocument | null>(null);
   const text = dashboardText[locale];
 
   useEffect(() => {
@@ -84,6 +86,23 @@ export function BuilderDashboard() {
     }
     await saveDocument(duplicateDocument(source));
     await refresh();
+  }
+
+  async function openVariant(summary: DocumentSummary) {
+    const source = loaded[summary.id] ?? await getDocument(summary.id);
+    if (!source) {
+      setStatus(text.unreadableVariant);
+      return;
+    }
+    setVariantSource(source);
+  }
+
+  async function createVariant(details: VariantDetails) {
+    if (!variantSource) return;
+    const variant = createDocumentVariant(variantSource, details);
+    await saveDocument(variant);
+    setVariantSource(null);
+    router.push(`/builder/${variant.id}`);
   }
 
   async function backupOne(summary: DocumentSummary) {
@@ -271,6 +290,9 @@ export function BuilderDashboard() {
                     {text.backup}
                   </button>
                   <button onClick={() => void duplicate(document)}>{text.duplicate}</button>
+                  <button disabled={document.broken} onClick={() => void openVariant(document)}>
+                    {text.tailorToJob}
+                  </button>
                   <button className="danger-text" onClick={() => void remove(document)}>
                     {text.delete}
                   </button>
@@ -291,13 +313,22 @@ export function BuilderDashboard() {
           onAction={() => router.push(`/builder/${preview.id}`)}
         />
       )}
+
+      {variantSource && (
+        <VariantDialog
+          source={variantSource}
+          locale={locale}
+          onClose={() => setVariantSource(null)}
+          onCreate={createVariant}
+        />
+      )}
     </main>
   );
 }
 
 const dashboardText = {
   tr: {
-    unreadableDuplicate: "Bu belge okunamadı, çoğaltılamadı.", unreadableBackup: "Bu belge okunamadı, yedeklenemedi.",
+    unreadableDuplicate: "Bu belge okunamadı, çoğaltılamadı.", unreadableVariant: "Bu belge okunamadı, ilana özel kopya oluşturulamadı.", unreadableBackup: "Bu belge okunamadı, yedeklenemedi.",
     backupDownloaded: (title: string) => `“${title}” JSON yedeği indirildi.`, backupFailed: "CV yedeklenemedi.",
     allBackedUp: (count: number) => `${count} CV tek JSON yedeğinde indirildi.`, allBackupFailed: "CV’ler yedeklenemedi.",
     backupTooLarge: "JSON yedeği 50 MB boyut sınırını aşıyor.", restored: (count: number) => `${count} CV geri yüklendi; mevcut belgelerin üzerine yazılmadı.`, restoreFailed: "Yedek geri yüklenemedi.",
@@ -305,10 +336,10 @@ const dashboardText = {
     localOnly: "Yalnızca bu cihazda", resumes: "CV’lerin", localDescription: "Hesap yok, sunucu yok. Belgeler tarayıcındaki IndexedDB’de kalır.", languageSelection: "Dil seçimi", createNew: "Yeni CV oluştur",
     chooseTemplate: "Bir şablon seç, başla", templateHint: "Şablon yalnızca düzeni belirler; bölümleri sonra istediğin gibi değiştirebilirsin.", useSample: "Örnek içerikle doldur", startWithTemplate: "Bu şablonla başla",
     localDocuments: "Yerel belgeler", documentCount: (count: number) => `${count} belge`, restoreBackup: "Yedeği yükle", backupAll: "Tümünü yedekle", deleteAll: "Tümünü sil",
-    noResumes: "Henüz CV yok.", noResumesHint: "Yukarıdaki şablonlardan biriyle yeni bir CV oluşturabilirsin.", enlargePreview: (title: string) => `${title} önizlemesini büyüt`, brokenDocument: "Bu belge güncel biçime taşınamadı", noTargetRole: "Hedef pozisyon belirtilmedi", blockCount: (count: number) => `${count} bölüm`, unreadableCannotBackup: "Okunamayan belge yedeklenemez", backup: "Yedekle", duplicate: "Çoğalt", delete: "Sil", edit: "Düzenle",
+    noResumes: "Henüz CV yok.", noResumesHint: "Yukarıdaki şablonlardan biriyle yeni bir CV oluşturabilirsin.", enlargePreview: (title: string) => `${title} önizlemesini büyüt`, brokenDocument: "Bu belge güncel biçime taşınamadı", noTargetRole: "Hedef pozisyon belirtilmedi", blockCount: (count: number) => `${count} bölüm`, unreadableCannotBackup: "Okunamayan belge yedeklenemez", backup: "Yedekle", duplicate: "Çoğalt", tailorToJob: "İlana uyarla", delete: "Sil", edit: "Düzenle",
   },
   en: {
-    unreadableDuplicate: "This document could not be read or duplicated.", unreadableBackup: "This document could not be read or backed up.",
+    unreadableDuplicate: "This document could not be read or duplicated.", unreadableVariant: "This document could not be read or tailored to a job posting.", unreadableBackup: "This document could not be read or backed up.",
     backupDownloaded: (title: string) => `Downloaded a JSON backup of “${title}”.`, backupFailed: "The resume could not be backed up.",
     allBackedUp: (count: number) => `Downloaded ${count} resumes in one JSON backup.`, allBackupFailed: "The resumes could not be backed up.",
     backupTooLarge: "The JSON backup exceeds the 50 MB limit.", restored: (count: number) => `Restored ${count} resumes without overwriting existing documents.`, restoreFailed: "The backup could not be restored.",
@@ -316,6 +347,6 @@ const dashboardText = {
     localOnly: "Only on this device", resumes: "Your resumes", localDescription: "No account, no server. Documents stay in your browser's IndexedDB.", languageSelection: "Language selection", createNew: "Create a new resume",
     chooseTemplate: "Choose a template and start", templateHint: "A template only sets the layout; you can change every section later.", useSample: "Fill with sample content", startWithTemplate: "Start with this template",
     localDocuments: "Local documents", documentCount: (count: number) => `${count} document${count === 1 ? "" : "s"}`, restoreBackup: "Restore backup", backupAll: "Back up all", deleteAll: "Delete all",
-    noResumes: "No resumes yet.", noResumesHint: "Create one with a template above.", enlargePreview: (title: string) => `Enlarge preview of ${title}`, brokenDocument: "This document could not be migrated", noTargetRole: "No target role", blockCount: (count: number) => `${count} section${count === 1 ? "" : "s"}`, unreadableCannotBackup: "An unreadable document cannot be backed up", backup: "Back up", duplicate: "Duplicate", delete: "Delete", edit: "Edit",
+    noResumes: "No resumes yet.", noResumesHint: "Create one with a template above.", enlargePreview: (title: string) => `Enlarge preview of ${title}`, brokenDocument: "This document could not be migrated", noTargetRole: "No target role", blockCount: (count: number) => `${count} section${count === 1 ? "" : "s"}`, unreadableCannotBackup: "An unreadable document cannot be backed up", backup: "Back up", duplicate: "Duplicate", tailorToJob: "Tailor to job", delete: "Delete", edit: "Edit",
   },
 } as const;
