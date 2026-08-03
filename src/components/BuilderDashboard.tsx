@@ -39,6 +39,7 @@ export function BuilderDashboard() {
   const [locale, setLocale] = useState<Locale>("tr");
   const [status, setStatus] = useState("");
   const [creatingWizard, setCreatingWizard] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
   const jsonResumeInputRef = useRef<HTMLInputElement>(null);
   /**
@@ -68,6 +69,7 @@ export function BuilderDashboard() {
   async function refresh() {
     const summaries = await listDocuments();
     setDocuments(summaries);
+    if (summaries.length === 0) setTemplatesOpen(true);
     const entries = await Promise.all(
       summaries
         .filter((summary) => !summary.broken)
@@ -222,29 +224,20 @@ export function BuilderDashboard() {
     setStatus(text.allDeleted);
   }
 
+  function changeLocale(next: Locale) {
+    setLocale(next);
+    setLocalePreference(next);
+    document.documentElement.lang = next;
+  }
+
   return (
     <main className="dashboard-shell">
-      <AppHeader compact />
+      <AppHeader compact locale={locale} onLocaleChange={changeLocale} />
       <section className="dashboard-hero">
         <div>
           <p className="eyebrow">{text.localOnly}</p>
           <h1>{text.resumes}</h1>
           <p>{text.localDescription}</p>
-        </div>
-        <div className="locale-toggle" aria-label={text.languageSelection}>
-          {(["tr", "en"] as Locale[]).map((item) => (
-            <button
-              className={locale === item ? "active" : ""}
-              key={item}
-              onClick={() => {
-                setLocale(item);
-                setLocalePreference(item);
-                document.documentElement.lang = item;
-              }}
-            >
-              {item.toUpperCase()}
-            </button>
-          ))}
         </div>
       </section>
 
@@ -266,22 +259,34 @@ export function BuilderDashboard() {
             <p>{text.templateHint}</p>
           </div>
           <div className="start-options">
-            <label className="switch-label">
-              <input
-                type="checkbox"
-                checked={withSample}
-                onChange={(event) => setWithSample(event.target.checked)}
-              />
-              {text.useSample}
-            </label>
+            {templatesOpen && (
+              <label className="switch-label">
+                <input
+                  type="checkbox"
+                  checked={withSample}
+                  onChange={(event) => setWithSample(event.target.checked)}
+                />
+                {text.useSample}
+              </label>
+            )}
+            <button
+              type="button"
+              className="secondary-button template-section-toggle"
+              aria-expanded={templatesOpen}
+              onClick={() => setTemplatesOpen((current) => !current)}
+            >
+              {templatesOpen ? text.hideTemplates : text.showTemplates}
+            </button>
           </div>
         </div>
 
-        <TemplateGallery
-          locale={locale}
-          actionLabel={text.startWithTemplate}
-          onApply={(template) => void createFromTemplate(template)}
-        />
+        {templatesOpen && (
+          <TemplateGallery
+            locale={locale}
+            actionLabel={text.startWithTemplate}
+            onApply={(template) => void createFromTemplate(template)}
+          />
+        )}
       </section>
 
       {status && <p className="inline-status" role="status" aria-live="polite">{status}</p>}
@@ -373,29 +378,32 @@ export function BuilderDashboard() {
                   </span>
                 </button>
                 <time>{new Date(document.updatedAt).toLocaleDateString(locale === "tr" ? "tr-TR" : "en-US")}</time>
-                <div className="row-actions">
-                  <button
-                    disabled={document.broken}
-                    title={document.broken ? text.unreadableCannotBackup : undefined}
-                    onClick={() => void backupOne(document)}
-                  >
-                    {text.backup}
-                  </button>
-                  <button
-                    disabled={document.broken}
-                    title={document.broken ? text.unreadableCannotExport : text.exportJsonResumeHint}
-                    onClick={() => void downloadJsonResume(document)}
-                  >
-                    {text.jsonResume}
-                  </button>
-                  <button onClick={() => void duplicate(document)}>{text.duplicate}</button>
-                  <button disabled={document.broken} onClick={() => void openVariant(document)}>
-                    {text.tailorToJob}
-                  </button>
-                  <button className="danger-text" onClick={() => void remove(document)}>
-                    {text.delete}
-                  </button>
-                </div>
+                <details className="row-action-menu">
+                  <summary aria-label={text.documentActions(document.title)}>•••</summary>
+                  <div className="row-actions">
+                    <button
+                      disabled={document.broken}
+                      title={document.broken ? text.unreadableCannotBackup : undefined}
+                      onClick={() => void backupOne(document)}
+                    >
+                      {text.backup}
+                    </button>
+                    <button
+                      disabled={document.broken}
+                      title={document.broken ? text.unreadableCannotExport : text.exportJsonResumeHint}
+                      onClick={() => void downloadJsonResume(document)}
+                    >
+                      {text.jsonResume}
+                    </button>
+                    <button onClick={() => void duplicate(document)}>{text.duplicate}</button>
+                    <button disabled={document.broken} onClick={() => void openVariant(document)}>
+                      {text.tailorToJob}
+                    </button>
+                    <button className="danger-text" onClick={() => void remove(document)}>
+                      {text.delete}
+                    </button>
+                  </div>
+                </details>
               </article>
             ))}
           </div>
@@ -432,11 +440,11 @@ const dashboardText = {
     allBackedUp: (count: number) => `${count} CV tek JSON yedeğinde indirildi.`, allBackupFailed: "CV’ler yedeklenemedi.",
     backupTooLarge: "JSON yedeği 50 MB boyut sınırını aşıyor.", restored: (count: number) => `${count} CV geri yüklendi; mevcut belgelerin üzerine yazılmadı.`, restoreFailed: "Yedek geri yüklenemedi.", jsonResumeTooLarge: "JSON Resume dosyası 50 MB boyut sınırını aşıyor.", jsonResumeImported: (title: string) => `“${title}” JSON Resume dosyasından içe aktarıldı.`, jsonResumeImportFailed: "JSON Resume dosyası içe aktarılamadı.", jsonResumeDownloaded: (title: string) => `“${title}” JSON Resume olarak indirildi.`, jsonResumeExportFailed: "CV, JSON Resume olarak dışa aktarılamadı.",
     confirmDelete: (title: string) => `“${title}” silinsin mi? Bu işlem geri alınamaz.`, confirmDeleteAll: (count: number) => `${count} belgenin tamamı bu cihazdan silinecek. Bu işlem geri alınamaz. Devam edilsin mi?`, allDeleted: "Bütün yerel belgeler silindi.",
-    localOnly: "Yalnızca bu cihazda", resumes: "CV’lerin", localDescription: "Hesap yok, sunucu yok. Belgeler tarayıcındaki IndexedDB’de kalır.", languageSelection: "Dil seçimi", createNew: "Yeni CV oluştur",
+    localOnly: "Yalnızca bu cihazda", resumes: "CV’lerin", localDescription: "Hesap yok, sunucu yok. Belgelerin yalnızca bu tarayıcıda kalır.", languageSelection: "Dil seçimi", createNew: "Yeni CV oluştur",
     recommended: "Önerilen başlangıç", wizardTitle: "Sorularla CV’ni oluştur", wizardHint: "Önce içeriğini birlikte ortaya çıkaralım; tasarımı en sonda kendi bilgilerinle seç.", wizardStart: "Sihirbazı başlat", wizardCreating: "Hazırlanıyor…", wizardCreateFailed: "Sihirbaz taslağı oluşturulamadı.", wizardDraft: (step: number) => `Sihirbaz taslağı · Adım ${step}`, wizardContinue: "Sihirbaza devam et",
-    chooseTemplate: "Bir şablon seç, başla", templateHint: "Şablon yalnızca düzeni belirler; bölümleri sonra istediğin gibi değiştirebilirsin.", useSample: "Örnek içerikle doldur", startWithTemplate: "Bu şablonla başla",
+    chooseTemplate: "Alternatif: şablonla başla", templateHint: "Doğrudan editöre geçmek istiyorsan bir tasarım seç.", useSample: "Örnek içerikle doldur", showTemplates: "Şablonları göster", hideTemplates: "Şablonları gizle", startWithTemplate: "Bu şablonla başla",
     localDocuments: "Yerel belgeler", documentCount: (count: number) => `${count} belge`, restoreBackup: "Yedeği yükle", importJsonResume: "JSON Resume içe aktar", backupAll: "Tümünü yedekle", deleteAll: "Tümünü sil",
-    noResumes: "Henüz CV yok.", noResumesHint: "Yukarıdaki şablonlardan biriyle yeni bir CV oluşturabilirsin.", enlargePreview: (title: string) => `${title} önizlemesini büyüt`, brokenDocument: "Bu belge güncel biçime taşınamadı", noTargetRole: "Hedef pozisyon belirtilmedi", blockCount: (count: number) => `${count} bölüm`, unreadableCannotBackup: "Okunamayan belge yedeklenemez", unreadableCannotExport: "Okunamayan belge dışa aktarılamaz", exportJsonResumeHint: "Standart JSON Resume dosyasını indir", backup: "Yedekle", jsonResume: "JSON Resume", duplicate: "Çoğalt", tailorToJob: "İlana uyarla", delete: "Sil", edit: "Düzenle",
+    noResumes: "Henüz CV yok.", noResumesHint: "Sihirbazla ilk CV’ni oluşturabilir veya alternatif olarak bir şablon seçebilirsin.", enlargePreview: (title: string) => `${title} önizlemesini büyüt`, documentActions: (title: string) => `${title} belge işlemleri`, brokenDocument: "Bu belge güncel biçime taşınamadı", noTargetRole: "Hedef pozisyon belirtilmedi", blockCount: (count: number) => `${count} bölüm`, unreadableCannotBackup: "Okunamayan belge yedeklenemez", unreadableCannotExport: "Okunamayan belge dışa aktarılamaz", exportJsonResumeHint: "Standart JSON Resume dosyasını indir", backup: "Yedekle", jsonResume: "JSON Resume", duplicate: "Çoğalt", tailorToJob: "İlana uyarla", delete: "Sil", edit: "Düzenle",
   },
   en: {
     unreadableDuplicate: "This document could not be read or duplicated.", unreadableVariant: "This document could not be read or tailored to a job posting.", unreadableBackup: "This document could not be read or backed up.", unreadableJsonResume: "This document could not be read or exported as JSON Resume.",
@@ -446,8 +454,8 @@ const dashboardText = {
     confirmDelete: (title: string) => `Delete “${title}”? This cannot be undone.`, confirmDeleteAll: (count: number) => `Delete all ${count} documents from this device? This cannot be undone.`, allDeleted: "All local documents were deleted.",
     localOnly: "Only on this device", resumes: "Your resumes", localDescription: "No account, no server. Documents stay in your browser's IndexedDB.", languageSelection: "Language selection", createNew: "Create a new resume",
     recommended: "Recommended start", wizardTitle: "Build your resume with guided questions", wizardHint: "Shape the content first, then choose a design using your own information.", wizardStart: "Start the wizard", wizardCreating: "Preparing…", wizardCreateFailed: "The wizard draft could not be created.", wizardDraft: (step: number) => `Wizard draft · Step ${step}`, wizardContinue: "Continue wizard",
-    chooseTemplate: "Choose a template and start", templateHint: "A template only sets the layout; you can change every section later.", useSample: "Fill with sample content", startWithTemplate: "Start with this template",
+    chooseTemplate: "Alternative: start with a template", templateHint: "Choose a design if you want to go straight to the editor.", useSample: "Fill with sample content", showTemplates: "Show templates", hideTemplates: "Hide templates", startWithTemplate: "Start with this template",
     localDocuments: "Local documents", documentCount: (count: number) => `${count} document${count === 1 ? "" : "s"}`, restoreBackup: "Restore backup", importJsonResume: "Import JSON Resume", backupAll: "Back up all", deleteAll: "Delete all",
-    noResumes: "No resumes yet.", noResumesHint: "Create one with a template above.", enlargePreview: (title: string) => `Enlarge preview of ${title}`, brokenDocument: "This document could not be migrated", noTargetRole: "No target role", blockCount: (count: number) => `${count} section${count === 1 ? "" : "s"}`, unreadableCannotBackup: "An unreadable document cannot be backed up", unreadableCannotExport: "An unreadable document cannot be exported", exportJsonResumeHint: "Download the standard JSON Resume file", backup: "Back up", jsonResume: "JSON Resume", duplicate: "Duplicate", tailorToJob: "Tailor to job", delete: "Delete", edit: "Edit",
+    noResumes: "No resumes yet.", noResumesHint: "Build your first resume with the wizard or choose a template as an alternative.", enlargePreview: (title: string) => `Enlarge preview of ${title}`, documentActions: (title: string) => `Actions for ${title}`, brokenDocument: "This document could not be migrated", noTargetRole: "No target role", blockCount: (count: number) => `${count} section${count === 1 ? "" : "s"}`, unreadableCannotBackup: "An unreadable document cannot be backed up", unreadableCannotExport: "An unreadable document cannot be exported", exportJsonResumeHint: "Download the standard JSON Resume file", backup: "Back up", jsonResume: "JSON Resume", duplicate: "Duplicate", tailorToJob: "Tailor to job", delete: "Delete", edit: "Edit",
   },
 } as const;

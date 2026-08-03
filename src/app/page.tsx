@@ -1,13 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
+import { createBlankDocument } from "@/lib/defaults";
+import { saveDocument } from "@/lib/db";
 import { getLocalePreference, setLocalePreference } from "@/lib/preferences";
+import { startWizard } from "@/lib/wizard";
 import type { Locale } from "@/types/resume";
 
 export default function Home() {
+  const router = useRouter();
   const [locale, setLocale] = useState<Locale>("tr");
+  const [creating, setCreating] = useState(false);
+  const [status, setStatus] = useState("");
   const text = landingText[locale];
 
   useEffect(() => {
@@ -24,6 +31,19 @@ export default function Home() {
     document.documentElement.lang = next;
   }
 
+  async function createWithWizard() {
+    if (creating) return;
+    setCreating(true);
+    setStatus("");
+    try {
+      const document = await saveDocument(startWizard(createBlankDocument(locale)));
+      router.push(`/builder/wizard/${document.id}`);
+    } catch {
+      setStatus(text.startFailed);
+      setCreating(false);
+    }
+  }
+
   return (
     <main className="landing-shell">
       <AppHeader locale={locale} onLocaleChange={changeLocale} />
@@ -33,9 +53,12 @@ export default function Home() {
           <h1>{text.titleBefore} <em>{text.titleAccent}</em>{text.titleAfter}</h1>
           <p className="hero-lead">{text.lead}</p>
           <div className="hero-actions">
-            <Link className="primary-button large" href="/builder">{text.start}</Link>
+            <button className="primary-button large" type="button" onClick={() => void createWithWizard()} disabled={creating}>
+              {creating ? text.starting : text.start}
+            </button>
             <a className="text-link" href="#how">{text.how} ↓</a>
           </div>
+          {status && <p className="hero-status" role="alert">{status}</p>}
           <div className="trust-row">
             <span>✓ {text.noAccount}</span>
             <span>✓ {text.localData}</span>
@@ -45,14 +68,14 @@ export default function Home() {
         <div className="hero-document" aria-label={text.sampleLabel}>
           <div className="mini-paper">
             <div className="mini-name">ADA YILMAZ</div>
-            <div className="mini-contact">Software Engineer · Istanbul</div>
-            <h3>PROFESSIONAL SUMMARY</h3><p /><p className="short" />
-            <h3>EXPERIENCE</h3>
+            <div className="mini-contact">{text.sampleRole}</div>
+            <h3>{text.sampleSummary}</h3><p /><p className="short" />
+            <h3>{text.sampleExperience}</h3>
             <div className="mini-row"><b /><i /></div><p /><p /><p className="short" />
-            <h3>EDUCATION</h3><div className="mini-row"><b /><i /></div><p />
-            <h3>SKILLS</h3><p /><p className="short" />
+            <h3>{text.sampleEducation}</h3><div className="mini-row"><b /><i /></div><p />
+            <h3>{text.sampleSkills}</h3><p /><p className="short" />
           </div>
-          <span className="ats-badge"><strong>92</strong> {text.atsScore}</span>
+          <span className="ats-badge"><strong>✓</strong> {text.localCheck}</span>
         </div>
       </section>
       <section className="feature-strip" id="how">
@@ -60,45 +83,75 @@ export default function Home() {
           <div key={feature.title}><span>0{index + 1}</span><strong>{feature.title}</strong><p>{feature.body}</p></div>
         ))}
       </section>
+      <footer className="landing-footer">
+        <div>
+          <strong>Local CV Builder</strong>
+          <span>{text.footerNote}</span>
+        </div>
+        <nav aria-label={text.footerNavigation}>
+          <Link href="/builder">{text.myResumes}</Link>
+          <a href="https://github.com/dnzilkay/local-cv-builder" rel="noreferrer" target="_blank">GitHub</a>
+        </nav>
+      </footer>
     </main>
   );
 }
 
 const landingText = {
   tr: {
-    eyebrow: "Açık kaynak · yerel · backendsiz",
+    eyebrow: "Açık kaynak · hesapsız · cihazında",
     titleBefore: "CV’nin kontrolü",
     titleAccent: "sende",
     titleAfter: " kalsın.",
-    lead: "Bölümleri kendin adlandır, kendin yerleştir; sayfa düzenini ve tipografiyi tek tek ayarla. Önizleme ile PDF birebir aynı, içeriğin yalnızca tarayıcında kalır.",
-    start: "CV oluşturmaya başla",
+    lead: "Soruları yanıtlayarak içeriğini ortaya çıkar, kendi bilgilerinle tasarımını seç. Önizleme ile PDF birebir aynı; verilerin yalnızca bu cihazda kalır.",
+    start: "Sihirbazla CV oluştur",
+    starting: "Hazırlanıyor…",
+    startFailed: "CV taslağı oluşturulamadı. Lütfen tekrar dene.",
     how: "Nasıl çalışır?",
     noAccount: "Hesap gerekmez",
     localData: "Veriler cihazında",
     sampleLabel: "CV örneği",
-    atsScore: "ATS skoru",
+    localCheck: "Yerel içerik kontrolü",
+    sampleRole: "Yazılım Mühendisi · İstanbul",
+    sampleSummary: "PROFESYONEL ÖZET",
+    sampleExperience: "DENEYİM",
+    sampleEducation: "EĞİTİM",
+    sampleSkills: "YETKİNLİKLER",
+    footerNote: "CV verilerin tarayıcından ayrılmaz.",
+    footerNavigation: "Alt gezinme",
+    myResumes: "CV’lerim",
     features: [
-      { title: "Düzeni sen kur", body: "Bölümleri sürükle, adlandır, sütuna yerleştir; yazı tipini ve boşlukları ayarla." },
-      { title: "Sayfayı canlı gör", body: "Gerçek A4 sayfalarında anlık önizleme, sayfa sayısı denetimi ve sığdırma yardımı." },
-      { title: "Kontrol et ve indir", body: "PDF cihazında üretilir; metni geri okunarak ATS açısından doğrulanır." },
+      { title: "Soruları yanıtla", body: "Hedefini, deneyimini ve yetkinliklerini adım adım anlat; hiçbir alan zorunlu değil." },
+      { title: "Tasarımını seç", body: "Şablonları kendi içeriğinle karşılaştır; sayfa sayısını seçmeden önce gör." },
+      { title: "Kontrol et ve indir", body: "Editörde son dokunuşları yap; PDF’i cihazında oluşturup ATS okunabilirliğini doğrula." },
     ],
   },
   en: {
-    eyebrow: "Open source · local · backend-free",
+    eyebrow: "Open source · no account · on your device",
     titleBefore: "Keep control of your resume",
     titleAccent: "in your hands",
     titleAfter: ".",
-    lead: "Name and arrange every section yourself; fine-tune the page layout and typography. The preview matches the PDF, and your content stays in your browser.",
-    start: "Start building your resume",
+    lead: "Answer guided questions to shape your content, then choose a design using your own information. The preview matches the PDF, and your data stays on this device.",
+    start: "Build with the wizard",
+    starting: "Preparing…",
+    startFailed: "The resume draft could not be created. Please try again.",
     how: "How does it work?",
     noAccount: "No account required",
     localData: "Data stays on your device",
     sampleLabel: "Resume example",
-    atsScore: "ATS score",
+    localCheck: "Local content check",
+    sampleRole: "Software Engineer · Istanbul",
+    sampleSummary: "PROFESSIONAL SUMMARY",
+    sampleExperience: "EXPERIENCE",
+    sampleEducation: "EDUCATION",
+    sampleSkills: "SKILLS",
+    footerNote: "Your resume data never leaves your browser.",
+    footerNavigation: "Footer navigation",
+    myResumes: "My resumes",
     features: [
-      { title: "Build your layout", body: "Drag, rename and place sections into columns; adjust fonts and spacing." },
-      { title: "Preview every page", body: "See live A4 pages, page-count checks and fit-to-page guidance." },
-      { title: "Check and download", body: "The PDF is created on your device and its text is read back for ATS verification." },
+      { title: "Answer the questions", body: "Describe your target, experience and skills step by step; every field remains optional." },
+      { title: "Choose your design", body: "Compare templates with your own content and see the page count before deciding." },
+      { title: "Check and download", body: "Make final edits, create the PDF on your device and verify its ATS readability." },
     ],
   },
 } satisfies Record<Locale, {
@@ -108,10 +161,20 @@ const landingText = {
   titleAfter: string;
   lead: string;
   start: string;
+  starting: string;
+  startFailed: string;
   how: string;
   noAccount: string;
   localData: string;
   sampleLabel: string;
-  atsScore: string;
+  localCheck: string;
+  sampleRole: string;
+  sampleSummary: string;
+  sampleExperience: string;
+  sampleEducation: string;
+  sampleSkills: string;
+  footerNote: string;
+  footerNavigation: string;
+  myResumes: string;
   features: Array<{ title: string; body: string }>;
 }>;
