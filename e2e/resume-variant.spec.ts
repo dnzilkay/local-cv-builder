@@ -11,8 +11,10 @@ test("mevcut CV'yi koruyup ilana özel bağımsız bir varyant oluşturur", asyn
   await expect(page).toHaveURL(/\/builder\/[^/]+$/);
 
   await page.getByRole("link", { name: "CV’lerime dön" }).click();
-  await expect(page.getByText("Yazılım Mühendisi CV", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "İlana uyarla" }).click();
+  const sourceRow = page.locator(".document-row").filter({ hasText: "Yazılım Mühendisi CV" });
+  await expect(sourceRow).toBeVisible();
+  await sourceRow.locator("summary").click();
+  await sourceRow.getByRole("button", { name: "İlana uyarla" }).click();
 
   const dialog = page.getByRole("dialog", { name: "CV varyantı oluştur" });
   await expect(dialog).toBeVisible();

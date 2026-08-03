@@ -14,11 +14,11 @@ export function AppHeader({
     <header className="app-header">
       <Link className="brand" href="/">
         <span className="brand-mark">CV</span>
-        <span>Local CV Builder</span>
+        <span className="brand-name"><span className="brand-local">Local </span>CV Builder</span>
       </Link>
       <nav>
         {!compact && <Link href="/builder">{locale === "tr" ? "CV’lerim" : "My resumes"}</Link>}
-        <a href="https://github.com/dnzilkay/local-cv-builder" rel="noreferrer" target="_blank">GitHub</a>
+        <a className="header-github" href="https://github.com/dnzilkay/local-cv-builder" rel="noreferrer" target="_blank">GitHub</a>
         {onLocaleChange && (
           <div className="header-locale-toggle" role="group" aria-label={locale === "tr" ? "Dil seçimi" : "Language selection"}>
             {(["tr", "en"] as const).map((item) => (
