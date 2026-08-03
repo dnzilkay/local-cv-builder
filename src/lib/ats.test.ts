@@ -19,7 +19,8 @@ describe("ATS scoring", () => {
     expect(result.overall).toBe(
       Math.round(result.parseability * 0.4 + result.content * 0.25 + result.match * 0.35),
     );
-    expect(result.matchedKeywords).toContain("react");
+    // Eşleşme artık kanonik yazımı taşır; kullanıcıya gösterilen etiket de budur.
+    expect(result.matchedKeywords).toContain("React");
     expect(result.issues.every((item) => Boolean(item.message))).toBe(true);
   });
 
@@ -51,7 +52,7 @@ describe("ATS scoring", () => {
     const before = calculateAts(document, "").content;
     skills!.visible = false;
     const after = calculateAts(document, "");
-    expect(after.matchedKeywords).not.toContain("typescript");
+    expect(after.matchedKeywords).not.toContain("TypeScript");
     expect(after.content).toBeLessThanOrEqual(before);
   });
 });

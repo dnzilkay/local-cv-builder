@@ -325,7 +325,7 @@ function SkillsStep({ document, update }: Props) {
   const groupLabels = ["Diller", "Araçlar", "Yöntemler"];
   const allSkills = getWizardBlock(document, "skills")?.content;
   const existing = allSkills?.kind === "tags" ? allSkills.groups.flatMap((group) => group.tags) : [];
-  const suggestions = extractSkillSuggestions(document.jobDescription, document.locale, existing);
+  const suggestions = extractSkillSuggestions(document.jobDescription, existing, 12, document.targetRole);
 
   return (
     <div className="wizard-form-stack compact-gap">
