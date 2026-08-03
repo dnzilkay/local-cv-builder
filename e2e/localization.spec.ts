@@ -7,7 +7,7 @@ test("İngilizce tercihini ana sayfadan editöre kadar korur", async ({ page }) 
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Keep control of your resume in your hands.");
 
-  await page.getByRole("link", { name: "My resumes" }).click();
+  await page.locator("header").getByRole("link", { name: "My resumes" }).click();
   await expect(page).toHaveURL(/\/builder$/);
   await expect(page.getByRole("heading", { name: "Your resumes" })).toBeVisible();
   await expect(page.getByLabel("Fill with sample content")).toBeChecked();

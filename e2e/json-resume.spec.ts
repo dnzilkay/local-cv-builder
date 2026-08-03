@@ -33,6 +33,7 @@ test("standart JSON Resume dosyasını içe ve dışa aktarır", async ({ page }
   );
   const row = page.locator(".document-row").filter({ hasText: "Platform Engineer CV" });
   await expect(row).toBeVisible();
+  await row.locator("summary").click();
 
   const downloadPromise = page.waitForEvent("download");
   await row.getByRole("button", { name: "JSON Resume", exact: true }).click();

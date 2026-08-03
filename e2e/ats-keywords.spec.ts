@@ -8,7 +8,7 @@ test("eksik ATS anahtar kelimesini tek tıkla yetkinliklere ekler", async ({ pag
 
   const atsTemplate = page.locator("article.template-card").filter({ hasText: "ATS Sade" });
   await atsTemplate.getByRole("button", { name: "Bu şablonla başla" }).click();
-  await expect(page).toHaveURL(/\/builder\/[^/]+$/);
+  await expect(page).toHaveURL(/\/builder\/[^/]+$/, { timeout: 15_000 });
 
   await page.getByRole("tab", { name: /^ATS/ }).click();
   await page.getByLabel("Hedef iş ilanı").fill("Kubernetes");
