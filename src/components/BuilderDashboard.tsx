@@ -24,6 +24,12 @@ import {
 } from "@/lib/db";
 import { applyTemplate, downloadBytes } from "@/lib/packages";
 import { getLocalePreference, setLocalePreference } from "@/lib/preferences";
+import {
+  createJsonResumeFilename,
+  exportJsonResume,
+  importJsonResume,
+  MAX_JSON_RESUME_BYTES,
+} from "@/lib/json-resume";
 import type { Locale, ResumeDocument, TemplatePackage } from "@/types/resume";
 
 export function BuilderDashboard() {
@@ -32,6 +38,7 @@ export function BuilderDashboard() {
   const [locale, setLocale] = useState<Locale>("tr");
   const [status, setStatus] = useState("");
   const importInputRef = useRef<HTMLInputElement>(null);
+  const jsonResumeInputRef = useRef<HTMLInputElement>(null);
   /**
    * Yeni belgede başlangıç içeriği. Şablon seçimiyle dik bir tercih olduğu için
    * ayrı bir kart değil, galerinin üstünde tek bir anahtar olarak sunulur.
@@ -144,6 +151,32 @@ export function BuilderDashboard() {
     }
   }
 
+  async function restoreJsonResume(file: File) {
+    try {
+      if (file.size > MAX_JSON_RESUME_BYTES) throw new Error(text.jsonResumeTooLarge);
+      const restored = importJsonResume(new Uint8Array(await file.arrayBuffer()), locale);
+      await saveDocument(restored);
+      await refresh();
+      setStatus(text.jsonResumeImported(restored.title));
+    } catch (error) {
+      setStatus(locale === "tr" && error instanceof Error ? error.message : text.jsonResumeImportFailed);
+    }
+  }
+
+  async function downloadJsonResume(summary: DocumentSummary) {
+    const source = await getDocument(summary.id);
+    if (!source) {
+      setStatus(text.unreadableJsonResume);
+      return;
+    }
+    try {
+      downloadBytes(exportJsonResume(source), createJsonResumeFilename(source.title), "application/json");
+      setStatus(text.jsonResumeDownloaded(source.title));
+    } catch (error) {
+      setStatus(locale === "tr" && error instanceof Error ? error.message : text.jsonResumeExportFailed);
+    }
+  }
+
   async function remove(document: DocumentSummary) {
     if (!window.confirm(text.confirmDelete(document.title))) return;
     await deleteDocument(document.id);
@@ -235,6 +268,20 @@ export function BuilderDashboard() {
             <button type="button" className="small-button" onClick={() => importInputRef.current?.click()}>
               {text.restoreBackup}
             </button>
+            <input
+              ref={jsonResumeInputRef}
+              type="file"
+              className="sr-only"
+              accept=".json,application/json"
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                if (file) void restoreJsonResume(file);
+                event.currentTarget.value = "";
+              }}
+            />
+            <button type="button" className="small-button" onClick={() => jsonResumeInputRef.current?.click()}>
+              {text.importJsonResume}
+            </button>
             {documents.some((document) => !document.broken) && (
               <button type="button" className="small-button" onClick={() => void backupAll()}>
                 {text.backupAll}
@@ -289,6 +336,13 @@ export function BuilderDashboard() {
                   >
                     {text.backup}
                   </button>
+                  <button
+                    disabled={document.broken}
+                    title={document.broken ? text.unreadableCannotExport : text.exportJsonResumeHint}
+                    onClick={() => void downloadJsonResume(document)}
+                  >
+                    {text.jsonResume}
+                  </button>
                   <button onClick={() => void duplicate(document)}>{text.duplicate}</button>
                   <button disabled={document.broken} onClick={() => void openVariant(document)}>
                     {text.tailorToJob}
@@ -328,25 +382,25 @@ export function BuilderDashboard() {
 
 const dashboardText = {
   tr: {
-    unreadableDuplicate: "Bu belge okunamadı, çoğaltılamadı.", unreadableVariant: "Bu belge okunamadı, ilana özel kopya oluşturulamadı.", unreadableBackup: "Bu belge okunamadı, yedeklenemedi.",
+    unreadableDuplicate: "Bu belge okunamadı, çoğaltılamadı.", unreadableVariant: "Bu belge okunamadı, ilana özel kopya oluşturulamadı.", unreadableBackup: "Bu belge okunamadı, yedeklenemedi.", unreadableJsonResume: "Bu belge okunamadı, JSON Resume olarak dışa aktarılamadı.",
     backupDownloaded: (title: string) => `“${title}” JSON yedeği indirildi.`, backupFailed: "CV yedeklenemedi.",
     allBackedUp: (count: number) => `${count} CV tek JSON yedeğinde indirildi.`, allBackupFailed: "CV’ler yedeklenemedi.",
-    backupTooLarge: "JSON yedeği 50 MB boyut sınırını aşıyor.", restored: (count: number) => `${count} CV geri yüklendi; mevcut belgelerin üzerine yazılmadı.`, restoreFailed: "Yedek geri yüklenemedi.",
+    backupTooLarge: "JSON yedeği 50 MB boyut sınırını aşıyor.", restored: (count: number) => `${count} CV geri yüklendi; mevcut belgelerin üzerine yazılmadı.`, restoreFailed: "Yedek geri yüklenemedi.", jsonResumeTooLarge: "JSON Resume dosyası 50 MB boyut sınırını aşıyor.", jsonResumeImported: (title: string) => `“${title}” JSON Resume dosyasından içe aktarıldı.`, jsonResumeImportFailed: "JSON Resume dosyası içe aktarılamadı.", jsonResumeDownloaded: (title: string) => `“${title}” JSON Resume olarak indirildi.`, jsonResumeExportFailed: "CV, JSON Resume olarak dışa aktarılamadı.",
     confirmDelete: (title: string) => `“${title}” silinsin mi? Bu işlem geri alınamaz.`, confirmDeleteAll: (count: number) => `${count} belgenin tamamı bu cihazdan silinecek. Bu işlem geri alınamaz. Devam edilsin mi?`, allDeleted: "Bütün yerel belgeler silindi.",
     localOnly: "Yalnızca bu cihazda", resumes: "CV’lerin", localDescription: "Hesap yok, sunucu yok. Belgeler tarayıcındaki IndexedDB’de kalır.", languageSelection: "Dil seçimi", createNew: "Yeni CV oluştur",
     chooseTemplate: "Bir şablon seç, başla", templateHint: "Şablon yalnızca düzeni belirler; bölümleri sonra istediğin gibi değiştirebilirsin.", useSample: "Örnek içerikle doldur", startWithTemplate: "Bu şablonla başla",
-    localDocuments: "Yerel belgeler", documentCount: (count: number) => `${count} belge`, restoreBackup: "Yedeği yükle", backupAll: "Tümünü yedekle", deleteAll: "Tümünü sil",
-    noResumes: "Henüz CV yok.", noResumesHint: "Yukarıdaki şablonlardan biriyle yeni bir CV oluşturabilirsin.", enlargePreview: (title: string) => `${title} önizlemesini büyüt`, brokenDocument: "Bu belge güncel biçime taşınamadı", noTargetRole: "Hedef pozisyon belirtilmedi", blockCount: (count: number) => `${count} bölüm`, unreadableCannotBackup: "Okunamayan belge yedeklenemez", backup: "Yedekle", duplicate: "Çoğalt", tailorToJob: "İlana uyarla", delete: "Sil", edit: "Düzenle",
+    localDocuments: "Yerel belgeler", documentCount: (count: number) => `${count} belge`, restoreBackup: "Yedeği yükle", importJsonResume: "JSON Resume içe aktar", backupAll: "Tümünü yedekle", deleteAll: "Tümünü sil",
+    noResumes: "Henüz CV yok.", noResumesHint: "Yukarıdaki şablonlardan biriyle yeni bir CV oluşturabilirsin.", enlargePreview: (title: string) => `${title} önizlemesini büyüt`, brokenDocument: "Bu belge güncel biçime taşınamadı", noTargetRole: "Hedef pozisyon belirtilmedi", blockCount: (count: number) => `${count} bölüm`, unreadableCannotBackup: "Okunamayan belge yedeklenemez", unreadableCannotExport: "Okunamayan belge dışa aktarılamaz", exportJsonResumeHint: "Standart JSON Resume dosyasını indir", backup: "Yedekle", jsonResume: "JSON Resume", duplicate: "Çoğalt", tailorToJob: "İlana uyarla", delete: "Sil", edit: "Düzenle",
   },
   en: {
-    unreadableDuplicate: "This document could not be read or duplicated.", unreadableVariant: "This document could not be read or tailored to a job posting.", unreadableBackup: "This document could not be read or backed up.",
+    unreadableDuplicate: "This document could not be read or duplicated.", unreadableVariant: "This document could not be read or tailored to a job posting.", unreadableBackup: "This document could not be read or backed up.", unreadableJsonResume: "This document could not be read or exported as JSON Resume.",
     backupDownloaded: (title: string) => `Downloaded a JSON backup of “${title}”.`, backupFailed: "The resume could not be backed up.",
     allBackedUp: (count: number) => `Downloaded ${count} resumes in one JSON backup.`, allBackupFailed: "The resumes could not be backed up.",
-    backupTooLarge: "The JSON backup exceeds the 50 MB limit.", restored: (count: number) => `Restored ${count} resumes without overwriting existing documents.`, restoreFailed: "The backup could not be restored.",
+    backupTooLarge: "The JSON backup exceeds the 50 MB limit.", restored: (count: number) => `Restored ${count} resumes without overwriting existing documents.`, restoreFailed: "The backup could not be restored.", jsonResumeTooLarge: "The JSON Resume file exceeds the 50 MB limit.", jsonResumeImported: (title: string) => `Imported “${title}” from JSON Resume.`, jsonResumeImportFailed: "The JSON Resume file could not be imported.", jsonResumeDownloaded: (title: string) => `Downloaded “${title}” as JSON Resume.`, jsonResumeExportFailed: "The resume could not be exported as JSON Resume.",
     confirmDelete: (title: string) => `Delete “${title}”? This cannot be undone.`, confirmDeleteAll: (count: number) => `Delete all ${count} documents from this device? This cannot be undone.`, allDeleted: "All local documents were deleted.",
     localOnly: "Only on this device", resumes: "Your resumes", localDescription: "No account, no server. Documents stay in your browser's IndexedDB.", languageSelection: "Language selection", createNew: "Create a new resume",
     chooseTemplate: "Choose a template and start", templateHint: "A template only sets the layout; you can change every section later.", useSample: "Fill with sample content", startWithTemplate: "Start with this template",
-    localDocuments: "Local documents", documentCount: (count: number) => `${count} document${count === 1 ? "" : "s"}`, restoreBackup: "Restore backup", backupAll: "Back up all", deleteAll: "Delete all",
-    noResumes: "No resumes yet.", noResumesHint: "Create one with a template above.", enlargePreview: (title: string) => `Enlarge preview of ${title}`, brokenDocument: "This document could not be migrated", noTargetRole: "No target role", blockCount: (count: number) => `${count} section${count === 1 ? "" : "s"}`, unreadableCannotBackup: "An unreadable document cannot be backed up", backup: "Back up", duplicate: "Duplicate", tailorToJob: "Tailor to job", delete: "Delete", edit: "Edit",
+    localDocuments: "Local documents", documentCount: (count: number) => `${count} document${count === 1 ? "" : "s"}`, restoreBackup: "Restore backup", importJsonResume: "Import JSON Resume", backupAll: "Back up all", deleteAll: "Delete all",
+    noResumes: "No resumes yet.", noResumesHint: "Create one with a template above.", enlargePreview: (title: string) => `Enlarge preview of ${title}`, brokenDocument: "This document could not be migrated", noTargetRole: "No target role", blockCount: (count: number) => `${count} section${count === 1 ? "" : "s"}`, unreadableCannotBackup: "An unreadable document cannot be backed up", unreadableCannotExport: "An unreadable document cannot be exported", exportJsonResumeHint: "Download the standard JSON Resume file", backup: "Back up", jsonResume: "JSON Resume", duplicate: "Duplicate", tailorToJob: "Tailor to job", delete: "Delete", edit: "Edit",
   },
 } as const;

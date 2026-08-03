@@ -41,6 +41,9 @@ sayfa düzeni ve tipografi tek tek ayarlanabilir, önizleme ile PDF birebir ayn�
 - **İlana özel varyantlar.** Mevcut CV korunarak hedef pozisyon ve ilan metniyle
   bağımsız bir kopya oluşturulur; içerik ve bölüm görünürlüğü her varyantta ayrı
   düzenlenebilir.
+- **JSON Resume uyumu.** Standart `resume.json` dosyaları içe ve dışa aktarılabilir.
+  Ekosistem araçları standart alanları okurken Local CV Builder’a özgü tema, düzen
+  ve görünürlük bilgileri şemanın izin verdiği bir uzantıda kayıpsız korunur.
 
 ## Çalıştırma
 
@@ -78,6 +81,7 @@ artifact olarak saklar.
 | Veri modeli | `src/types/resume.ts` | Blok, tema, sayfa düzeni tipleri |
 | Doğrulama | `src/lib/resume-schema.ts`, `src/lib/migrate.ts` | Zod şeması ve v1 → v2 taşıma |
 | Yedekleme | `src/lib/backup.ts` | Sürümlü JSON dışa/içe aktarma ve sınır kontrolleri |
+| JSON Resume | `src/lib/json-resume.ts` | Standart alan eşleme, doğrulama ve kayıpsız uzantı |
 | Şablonlar | `src/lib/templates/presets.ts` | Hazır düzenler; kod değil veri |
 | Yerleşim | `src/lib/layout/atoms.ts` | Belgeyi bölünemez atomlara ayırır |
 | Sayfalama | `src/lib/layout/paginate.ts` | Saf, test edilebilir sayfa bölme |
