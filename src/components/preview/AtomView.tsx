@@ -1,7 +1,8 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { resolveContactHref } from "@/lib/contact";
+import { Code, Globe2, Link, Mail, MapPin, Phone, type LucideIcon } from "lucide-react";
+import { contactIconKind, resolveContactHref, type ContactIconKind } from "@/lib/contact";
 import { fontStack } from "@/lib/fonts";
 import { mmToPt } from "@/lib/layout/units";
 import type { AtomRender } from "@/lib/layout/atoms";
@@ -47,6 +48,7 @@ function ContactLine({ header, theme }: { header: HeaderSettings; theme: Theme }
           <span key={field.id} className="cv-contact-item">
             {/* Yığın düzende ayraç yerine satır sonu kullanılır. */}
             {index > 0 && !stacked && <span className="cv-sep"> {header.separator} </span>}
+            {header.showContactIcons && <ContactIcon kind={contactIconKind(field)} />}
             {href ? (
               <a href={href} style={{ color: theme.accent }}>
                 {field.value}
@@ -58,6 +60,24 @@ function ContactLine({ header, theme }: { header: HeaderSettings; theme: Theme }
         );
       })}
     </p>
+  );
+}
+
+const contactIcons: Record<ContactIconKind, LucideIcon> = {
+  email: Mail,
+  phone: Phone,
+  location: MapPin,
+  linkedin: Link,
+  github: Code,
+  web: Globe2,
+};
+
+function ContactIcon({ kind }: { kind: ContactIconKind }) {
+  const Icon = contactIcons[kind];
+  return (
+    <span className="cv-contact-icon" data-contact-icon={kind} aria-hidden="true">
+      <Icon />
+    </span>
   );
 }
 

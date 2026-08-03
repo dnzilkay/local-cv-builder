@@ -22,7 +22,14 @@ import {
 } from "@/lib/layout/units";
 import { decodeDataUrl } from "@/lib/photo";
 import { PdfFontSet } from "@/lib/pdf/font-set";
-import { extractFills, extractImages, extractRules, extractTextRuns } from "@/lib/pdf/line-boxes";
+import {
+  extractContactIcons,
+  extractFills,
+  extractImages,
+  extractRules,
+  extractTextRuns,
+  type ContactIconBox,
+} from "@/lib/pdf/line-boxes";
 import type { ResumeDocument } from "@/types/resume";
 
 export type PdfExportInput = {
@@ -159,6 +166,10 @@ export async function exportResumePdf({
           if (image.radius > 0) page.pushOperators(popGraphicsState());
         }
 
+        for (const icon of extractContactIcons(element)) {
+          drawContactIcon(page, icon, columnLeft, atomTop, geometry.height);
+        }
+
         for (const run of extractTextRuns(element)) {
           const variant = await variantFor(run.bold, run.italic);
           const baseline = atomTop + run.lineTop + fonts.baselineOffset(variant, run.fontSize, run.lineHeight);
@@ -223,6 +234,101 @@ export async function exportResumePdf({
     pageCount: layout.pages.length,
     durationMs: Math.round(performance.now() - startedAt),
   };
+}
+
+/** İletişim ikonlarını metne çevirmeden PDF'e basit vektör çizgileriyle çizer. */
+function drawContactIcon(
+  page: ReturnType<PDFDocument["addPage"]>,
+  icon: ContactIconBox,
+  columnLeft: number,
+  atomTop: number,
+  pageHeight: number,
+) {
+  const x = columnLeft + icon.x;
+  const y = pageHeight - (atomTop + icon.y) - icon.height;
+  const size = Math.min(icon.width, icon.height);
+  const left = x + (icon.width - size) / 2;
+  const bottom = y + (icon.height - size) / 2;
+  const color = rgb(icon.color.r, icon.color.g, icon.color.b);
+  const thickness = Math.max(0.45, size * 0.085);
+  const line = (x1: number, y1: number, x2: number, y2: number) =>
+    page.drawLine({
+      start: { x: left + x1 * size, y: bottom + y1 * size },
+      end: { x: left + x2 * size, y: bottom + y2 * size },
+      thickness,
+      color,
+    });
+  const circle = (cx: number, cy: number, radius: number) =>
+    page.drawCircle({
+      x: left + cx * size,
+      y: bottom + cy * size,
+      size: radius * size,
+      borderColor: color,
+      borderWidth: thickness,
+    });
+
+  if (icon.kind === "email") {
+    page.drawRectangle({
+      x: left + size * 0.08,
+      y: bottom + size * 0.2,
+      width: size * 0.84,
+      height: size * 0.6,
+      borderColor: color,
+      borderWidth: thickness,
+    });
+    line(0.1, 0.76, 0.5, 0.45);
+    line(0.9, 0.76, 0.5, 0.45);
+    return;
+  }
+
+  if (icon.kind === "phone") {
+    line(0.25, 0.78, 0.72, 0.25);
+    line(0.18, 0.72, 0.28, 0.82);
+    line(0.68, 0.18, 0.82, 0.3);
+    circle(0.18, 0.77, 0.08);
+    circle(0.77, 0.23, 0.08);
+    return;
+  }
+
+  if (icon.kind === "location") {
+    circle(0.5, 0.62, 0.28);
+    circle(0.5, 0.64, 0.07);
+    line(0.3, 0.42, 0.5, 0.08);
+    line(0.7, 0.42, 0.5, 0.08);
+    return;
+  }
+
+  if (icon.kind === "linkedin") {
+    page.drawRectangle({
+      x: left + size * 0.08,
+      y: bottom + size * 0.08,
+      width: size * 0.84,
+      height: size * 0.84,
+      borderColor: color,
+      borderWidth: thickness,
+    });
+    circle(0.28, 0.69, 0.055);
+    line(0.28, 0.53, 0.28, 0.27);
+    line(0.48, 0.53, 0.48, 0.27);
+    line(0.48, 0.49, 0.7, 0.53);
+    line(0.7, 0.53, 0.7, 0.27);
+    return;
+  }
+
+  if (icon.kind === "github") {
+    circle(0.5, 0.52, 0.38);
+    line(0.26, 0.8, 0.3, 0.91);
+    line(0.74, 0.8, 0.7, 0.91);
+    line(0.34, 0.28, 0.28, 0.12);
+    line(0.66, 0.28, 0.72, 0.12);
+    return;
+  }
+
+  circle(0.5, 0.5, 0.42);
+  line(0.08, 0.5, 0.92, 0.5);
+  line(0.5, 0.08, 0.5, 0.92);
+  line(0.2, 0.72, 0.8, 0.72);
+  line(0.2, 0.28, 0.8, 0.28);
 }
 
 /**

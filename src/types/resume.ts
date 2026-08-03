@@ -135,6 +135,7 @@ export type HeaderSettings = {
   align: "left" | "center";
   nameSizeDelta: number;
   showHeadline: boolean;
+  showContactIcons: boolean;
   separator: string;
   photo: HeaderPhoto | null;
 };

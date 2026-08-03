@@ -3,6 +3,20 @@ import type { ContactField, Locale } from "@/types/resume";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WEB_ADDRESS = /^(?:https?:\/\/)?(?:[\p{L}\d-]+\.)+[\p{L}]{2,}(?:[/?#][^\s]*)?$/iu;
 const PHONE_LABEL = /telefon|phone|mobile|gsm|cep/i;
+const LOCATION_LABEL = /konum|location|adres|address|şehir|city/i;
+
+export type ContactIconKind = "email" | "phone" | "location" | "linkedin" | "github" | "web";
+
+/** Alan adı, değeri ve bağlantısından iletişim satırında kullanılacak simgeyi seçer. */
+export function contactIconKind(field: ContactField): ContactIconKind {
+  const haystack = `${field.label} ${field.value} ${field.href}`.toLocaleLowerCase("tr");
+  if (haystack.includes("linkedin")) return "linkedin";
+  if (haystack.includes("github")) return "github";
+  if (EMAIL.test(field.value.trim()) || /e-?posta|e-?mail/.test(haystack)) return "email";
+  if (PHONE_LABEL.test(field.label) || /^tel:/i.test(field.href)) return "phone";
+  if (LOCATION_LABEL.test(field.label)) return "location";
+  return "web";
+}
 
 export function contactLinkMode(field: ContactField): NonNullable<ContactField["linkMode"]> {
   return field.linkMode ?? (field.href.trim() ? "custom" : "auto");

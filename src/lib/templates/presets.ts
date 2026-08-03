@@ -270,6 +270,7 @@ export function builtInTemplates(locale: Locale): TemplatePackage[] {
       align: "left",
       nameSizeDelta: 8,
       showHeadline: true,
+      showContactIcons: true,
       separator: "·",
       fields: [],
       photo: null,

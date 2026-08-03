@@ -139,6 +139,7 @@ export const headerSchema = z.object({
   align: z.enum(["left", "center"]),
   nameSizeDelta: z.number().min(-4).max(12),
   showHeadline: z.boolean(),
+  showContactIcons: z.boolean().default(false),
   separator: z.string().max(6),
   // Sonradan eklenen alanlar varsayılanla tanımlanır: aksi hâlde daha önce
   // kaydedilmiş belgeler doğrulamadan geçemez ve kullanıcı belgesini kaybeder.

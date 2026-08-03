@@ -38,6 +38,7 @@ export function applyTemplate(document: ResumeDocument, template: TemplatePackag
       align: template.header.align,
       nameSizeDelta: template.header.nameSizeDelta,
       showHeadline: template.header.showHeadline,
+      showContactIcons: template.header.showContactIcons,
       separator: template.header.separator,
       /*
        * Şablonun portre yerleşimi, henüz fotoğraf yüklenmemiş olsa bile belgeye

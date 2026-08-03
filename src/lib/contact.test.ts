@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveContactHref } from "@/lib/contact";
+import { contactIconKind, resolveContactHref } from "@/lib/contact";
 import type { ContactField } from "@/types/resume";
 
 const field = (patch: Partial<ContactField>): ContactField => ({
@@ -25,5 +25,14 @@ describe("contact links", () => {
 
   it("does not turn ordinary text into a link", () => {
     expect(resolveContactHref(field({ label: "Konum", value: "İstanbul, Türkiye" }))).toBeNull();
+  });
+
+  it("selects stable icons for known contact types", () => {
+    expect(contactIconKind(field({ label: "E-posta", value: "ada@example.com" }))).toBe("email");
+    expect(contactIconKind(field({ label: "Telefon", value: "+90 555 000 00 00" }))).toBe("phone");
+    expect(contactIconKind(field({ label: "Konum", value: "İstanbul" }))).toBe("location");
+    expect(contactIconKind(field({ label: "Profil", value: "linkedin.com/in/ada" }))).toBe("linkedin");
+    expect(contactIconKind(field({ label: "Kod", href: "https://github.com/ada" }))).toBe("github");
+    expect(contactIconKind(field({ label: "Portfolyo", value: "ada.dev" }))).toBe("web");
   });
 });

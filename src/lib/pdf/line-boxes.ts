@@ -1,4 +1,5 @@
 import { pxToPt } from "@/lib/layout/units";
+import type { ContactIconKind } from "@/lib/contact";
 
 export type TextRun = {
   text: string;
@@ -73,6 +74,33 @@ export type ImageBox = {
   /** Yuvarlatma yarıçapı (pt); daire için genişliğin yarısı. */
   radius: number;
 };
+
+export type ContactIconBox = {
+  kind: ContactIconKind;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  color: { r: number; g: number; b: number };
+};
+
+/** Metin katmanına girmeyen iletişim ikonlarını vektör PDF çizimi için toplar. */
+export function extractContactIcons(root: HTMLElement): ContactIconBox[] {
+  const origin = root.getBoundingClientRect();
+  return Array.from(root.querySelectorAll<HTMLElement>("[data-contact-icon]")).flatMap((element) => {
+    const kind = element.dataset.contactIcon as ContactIconKind | undefined;
+    const rect = element.getBoundingClientRect();
+    if (!kind || rect.width <= 0 || rect.height <= 0) return [];
+    return [{
+      kind,
+      x: pxToPt(rect.left - origin.left),
+      y: pxToPt(rect.top - origin.top),
+      width: pxToPt(rect.width),
+      height: pxToPt(rect.height),
+      color: parseColor(window.getComputedStyle(element).color),
+    }];
+  });
+}
 
 /** Portre gibi raster görselleri konumlarıyla toplar. */
 export function extractImages(root: HTMLElement): ImageBox[] {

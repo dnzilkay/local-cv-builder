@@ -55,6 +55,7 @@ function defaultHeader(locale: Locale): HeaderSettings {
     align: "left",
     nameSizeDelta: 8,
     showHeadline: true,
+    showContactIcons: true,
     separator: "·",
     photo: null,
     fields: [

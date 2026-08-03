@@ -79,6 +79,24 @@
   padding-top: 0.4em;
 }
 
+.cv-contact-item { display: inline; }
+
+.cv-contact-icon {
+  display: inline-block;
+  height: 0.9em;
+  margin-right: 0.28em;
+  vertical-align: -0.12em;
+  width: 0.9em;
+}
+
+.cv-contact-icon svg {
+  display: block;
+  height: 100%;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  width: 100%;
+}
+
 .cv-sep { color: var(--cv-muted); }
 
 .cv-heading {
@@ -178,6 +196,7 @@
 }
 
 .cv-contact[data-layout="stacked"] { display: flex; flex-direction: column; gap: 0.15em; }
+.cv-contact[data-layout="stacked"] .cv-contact-item { display: block; }
 
 .cv-entry-head {
   display: flex;
