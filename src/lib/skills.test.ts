@@ -1,8 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { createBlankDocument, createSampleDocument } from "@/lib/defaults";
-import { addKeywordToSkills, keywordDisplayValue } from "@/lib/skills";
+import { addKeywordToSkills, extractSkillSuggestions, keywordDisplayValue } from "@/lib/skills";
 
 describe("ATS skill suggestions", () => {
+  it("ilandan en fazla 12 tekrarsız ve özgün yazımlı öneri çıkarır", () => {
+    const suggestions = extractSkillSuggestions(
+      "TypeScript React ve Node.js deneyimi olan, SQL bilen ekip arkadaşı arıyoruz. TypeScript önemlidir.",
+      "tr",
+      ["React"],
+    );
+
+    expect(suggestions).toContain("TypeScript");
+    expect(suggestions).toContain("Node.js");
+    expect(suggestions).toContain("SQL");
+    expect(suggestions).not.toContain("React");
+    expect(suggestions).not.toContain("arıyoruz");
+    expect(suggestions.length).toBeLessThanOrEqual(12);
+  });
+
   it("preserves the keyword spelling from the job posting", () => {
     expect(keywordDisplayValue("React, TypeScript ve Kubernetes.", "kubernetes", "tr")).toBe("Kubernetes");
   });

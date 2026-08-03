@@ -21,13 +21,19 @@ export function DocumentThumbnail({
   width,
   /** Sayfanın ne kadarının gösterileceği (1 = tam sayfa oranı). */
   heightRatio = 0.82,
+  atomLimit,
 }: {
   document: ResumeDocument;
   width: number;
   heightRatio?: number;
+  /** Galeri kartlarında DOM maliyetini belge uzunluğundan bağımsız tutar. */
+  atomLimit?: number;
 }) {
   const geometry = useMemo(() => pageGeometry(document.page), [document.page]);
-  const atoms = useMemo(() => buildAtoms(document), [document]);
+  const atoms = useMemo(() => {
+    const built = buildAtoms(document);
+    return atomLimit === undefined ? built : built.slice(0, atomLimit);
+  }, [atomLimit, document]);
 
   const scale = width / ptToPx(geometry.width);
 

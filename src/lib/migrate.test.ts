@@ -98,7 +98,26 @@ describe("migrateDocument", () => {
     const result = migrateDocument(older);
     expect(result).not.toBeNull();
     expect(result?.header.photo).toBeNull();
+    expect(result?.wizard).toBeNull();
     expect(result?.blocks).toHaveLength(current.blocks.length);
+  });
+
+  it("eksik sihirbaz alt alanlarını varsayılanlarla tamamlar", () => {
+    const current = createSampleDocument("tr");
+    const older = structuredClone(current) as Record<string, unknown>;
+    older.wizard = { version: 1, step: 4 };
+
+    const result = migrateDocument(older);
+
+    expect(result?.wizard).toEqual({
+      version: 1,
+      step: 4,
+      panel: 0,
+      completed: false,
+      noExperience: false,
+      selectedExtras: [],
+      photoPreference: "undecided",
+    });
   });
 
   it("geçersiz girdi için null döner", () => {

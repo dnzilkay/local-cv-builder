@@ -94,6 +94,7 @@ function baseDocument(locale: Locale): ResumeDocument {
     theme: { ...defaultTheme },
     page: { ...defaultPage, margins: { ...defaultPage.margins } },
     jobDescription: "",
+    wizard: null,
   };
 }
 

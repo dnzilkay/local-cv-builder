@@ -180,6 +180,7 @@ function migrateFromV1(legacy: LegacyDocument): ResumeDocument {
     },
     page: { ...defaultPage, margins: { ...defaultPage.margins } },
     jobDescription: legacy.jobDescription ?? "",
+    wizard: null,
   };
 }
 

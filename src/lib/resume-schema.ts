@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { SAFE_TEXT_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH } from "@/lib/limits";
-import { BLOCK_KINDS, FONT_IDS } from "@/types/resume";
+import { BLOCK_KINDS, FONT_IDS, WIZARD_EXTRA_KINDS } from "@/types/resume";
 
 const safeText = z.string().max(SAFE_TEXT_MAX_LENGTH);
 const shortText = z.string().max(SHORT_TEXT_MAX_LENGTH);
@@ -113,6 +113,16 @@ export const pageSchema = z.object({
   maxPages: z.number().int().min(1).max(10),
 });
 
+export const wizardStateSchema = z.object({
+  version: z.literal(1).default(1),
+  step: z.number().int().min(0).max(8).default(0),
+  panel: z.number().int().min(0).max(20).default(0),
+  completed: z.boolean().default(false),
+  noExperience: z.boolean().default(false),
+  selectedExtras: z.array(z.enum(WIZARD_EXTRA_KINDS)).max(WIZARD_EXTRA_KINDS.length).default([]),
+  photoPreference: z.enum(["undecided", "with", "without"]).default("undecided"),
+});
+
 /**
  * Portre yalnızca kendi ürettiğimiz raster biçimlerde kabul edilir. SVG'ye izin
  * verilmez: içine betik gömülebildiği için içe aktarılan bir belge üzerinden
@@ -159,6 +169,8 @@ export const resumeDocumentSchema = z.object({
   theme: themeSchema,
   page: pageSchema,
   jobDescription: safeText,
+  // Eski v2 belgeler bu alanı taşımaz; migration sırasında güvenle `null` alırlar.
+  wizard: wizardStateSchema.nullable().default(null),
 });
 
 export const templatePackageSchema = z.object({

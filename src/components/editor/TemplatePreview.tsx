@@ -4,7 +4,8 @@ import { useMemo } from "react";
 import { DocumentThumbnail } from "@/components/preview/DocumentThumbnail";
 import { applyTemplate } from "@/lib/packages";
 import { createPersonaDocument } from "@/lib/templates/persona";
-import type { Locale, TemplatePackage } from "@/types/resume";
+import { shouldUseDocumentForTemplatePreview } from "@/lib/template-preview";
+import type { Locale, ResumeDocument, TemplatePackage } from "@/types/resume";
 
 /**
  * Şablon kartındaki önizleme: ortak persona şablona uygulanır ve gerçek belge
@@ -23,17 +24,34 @@ export function personaForTemplate(template: TemplatePackage, locale: Locale) {
   return applyTemplate(persona, template);
 }
 
+export function documentForTemplate(
+  template: TemplatePackage,
+  locale: Locale,
+  sourceDocument?: ResumeDocument,
+) {
+  return sourceDocument && shouldUseDocumentForTemplatePreview(sourceDocument)
+    ? applyTemplate(sourceDocument, template)
+    : personaForTemplate(template, locale);
+}
+
 export function TemplatePreview({
   template,
   locale,
   width,
+  sourceDocument,
+  atomLimit,
 }: {
   template: TemplatePackage;
   locale: Locale;
   /** Kartın piksel genişliği; sayfa bu genişliğe ölçeklenir. */
   width: number;
+  sourceDocument?: ResumeDocument;
+  atomLimit?: number;
 }) {
-  const document = useMemo(() => personaForTemplate(template, locale), [locale, template]);
+  const document = useMemo(
+    () => documentForTemplate(template, locale, sourceDocument),
+    [locale, sourceDocument, template],
+  );
 
-  return <DocumentThumbnail document={document} width={width} />;
+  return <DocumentThumbnail document={document} width={width} atomLimit={atomLimit} />;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BlocksPanel } from "@/components/editor/BlocksPanel";
 import { DesignPanel, type DensityPreset } from "@/components/editor/DesignPanel";
@@ -18,6 +19,7 @@ import { extractPdfText } from "@/lib/pdf";
 import { getLocalePreference, setLocalePreference } from "@/lib/preferences";
 import { addKeywordToSkills, keywordDisplayValue } from "@/lib/skills";
 import { useResumeDocument } from "@/lib/use-resume-document";
+import { createWizardState } from "@/lib/wizard";
 import type { HeaderSettings, Locale, PageSetup, ResumeDocument, Theme } from "@/types/resume";
 
 type Tab = "content" | "design" | "ats";
@@ -28,6 +30,7 @@ type ContentView = "list" | "document" | "header" | "block";
 const ZOOM_STEPS = [0.45, 0.65, 0.8, 1, 1.25];
 
 export function ResumeEditor({ id }: { id: string }) {
+  const router = useRouter();
   const [preferredLocale, setPreferredLocale] = useState<Locale>("tr");
   const {
     document,
@@ -41,6 +44,7 @@ export function ResumeEditor({ id }: { id: string }) {
     redo,
     canUndo,
     canRedo,
+    flush,
   } = useResumeDocument(id);
 
   useEffect(() => {
@@ -70,6 +74,10 @@ export function ResumeEditor({ id }: { id: string }) {
       redo={redo}
       canUndo={canUndo}
       canRedo={canRedo}
+      onWizard={async () => {
+        await flush((current) => ({ ...current, wizard: createWizardState() }));
+        router.push(`/builder/wizard/${id}`);
+      }}
     />
   );
 }
@@ -77,6 +85,7 @@ export function ResumeEditor({ id }: { id: string }) {
 type ShellProps = {
   document: ResumeDocument;
   saveState: ReturnType<typeof useResumeDocument>["saveState"];
+  onWizard: () => Promise<void>;
 } & Pick<
   ReturnType<typeof useResumeDocument>,
   "update" | "updateBlock" | "moveBlock" | "addBlock" | "removeBlock" | "undo" | "redo" | "canUndo" | "canRedo"
@@ -94,6 +103,7 @@ function EditorShell({
   redo,
   canUndo,
   canRedo,
+  onWizard,
 }: ShellProps) {
   const text = editorText[document.locale];
   const [tab, setTab] = useState<Tab>("content");
@@ -321,6 +331,9 @@ function EditorShell({
           </div>
         </div>
         <div className="topbar-actions">
+          <button type="button" className="secondary-button" onClick={() => void onWizard()}>
+            {text.fillWithWizard}
+          </button>
           <button type="button" className="icon-button" onClick={undo} disabled={!canUndo} aria-label={text.undo}>
             ↺
           </button>
@@ -690,7 +703,7 @@ const editorText = {
     cannotCompressMore: "Bu ayarlarla daha fazla sıkıştırma okunurluğu bozardı.", fittedToTarget: "Yerleşim hedef sayfa sayısına göre yeniden ölçeklendi.", reducedOneStep: "Bir adım küçültüldü; hâlâ taşıyorsa tekrar deneyebilir veya içerik kısaltabilirsin.", distributedColumns: "Bölümler sütunlara dağıtıldı; geri almak için ⌘Z.",
     pdfBlockedOverflow: "PDF oluşturulmadı: bir içerik tek sayfaya sığmadığı için metin kırpılabilir.", creatingPdf: "PDF oluşturuluyor…", verifyingPdfText: "PDF metin katmanı doğrulanıyor…", pdfResult: (action: PdfAction, pages: number, characters: number) => `${action === "download" ? "PDF indirildi" : "PDF doğrulandı"} · ${pages} sayfa · metin katmanından ${characters} karakter okundu.`, pdfTextUnreadable: "PDF indirildi ama metin katmanı okunamadı; ATS ayrıştırılabilirliği ölçülemiyor.", pdfFailed: "PDF oluşturulamadı.",
     saveState: { loading: "Yükleniyor…", missing: "Belge bulunamadı", saved: "Bu cihazda kaydedildi", saving: "Kaydediliyor…", error: "Kaydedilemedi" },
-    undo: "Geri al", redo: "İleri al", documentLanguage: "Belge ve arayüz dili", noAutoTranslation: "Mevcut metinler otomatik çevrilmez", fixOverflowFirst: "Önce sayfa dışına taşan içeriği düzenle", creating: "Oluşturuluyor…", downloadPdf: "PDF indir", content: "İçerik", design: "Tasarım", editorView: "Editör görünümü", edit: "Düzenle", preview: "Önizleme", pages: (count: number) => `${count} sayfa`,
+    undo: "Geri al", redo: "İleri al", fillWithWizard: "Sihirbazla doldur", documentLanguage: "Belge ve arayüz dili", noAutoTranslation: "Mevcut metinler otomatik çevrilmez", fixOverflowFirst: "Önce sayfa dışına taşan içeriği düzenle", creating: "Oluşturuluyor…", downloadPdf: "PDF indir", content: "İçerik", design: "Tasarım", editorView: "Editör görünümü", edit: "Düzenle", preview: "Önizleme", pages: (count: number) => `${count} sayfa`,
     readyTemplates: "Hazır şablonlar", changeLookKeepContent: "Görünümü değiştir, içeriği koru", templateExplanation: "Şablon görünümü ve sütun yerleşimini değiştirir. Sonucu beğenmezsen ⌘Z ile geri alabilirsin.", apply: "Uygula", templateApplied: (name: string) => `“${name}” uygulandı; geri almak için ⌘Z.`, contentLower: "içerik",
     atsAssessment: "Açıklanabilir ATS değerlendirmesi", atsExplanation: "İçerik ve ilan eşleşmesi canlı hesaplanır. PDF ayrıştırılabilirliği ayrıca doğrulanır; bu puan işe kabul garantisi değildir.", pdfVerification: "PDF doğrulaması", characterCount: (count: number, max: number) => `${count} / ${max} karakter`,
     pdfVerificationLabel: { unverified: "Henüz doğrulanmadı", verified: "Güncel PDF doğrulandı", stale: "İçerik değişti" } satisfies Record<PdfVerificationStatus, string>,
@@ -702,7 +715,7 @@ const editorText = {
     cannotCompressMore: "Further compression with these settings would hurt readability.", fittedToTarget: "The layout was scaled to the target page count.", reducedOneStep: "Reduced by one step. Try again or shorten the content if it still overflows.", distributedColumns: "Sections were distributed across columns; press ⌘Z to undo.",
     pdfBlockedOverflow: "PDF not created: one item does not fit on a page and could be clipped.", creatingPdf: "Creating PDF…", verifyingPdfText: "Verifying the PDF text layer…", pdfResult: (action: PdfAction, pages: number, characters: number) => `${action === "download" ? "PDF downloaded" : "PDF verified"} · ${pages} page${pages === 1 ? "" : "s"} · ${characters} characters read from the text layer.`, pdfTextUnreadable: "The PDF was downloaded, but its text layer could not be read for ATS parsing.", pdfFailed: "The PDF could not be created.",
     saveState: { loading: "Loading…", missing: "Document not found", saved: "Saved on this device", saving: "Saving…", error: "Could not save" },
-    undo: "Undo", redo: "Redo", documentLanguage: "Document and interface language", noAutoTranslation: "Existing text is not translated automatically", fixOverflowFirst: "Edit the content that extends beyond the page first", creating: "Creating…", downloadPdf: "Download PDF", content: "Content", design: "Design", editorView: "Editor view", edit: "Edit", preview: "Preview", pages: (count: number) => `${count} page${count === 1 ? "" : "s"}`,
+    undo: "Undo", redo: "Redo", fillWithWizard: "Fill with wizard", documentLanguage: "Document and interface language", noAutoTranslation: "Existing text is not translated automatically", fixOverflowFirst: "Edit the content that extends beyond the page first", creating: "Creating…", downloadPdf: "Download PDF", content: "Content", design: "Design", editorView: "Editor view", edit: "Edit", preview: "Preview", pages: (count: number) => `${count} page${count === 1 ? "" : "s"}`,
     readyTemplates: "Templates", changeLookKeepContent: "Change the look, keep the content", templateExplanation: "A template changes the appearance and column layout. Press ⌘Z if you do not like the result.", apply: "Apply", templateApplied: (name: string) => `Applied “${name}”; press ⌘Z to undo.`, contentLower: "content",
     atsAssessment: "Explainable ATS assessment", atsExplanation: "Content and job-posting match are calculated live. PDF parseability is verified separately; this score does not guarantee hiring.", pdfVerification: "PDF verification", characterCount: (count: number, max: number) => `${count} / ${max} characters`,
     pdfVerificationLabel: { unverified: "Not verified yet", verified: "Current PDF verified", stale: "Content changed" } satisfies Record<PdfVerificationStatus, string>,

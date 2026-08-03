@@ -24,6 +24,7 @@ import {
 } from "@/lib/db";
 import { applyTemplate, downloadBytes } from "@/lib/packages";
 import { getLocalePreference, setLocalePreference } from "@/lib/preferences";
+import { startWizard } from "@/lib/wizard";
 import {
   createJsonResumeFilename,
   exportJsonResume,
@@ -37,6 +38,7 @@ export function BuilderDashboard() {
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [locale, setLocale] = useState<Locale>("tr");
   const [status, setStatus] = useState("");
+  const [creatingWizard, setCreatingWizard] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
   const jsonResumeInputRef = useRef<HTMLInputElement>(null);
   /**
@@ -83,6 +85,30 @@ export function BuilderDashboard() {
     const document = applyTemplate(base, template);
     await saveDocument(document);
     router.push(`/builder/${document.id}`);
+  }
+
+  async function createWithWizard() {
+    if (creatingWizard) return;
+    setCreatingWizard(true);
+    setStatus("");
+    try {
+      const document = await saveDocument(startWizard(createBlankDocument(locale)));
+      router.push(`/builder/wizard/${document.id}`);
+    } catch (error) {
+      setStatus(locale === "tr" && error instanceof Error ? error.message : text.wizardCreateFailed);
+      setCreatingWizard(false);
+    }
+  }
+
+  function documentRoute(document: ResumeDocument) {
+    return document.wizard && !document.wizard.completed
+      ? `/builder/wizard/${document.id}`
+      : `/builder/${document.id}`;
+  }
+
+  function wizardDraftStep(id: string) {
+    const wizard = loaded[id]?.wizard;
+    return wizard && !wizard.completed ? wizard.step + 1 : null;
   }
 
   async function duplicate(summary: DocumentSummary) {
@@ -222,6 +248,17 @@ export function BuilderDashboard() {
         </div>
       </section>
 
+      <section className="wizard-start-card" aria-label={text.wizardTitle}>
+        <div>
+          <p className="eyebrow">{text.recommended}</p>
+          <h2>{text.wizardTitle}</h2>
+          <p>{text.wizardHint}</p>
+        </div>
+        <button type="button" className="primary-button" onClick={() => void createWithWizard()} disabled={creatingWizard}>
+          {creatingWizard ? text.wizardCreating : text.wizardStart}
+        </button>
+      </section>
+
       <section className="start-section" aria-label={text.createNew}>
         <div className="start-bar">
           <div>
@@ -317,13 +354,21 @@ export function BuilderDashboard() {
                     {document.title.slice(0, 2).toLocaleUpperCase("tr") || "CV"}
                   </span>
                 )}
-                <button className="document-main" onClick={() => router.push(`/builder/${document.id}`)}>
+                <button
+                  className="document-main"
+                  onClick={() => {
+                    const source = loaded[document.id];
+                    router.push(source ? documentRoute(source) : `/builder/${document.id}`);
+                  }}
+                >
                   <span>
                     <strong>{document.title}</strong>
                     <small>
                       {document.broken
                         ? text.brokenDocument
-                        : `${document.targetRole || text.noTargetRole} · ${text.blockCount(document.blockCount)} · ${document.locale.toUpperCase()}`}
+                        : wizardDraftStep(document.id) !== null
+                          ? `${text.wizardDraft(wizardDraftStep(document.id) ?? 1)} · ${document.locale.toUpperCase()}`
+                          : `${document.targetRole || text.noTargetRole} · ${text.blockCount(document.blockCount)} · ${document.locale.toUpperCase()}`}
                     </small>
                   </span>
                 </button>
@@ -362,9 +407,9 @@ export function BuilderDashboard() {
           document={preview}
           title={preview.title}
           subtitle={text.blockCount(preview.blocks.filter((block) => block.visible).length)}
-          actionLabel={text.edit}
+          actionLabel={preview.wizard && !preview.wizard.completed ? text.wizardContinue : text.edit}
           onClose={() => setPreview(null)}
-          onAction={() => router.push(`/builder/${preview.id}`)}
+          onAction={() => router.push(documentRoute(preview))}
         />
       )}
 
@@ -388,6 +433,7 @@ const dashboardText = {
     backupTooLarge: "JSON yedeği 50 MB boyut sınırını aşıyor.", restored: (count: number) => `${count} CV geri yüklendi; mevcut belgelerin üzerine yazılmadı.`, restoreFailed: "Yedek geri yüklenemedi.", jsonResumeTooLarge: "JSON Resume dosyası 50 MB boyut sınırını aşıyor.", jsonResumeImported: (title: string) => `“${title}” JSON Resume dosyasından içe aktarıldı.`, jsonResumeImportFailed: "JSON Resume dosyası içe aktarılamadı.", jsonResumeDownloaded: (title: string) => `“${title}” JSON Resume olarak indirildi.`, jsonResumeExportFailed: "CV, JSON Resume olarak dışa aktarılamadı.",
     confirmDelete: (title: string) => `“${title}” silinsin mi? Bu işlem geri alınamaz.`, confirmDeleteAll: (count: number) => `${count} belgenin tamamı bu cihazdan silinecek. Bu işlem geri alınamaz. Devam edilsin mi?`, allDeleted: "Bütün yerel belgeler silindi.",
     localOnly: "Yalnızca bu cihazda", resumes: "CV’lerin", localDescription: "Hesap yok, sunucu yok. Belgeler tarayıcındaki IndexedDB’de kalır.", languageSelection: "Dil seçimi", createNew: "Yeni CV oluştur",
+    recommended: "Önerilen başlangıç", wizardTitle: "Sorularla CV’ni oluştur", wizardHint: "Önce içeriğini birlikte ortaya çıkaralım; tasarımı en sonda kendi bilgilerinle seç.", wizardStart: "Sihirbazı başlat", wizardCreating: "Hazırlanıyor…", wizardCreateFailed: "Sihirbaz taslağı oluşturulamadı.", wizardDraft: (step: number) => `Sihirbaz taslağı · Adım ${step}`, wizardContinue: "Sihirbaza devam et",
     chooseTemplate: "Bir şablon seç, başla", templateHint: "Şablon yalnızca düzeni belirler; bölümleri sonra istediğin gibi değiştirebilirsin.", useSample: "Örnek içerikle doldur", startWithTemplate: "Bu şablonla başla",
     localDocuments: "Yerel belgeler", documentCount: (count: number) => `${count} belge`, restoreBackup: "Yedeği yükle", importJsonResume: "JSON Resume içe aktar", backupAll: "Tümünü yedekle", deleteAll: "Tümünü sil",
     noResumes: "Henüz CV yok.", noResumesHint: "Yukarıdaki şablonlardan biriyle yeni bir CV oluşturabilirsin.", enlargePreview: (title: string) => `${title} önizlemesini büyüt`, brokenDocument: "Bu belge güncel biçime taşınamadı", noTargetRole: "Hedef pozisyon belirtilmedi", blockCount: (count: number) => `${count} bölüm`, unreadableCannotBackup: "Okunamayan belge yedeklenemez", unreadableCannotExport: "Okunamayan belge dışa aktarılamaz", exportJsonResumeHint: "Standart JSON Resume dosyasını indir", backup: "Yedekle", jsonResume: "JSON Resume", duplicate: "Çoğalt", tailorToJob: "İlana uyarla", delete: "Sil", edit: "Düzenle",
@@ -399,6 +445,7 @@ const dashboardText = {
     backupTooLarge: "The JSON backup exceeds the 50 MB limit.", restored: (count: number) => `Restored ${count} resumes without overwriting existing documents.`, restoreFailed: "The backup could not be restored.", jsonResumeTooLarge: "The JSON Resume file exceeds the 50 MB limit.", jsonResumeImported: (title: string) => `Imported “${title}” from JSON Resume.`, jsonResumeImportFailed: "The JSON Resume file could not be imported.", jsonResumeDownloaded: (title: string) => `Downloaded “${title}” as JSON Resume.`, jsonResumeExportFailed: "The resume could not be exported as JSON Resume.",
     confirmDelete: (title: string) => `Delete “${title}”? This cannot be undone.`, confirmDeleteAll: (count: number) => `Delete all ${count} documents from this device? This cannot be undone.`, allDeleted: "All local documents were deleted.",
     localOnly: "Only on this device", resumes: "Your resumes", localDescription: "No account, no server. Documents stay in your browser's IndexedDB.", languageSelection: "Language selection", createNew: "Create a new resume",
+    recommended: "Recommended start", wizardTitle: "Build your resume with guided questions", wizardHint: "Shape the content first, then choose a design using your own information.", wizardStart: "Start the wizard", wizardCreating: "Preparing…", wizardCreateFailed: "The wizard draft could not be created.", wizardDraft: (step: number) => `Wizard draft · Step ${step}`, wizardContinue: "Continue wizard",
     chooseTemplate: "Choose a template and start", templateHint: "A template only sets the layout; you can change every section later.", useSample: "Fill with sample content", startWithTemplate: "Start with this template",
     localDocuments: "Local documents", documentCount: (count: number) => `${count} document${count === 1 ? "" : "s"}`, restoreBackup: "Restore backup", importJsonResume: "Import JSON Resume", backupAll: "Back up all", deleteAll: "Delete all",
     noResumes: "No resumes yet.", noResumesHint: "Create one with a template above.", enlargePreview: (title: string) => `Enlarge preview of ${title}`, brokenDocument: "This document could not be migrated", noTargetRole: "No target role", blockCount: (count: number) => `${count} section${count === 1 ? "" : "s"}`, unreadableCannotBackup: "An unreadable document cannot be backed up", unreadableCannotExport: "An unreadable document cannot be exported", exportJsonResumeHint: "Download the standard JSON Resume file", backup: "Back up", jsonResume: "JSON Resume", duplicate: "Duplicate", tailorToJob: "Tailor to job", delete: "Delete", edit: "Edit",

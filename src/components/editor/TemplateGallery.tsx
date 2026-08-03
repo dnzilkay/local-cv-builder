@@ -1,13 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { TemplatePreview, personaForTemplate } from "@/components/editor/TemplatePreview";
+import { useEffect, useMemo, useState } from "react";
+import { documentForTemplate, TemplatePreview } from "@/components/editor/TemplatePreview";
 import { DocumentLightbox } from "@/components/preview/DocumentLightbox";
+import { MeasureLayer } from "@/components/preview/ResumePreview";
+import { useResumeLayout } from "@/components/preview/useResumeLayout";
 import { FONTS } from "@/lib/fonts";
+import { shouldUseDocumentForTemplatePreview, templatePreviewDocumentKey } from "@/lib/template-preview";
 import { builtInTemplates } from "@/lib/templates/presets";
-import type { Locale, TemplatePackage } from "@/types/resume";
+import type { Locale, ResumeDocument, TemplatePackage } from "@/types/resume";
 
 type PhotoFilter = "without" | "with";
+
+const pageCountCache = new Map<string, number>();
 
 export function TemplateGallery({
   locale,
@@ -15,6 +20,10 @@ export function TemplateGallery({
   actionLabel,
   onApply,
   previewWidth = 168,
+  sourceDocument,
+  showPageCount = false,
+  initialPhotoFilter = "without",
+  compact = false,
 }: {
   locale: Locale;
   /** Uygulanmış şablon adı bilinmiyorsa kart vurgulanmaz. */
@@ -24,21 +33,47 @@ export function TemplateGallery({
   onApply: (template: TemplatePackage) => void;
   /** Kart genişliği; dar editör panelinde küçük, dashboard'da geniş kullanılır. */
   previewWidth?: number;
+  /** Yeterli içerik varsa persona yerine bu belge kullanılır. */
+  sourceDocument?: ResumeDocument;
+  showPageCount?: boolean;
+  initialPhotoFilter?: PhotoFilter;
+  /** Sihirbazda kartlar tek satırda yatay ilerler. */
+  compact?: boolean;
 }) {
   const tr = locale === "tr";
   const resolvedActionLabel = actionLabel ?? (tr ? "Uygula" : "Apply");
   const allTemplates = useMemo(() => builtInTemplates(locale), [locale]);
-  const [photoFilter, setPhotoFilter] = useState<PhotoFilter>("without");
+  const [photoFilter, setPhotoFilter] = useState<PhotoFilter>(initialPhotoFilter);
   const templates = useMemo(
     () => allTemplates.filter((template) => Boolean(template.header.photo) === (photoFilter === "with")),
     [allTemplates, photoFilter],
   );
   const [zoomed, setZoomed] = useState<TemplatePackage | null>(null);
+  const [measurementKey, setMeasurementKey] = useState("");
+  const [pageCounts, setPageCounts] = useState<Record<string, number>>({});
   const withoutPhotoCount = allTemplates.filter((template) => !template.header.photo).length;
   const withPhotoCount = allTemplates.length - withoutPhotoCount;
+  const usesUserDocument = Boolean(sourceDocument && shouldUseDocumentForTemplatePreview(sourceDocument));
+  const documentKey = useMemo(
+    () => sourceDocument ? templatePreviewDocumentKey(sourceDocument) : `persona:${locale}`,
+    [locale, sourceDocument],
+  );
+  const currentMeasurementKey = `${documentKey}:${photoFilter}:${showPageCount}`;
+  const measurementReady = measurementKey === currentMeasurementKey;
+  const countKey = (template: TemplatePackage) => `${documentKey}:${template.id}`;
+  const countFor = (template: TemplatePackage) => pageCounts[countKey(template)] ?? pageCountCache.get(countKey(template));
+  const pendingTemplate = measurementReady && showPageCount
+    ? templates.find((template) => countFor(template) === undefined)
+    : undefined;
+
+  // Tam DOM ölçümü ilk kart render'ından sonra başlar; K7 ilk render bütçesini etkilemez.
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setMeasurementKey(currentMeasurementKey));
+    return () => window.cancelAnimationFrame(frame);
+  }, [currentMeasurementKey]);
 
   return (
-    <>
+    <div className={compact ? "template-gallery-shell compact" : "template-gallery-shell"}>
       <div className="template-filter" role="tablist" aria-label={locale === "tr" ? "Fotoğraf kullanımı" : "Photo usage"}>
         <button
           type="button"
@@ -71,44 +106,70 @@ export function TemplateGallery({
             : "Portrait layouts for countries and applications where a photo is appropriate."}
       </p>
       <div className="template-gallery">
-        {templates.map((template) => (
-          <article
-            key={template.id}
-            className="template-card"
-            data-active={template.name === activeName || undefined}
-          >
-            {/* Küçük görüntü, kartı seçmeden şablonu tam sayfa incelemek için tıklanabilir. */}
-            <button
-              type="button"
-              className="template-zoom-button"
-              onClick={() => setZoomed(template)}
-              aria-label={tr ? `${template.name} şablonunu büyüt` : `Enlarge ${template.name} template`}
+        {templates.map((template) => {
+          const pageCount = countFor(template);
+          return (
+            <article
+              key={template.id}
+              className="template-card"
+              data-active={template.name === activeName || undefined}
             >
-              <TemplatePreview template={template} locale={locale} width={previewWidth} />
-              <span className="template-zoom-hint" aria-hidden="true">
-                {tr ? "Büyüt" : "Enlarge"}
-              </span>
-            </button>
-            <div className="template-meta">
-              <strong>{template.name}</strong>
-              <small>{template.description}</small>
-              <div className="template-tags">
-                <span>{template.page.columns === 2 ? (tr ? "İki sütun" : "Two columns") : (tr ? "Tek sütun" : "One column")}</span>
-                <span>{FONTS[template.theme.fontId].label}</span>
-                <span>{template.theme.baseFontSize} pt</span>
-                {template.header.photo && <span className="tag-accent">{tr ? "Fotoğraflı" : "With photo"}</span>}
+              <button
+                type="button"
+                className="template-zoom-button"
+                onClick={() => setZoomed(template)}
+                aria-label={tr ? `${template.name} şablonunu büyüt` : `Enlarge ${template.name} template`}
+              >
+                <TemplatePreview
+                  template={template}
+                  locale={locale}
+                  width={previewWidth}
+                  sourceDocument={sourceDocument}
+                  atomLimit={12}
+                />
+                <span className="template-zoom-hint" aria-hidden="true">
+                  {tr ? "Büyüt" : "Enlarge"}
+                </span>
+              </button>
+              <div className="template-meta">
+                <strong>{template.name}</strong>
+                <small>{template.description}</small>
+                {sourceDocument && !usesUserDocument && (
+                  <small className="template-example-note">{tr ? "Örnek içerikle gösteriliyor" : "Shown with sample content"}</small>
+                )}
+                <div className="template-tags">
+                  <span>{template.page.columns === 2 ? (tr ? "İki sütun" : "Two columns") : (tr ? "Tek sütun" : "One column")}</span>
+                  <span>{FONTS[template.theme.fontId].label}</span>
+                  {showPageCount && (
+                    <span className="tag-page-count">
+                      {pageCount === undefined ? (tr ? "Hesaplanıyor…" : "Calculating…") : `${pageCount} ${tr ? "sayfa" : pageCount === 1 ? "page" : "pages"}`}
+                    </span>
+                  )}
+                  {template.header.photo && <span className="tag-accent">{tr ? "Fotoğraflı" : "With photo"}</span>}
+                </div>
               </div>
-            </div>
-            <button type="button" className="secondary-button" onClick={() => onApply(template)}>
-              {resolvedActionLabel}
-            </button>
-          </article>
-        ))}
+              <button type="button" className="secondary-button" onClick={() => onApply(template)}>
+                {resolvedActionLabel}
+              </button>
+            </article>
+          );
+        })}
       </div>
+
+      {pendingTemplate && (
+        <TemplatePageMeasurement
+          document={documentForTemplate(pendingTemplate, locale, sourceDocument)}
+          onMeasured={(pageCount) => {
+            const key = countKey(pendingTemplate);
+            pageCountCache.set(key, pageCount);
+            setPageCounts((current) => ({ ...current, [key]: pageCount }));
+          }}
+        />
+      )}
 
       {zoomed && (
         <DocumentLightbox
-          document={personaForTemplate(zoomed, locale)}
+          document={documentForTemplate(zoomed, locale, sourceDocument)}
           title={zoomed.name}
           subtitle={zoomed.description}
           actionLabel={resolvedActionLabel}
@@ -120,6 +181,38 @@ export function TemplateGallery({
           }}
         />
       )}
+    </div>
+  );
+}
+
+function TemplatePageMeasurement({
+  document,
+  onMeasured,
+}: {
+  document: ResumeDocument;
+  onMeasured: (pageCount: number) => void;
+}) {
+  const {
+    document: measured,
+    sourceMeasureAtoms,
+    atoms,
+    geometry,
+    layout,
+    sourceMeasureRef,
+    measureRef,
+    stale,
+  } = useResumeLayout(document);
+
+  useEffect(() => {
+    if (stale || layout.unmeasuredAtomIds.length > 0) return;
+    const frame = window.requestAnimationFrame(() => onMeasured(layout.pageCount));
+    return () => window.cancelAnimationFrame(frame);
+  }, [layout.pageCount, layout.unmeasuredAtomIds.length, onMeasured, stale]);
+
+  return (
+    <>
+      <MeasureLayer atoms={sourceMeasureAtoms} document={measured} geometry={geometry} containerRef={sourceMeasureRef} />
+      <MeasureLayer atoms={atoms} document={measured} geometry={geometry} containerRef={measureRef} />
     </>
   );
 }

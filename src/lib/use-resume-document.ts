@@ -107,12 +107,17 @@ export function useResumeDocument(id: string) {
     lastEditAt: 0,
   });
   const loaded = useRef(false);
+  const presentRef = useRef<ResumeDocument | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const lastSavedRef = useRef<ResumeDocument | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     void getDocument(id).then((result) => {
       if (cancelled) return;
       loaded.current = Boolean(result);
+      presentRef.current = result;
+      lastSavedRef.current = result;
       dispatch({ type: "loaded", document: result });
     });
     return () => {
@@ -122,24 +127,61 @@ export function useResumeDocument(id: string) {
 
   const present = state.present;
   useEffect(() => {
-    if (!present || !loaded.current) return;
-    const timer = window.setTimeout(() => {
+    presentRef.current = present;
+  }, [present]);
+  useEffect(() => {
+    if (!present || !loaded.current || present === lastSavedRef.current) return;
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
       void saveDocument(present)
-        .then(() => dispatch({ type: "saveState", value: "saved" }))
+        .then(() => {
+          lastSavedRef.current = present;
+          dispatch({ type: "saveState", value: "saved" });
+        })
         .catch(() => dispatch({ type: "saveState", value: "error" }));
     }, AUTOSAVE_DELAY);
-    return () => window.clearTimeout(timer);
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    };
   }, [present]);
 
   const update = useCallback(
     (updater: (current: ResumeDocument) => ResumeDocument, options: { history?: boolean } = {}) => {
-      dispatch({ type: "edit", updater, history: options.history !== false, at: Date.now() });
+      const current = presentRef.current;
+      if (!current) return;
+      const next = updater(current);
+      presentRef.current = next;
+      dispatch({ type: "edit", updater: () => next, history: options.history !== false, at: Date.now() });
     },
     [],
   );
 
   const undo = useCallback(() => dispatch({ type: "undo" }), []);
   const redo = useCallback(() => dispatch({ type: "redo" }), []);
+
+  const flush = useCallback(async (updater?: (current: ResumeDocument) => ResumeDocument) => {
+    const current = presentRef.current;
+    if (!current) return null;
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    const next = updater ? updater(current) : current;
+    if (next !== current) {
+      presentRef.current = next;
+      dispatch({ type: "edit", updater: () => next, history: false, at: Date.now() });
+    }
+    try {
+      const saved = await saveDocument(next);
+      lastSavedRef.current = next;
+      dispatch({ type: "saveState", value: "saved" });
+      return saved;
+    } catch (error) {
+      dispatch({ type: "saveState", value: "error" });
+      throw error;
+    }
+  }, []);
 
   const actions = useMemo(
     () => ({
@@ -181,6 +223,7 @@ export function useResumeDocument(id: string) {
     document: state.present,
     saveState: state.saveState,
     update,
+    flush,
     ...actions,
     undo,
     redo,

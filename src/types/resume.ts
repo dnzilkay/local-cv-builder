@@ -206,6 +206,28 @@ export type PageSetup = {
   maxPages: number;
 };
 
+export const WIZARD_EXTRA_KINDS = [
+  "projects",
+  "certifications",
+  "languages",
+  "volunteering",
+  "publications",
+  "awards",
+] as const;
+export type WizardExtra = (typeof WIZARD_EXTRA_KINDS)[number];
+
+export type WizardState = {
+  version: 1;
+  /** Sekiz içerik adımı 0–7, kapanış ekranı 8'dir. */
+  step: number;
+  /** Yoğun bir adım içindeki ekrana sığan alt panel. */
+  panel: number;
+  completed: boolean;
+  noExperience: boolean;
+  selectedExtras: WizardExtra[];
+  photoPreference: "undecided" | "with" | "without";
+};
+
 export type ResumeDocument = {
   schemaVersion: 2;
   id: string;
@@ -219,6 +241,8 @@ export type ResumeDocument = {
   theme: Theme;
   page: PageSetup;
   jobDescription: string;
+  /** `null`, belgenin henüz sihirbazla açılmadığını gösterir. */
+  wizard: WizardState | null;
 };
 
 export type AtsIssue = {

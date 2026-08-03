@@ -2,6 +2,33 @@ import { createBlock, uid } from "@/lib/blocks";
 import { normalizeText, tokenize } from "@/lib/ats";
 import type { Locale, ResumeDocument, TagGroup } from "@/types/resume";
 
+const genericPostingWords: Record<Locale, Set<string>> = {
+  tr: new Set([
+    "aranıyor", "arıyoruz", "aday", "başvuru", "başvur", "deneyim", "deneyimli", "ekip", "görev",
+    "iş", "pozisyon", "tercihen", "sorumluluk", "sahip", "çalışacak", "çalışma", "yıl", "yıllık",
+  ]),
+  en: new Set([
+    "apply", "applicant", "candidate", "experience", "experienced", "job", "position", "preferred",
+    "responsibilities", "responsibility", "role", "team", "work", "working", "year", "years",
+  ]),
+};
+
+/** İlandan, kullanıcıya gösterilecek kısa ve deterministik bir yetkinlik listesi çıkarır. */
+export function extractSkillSuggestions(
+  jobDescription: string,
+  locale: Locale,
+  existingSkills: readonly string[] = [],
+) {
+  const existing = new Set(existingSkills.map(normalizeText));
+  return tokenize(jobDescription, locale)
+    .filter((keyword) => keyword.length >= 2)
+    .filter((keyword) => !/^\d+$/.test(keyword))
+    .filter((keyword) => ![...genericPostingWords[locale]].some((word) => normalizeText(word) === keyword))
+    .filter((keyword) => !existing.has(normalizeText(keyword)))
+    .map((keyword) => keywordDisplayValue(jobDescription, keyword, locale))
+    .slice(0, 12);
+}
+
 /** İlandaki normalize edilmiş anahtar kelimeyi, özgün yazımıyla gösterir. */
 export function keywordDisplayValue(source: string, keyword: string, locale: Locale) {
   const normalizedKeyword = tokenize(keyword, locale)[0] ?? normalizeText(keyword);
