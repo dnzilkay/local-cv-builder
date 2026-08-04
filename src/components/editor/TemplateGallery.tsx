@@ -7,7 +7,7 @@ import { MeasureLayer } from "@/components/preview/ResumePreview";
 import { useResumeLayout } from "@/components/preview/useResumeLayout";
 import { FONTS } from "@/lib/fonts";
 import { shouldUseDocumentForTemplatePreview, templatePreviewDocumentKey } from "@/lib/template-preview";
-import { builtInTemplates } from "@/lib/templates/presets";
+import { allTemplates } from "@/lib/templates/presets";
 import type { Locale, ResumeDocument, TemplatePackage } from "@/types/resume";
 
 type PhotoFilter = "without" | "with";
@@ -27,11 +27,14 @@ export function TemplateGallery({
   activeName,
   actionLabel,
   onApply,
-  previewWidth = 168,
+  // A4 sayfası bu genişlikte çizilir. 168 px'te gövde metni okunaksız kalıyordu:
+  // kullanıcı şablonu seçerken aslında hiçbir şey göremiyordu.
+  previewWidth = 300,
   sourceDocument,
   showPageCount = false,
   initialPhotoFilter = "without",
   compact = false,
+  templates: providedTemplates,
 }: {
   locale: Locale;
   /** Uygulanmış şablon adı bilinmiyorsa kart vurgulanmaz. */
@@ -47,20 +50,26 @@ export function TemplateGallery({
   initialPhotoFilter?: PhotoFilter;
   /** Sihirbazda kartlar tek satırda yatay ilerler. */
   compact?: boolean;
+  /** Gösterilecek şablonlar; verilmezse yerleşik ve deneysel şablonların tamamı. */
+  templates?: TemplatePackage[];
 }) {
   const tr = locale === "tr";
   const resolvedActionLabel = actionLabel ?? (tr ? "Uygula" : "Apply");
-  const allTemplates = useMemo(() => builtInTemplates(locale), [locale]);
+  const available = useMemo(
+    () => providedTemplates ?? allTemplates(locale),
+    [locale, providedTemplates],
+  );
   const [photoFilter, setPhotoFilter] = useState<PhotoFilter>(initialPhotoFilter);
+  // Fotoğraf gereksinimi şablonun kendisinden okunur; ayrı bir liste tutulmaz.
   const templates = useMemo(
-    () => allTemplates.filter((template) => Boolean(template.header.photo) === (photoFilter === "with")),
-    [allTemplates, photoFilter],
+    () => available.filter((template) => Boolean(template.header.photo) === (photoFilter === "with")),
+    [available, photoFilter],
   );
   const [zoomed, setZoomed] = useState<TemplatePackage | null>(null);
   const [measurementKey, setMeasurementKey] = useState("");
   const [pageCounts, setPageCounts] = useState<Record<string, number>>({});
-  const withoutPhotoCount = allTemplates.filter((template) => !template.header.photo).length;
-  const withPhotoCount = allTemplates.length - withoutPhotoCount;
+  const withoutPhotoCount = available.filter((template) => !template.header.photo).length;
+  const withPhotoCount = available.length - withoutPhotoCount;
   const usesUserDocument = Boolean(sourceDocument && shouldUseDocumentForTemplatePreview(sourceDocument));
   const documentKey = useMemo(
     () => sourceDocument ? templatePreviewDocumentKey(sourceDocument) : `persona:${locale}`,

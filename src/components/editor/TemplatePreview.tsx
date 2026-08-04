@@ -29,9 +29,20 @@ export function documentForTemplate(
   locale: Locale,
   sourceDocument?: ResumeDocument,
 ) {
-  return sourceDocument && shouldUseDocumentForTemplatePreview(sourceDocument)
-    ? applyTemplate(sourceDocument, template)
-    : personaForTemplate(template, locale);
+  if (sourceDocument && shouldUseDocumentForTemplatePreview(sourceDocument)) {
+    const doc = applyTemplate(sourceDocument, template);
+    if (template.header.photo && !doc.header.photo?.dataUrl) {
+      const persona = createPersonaDocument(locale);
+      if (persona.header.photo?.dataUrl) {
+        doc.header.photo = {
+          ...template.header.photo,
+          dataUrl: persona.header.photo.dataUrl,
+        };
+      }
+    }
+    return doc;
+  }
+  return personaForTemplate(template, locale);
 }
 
 export function TemplatePreview({

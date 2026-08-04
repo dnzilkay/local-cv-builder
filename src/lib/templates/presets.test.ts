@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { createSampleDocument } from "@/lib/defaults";
 import { applyTemplate } from "@/lib/packages";
 import { templatePackageSchema } from "@/lib/resume-schema";
-import { builtInTemplates, findTemplate } from "@/lib/templates/presets";
+import { allTemplates, experimentalTemplates, findTemplate } from "@/lib/templates/presets";
 
 describe("hazır şablonlar", () => {
   it("her şablon güncel şemadan geçer", () => {
     for (const locale of ["tr", "en"] as const) {
-      for (const template of builtInTemplates(locale)) {
+      for (const template of allTemplates(locale)) {
         const parsed = templatePackageSchema.safeParse(template);
         expect(parsed.success, `${locale}/${template.id}: ${parsed.error?.message ?? ""}`).toBe(true);
       }
@@ -17,32 +17,32 @@ describe("hazır şablonlar", () => {
   it("kimlikler benzersiz ve iki dilde aynı", () => {
     // Bir kimliğin yalnızca tek dilde bulunması, dil değiştiren kullanıcının
     // şablonunu kaybetmesi demektir.
-    const tr = builtInTemplates("tr");
+    const tr = allTemplates("tr");
     expect(new Set(tr.map((template) => template.id)).size).toBe(tr.length);
-    expect(builtInTemplates("en").map((template) => template.id)).toEqual(tr.map((template) => template.id));
+    expect(allTemplates("en").map((template) => template.id)).toEqual(tr.map((template) => template.id));
   });
 
   it("koyu yan şeritte metin rengi tanımlanır", () => {
-    for (const template of builtInTemplates("tr")) {
+    for (const template of allTemplates("tr")) {
       // Okunurluk: koyu bir şeride koyu metin bırakılamaz.
       if (template.theme.sidebarTextColor) expect(template.theme.sidebarBackground).toBeTruthy();
     }
   });
 
   it("bant kullanan şablon bant metni rengini de tanımlar", () => {
-    for (const template of builtInTemplates("tr")) {
+    for (const template of allTemplates("tr")) {
       if (template.theme.headerBand) expect(template.theme.headerBandTextColor).toBeTruthy();
     }
   });
 
   it("yan şerit yalnızca iki sütunlu şablonlarda tanımlanır", () => {
-    for (const template of builtInTemplates("tr")) {
+    for (const template of allTemplates("tr")) {
       if (template.theme.sidebarBackground) expect(template.page.columns).toBe(2);
     }
   });
 
   it("iki sütunlu şablonlar bloklarını gerçekten sütunlara dağıtır", () => {
-    for (const template of builtInTemplates("tr")) {
+    for (const template of allTemplates("tr")) {
       if (template.page.columns !== 2) continue;
       const slots = new Set(template.blockOutline.map((outline) => outline.column));
       expect(slots.has("main")).toBe(true);
@@ -109,4 +109,15 @@ describe("hazır şablonlar", () => {
   it("bilinmeyen kimlik için null döner", () => {
     expect(findTemplate("tr", "yok-boyle-sablon")).toBeNull();
   });
+
+  it("deneysel şablonlar (experimentalTemplates) şemadan geçer ve findTemplate ile erişilir", () => {
+    const exp = experimentalTemplates("tr");
+    expect(exp).toHaveLength(9);
+    for (const template of exp) {
+      const parsed = templatePackageSchema.safeParse(template);
+      expect(parsed.success, `exp/${template.id}: ${parsed.error?.message ?? ""}`).toBe(true);
+      expect(findTemplate("tr", template.id)).not.toBeNull();
+    }
+  });
 });
+

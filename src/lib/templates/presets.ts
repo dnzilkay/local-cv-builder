@@ -25,6 +25,7 @@ type PresetDefinition = {
 };
 
 const SUMMARY: OutlineEntry = { tr: "Profesyonel Özet", en: "Professional Summary", kind: "text" };
+const ACHIEVEMENTS: OutlineEntry = { tr: "Öne Çıkanlar", en: "Key Achievements", kind: "achievements" };
 const EXPERIENCE: OutlineEntry = { tr: "Deneyim", en: "Experience", kind: "timeline" };
 const EDUCATION: OutlineEntry = { tr: "Eğitim", en: "Education", kind: "timeline" };
 const PROJECTS: OutlineEntry = { tr: "Projeler", en: "Projects", kind: "timeline" };
@@ -35,12 +36,13 @@ const CERTIFICATES: OutlineEntry = { tr: "Sertifikalar", en: "Certifications", k
 const side = (entry: OutlineEntry): OutlineEntry => ({ ...entry, column: "side" });
 const main = (entry: OutlineEntry): OutlineEntry => ({ ...entry, column: "main" });
 
-const SINGLE_COLUMN = [SUMMARY, EXPERIENCE, EDUCATION, PROJECTS, SKILLS, LANGUAGES];
+const SINGLE_COLUMN = [SUMMARY, ACHIEVEMENTS, EXPERIENCE, EDUCATION, PROJECTS, SKILLS, LANGUAGES];
 const TWO_COLUMN = [
   main(SUMMARY),
   main(EXPERIENCE),
   main(EDUCATION),
   main(PROJECTS),
+  side(ACHIEVEMENTS),
   side(SKILLS),
   side(LANGUAGES),
   side(CERTIFICATES),
@@ -267,11 +269,370 @@ const PRESETS: PresetDefinition[] = [
     header: { photo: { shape: "circle", size: 30, position: "left" }, nameSizeDelta: 9 },
     outline: TWO_COLUMN,
   },
+
+  /*
+   * Aşağıdakiler, yaygın ticari CV araçlarının en çok kullanılan düzenlerinden
+   * yola çıkarak eklendi. Kopya değiller: aynı yapısal fikirler (ortalanmış
+   * çizgili başlıklar, üstte renkli bant + iki sütun, kurum adının unvanın
+   * üstünde durması, çerçeveli yetkinlik kutuları) kendi tema eksenlerimizle
+   * kurulmuş hâlleri.
+   */
+  {
+    id: "editorial",
+    name: { tr: "Editoryal", en: "Editorial" },
+    description: {
+      tr: "Ortalanmış çizgili başlıklar, serif ad ve kurum adı unvanın üstünde.",
+      en: "Centred ruled headings, a serif name and the employer above each title.",
+    },
+    theme: {
+      fontId: "source-serif-4",
+      baseFontSize: 9.75,
+      lineHeight: 1.38,
+      headingScale: 1.22,
+      headingStyle: "rule",
+      headingAlign: "center",
+      accent: "#1f2937",
+      mutedColor: "#6b7280",
+      entryOrder: "organizationFirst",
+      sectionGap: 13,
+      itemGap: 6,
+    },
+    page: { margins: { top: 18, right: 20, bottom: 18, left: 20 } },
+    header: { align: "center", nameSizeDelta: 8 },
+    outline: SINGLE_COLUMN,
+  },
+  {
+    id: "banner-split",
+    name: { tr: "Bantlı İkili", en: "Banner Split" },
+    description: {
+      tr: "Üstte lacivert bant, altında iki sütun ve çerçeveli yetkinlik kutuları.",
+      en: "A navy banner across the top, two columns beneath and outlined skill boxes.",
+    },
+    theme: {
+      accent: "#1e3a5f",
+      headerBand: "#1e3a5f",
+      headerBandTextColor: "#ffffff",
+      headingColored: true,
+      headingStyle: "underline",
+      nameCase: "upper",
+      tagStyle: "outline",
+      pairStyle: "meter",
+      organizationColored: true,
+      sectionGap: 11,
+      itemGap: 5,
+    },
+    page: { columns: 2, sideColumnRatio: 0.36, columnGap: 10, margins: { top: 16, right: 16, bottom: 16, left: 16 } },
+    header: { nameSizeDelta: 10 },
+    outline: TWO_COLUMN,
+  },
+  {
+    id: "compact-dense",
+    name: { tr: "Yoğun", en: "Compact" },
+    description: {
+      tr: "Küçük punto ve dar boşluklarla uzun geçmişi tek sayfada toplar.",
+      en: "Small type and tight spacing fit a long history onto a single page.",
+    },
+    theme: {
+      baseFontSize: 9.25,
+      lineHeight: 1.24,
+      headingScale: 1.05,
+      headingStyle: "caps",
+      headingColored: true,
+      accent: "#4c3fa8",
+      sectionGap: 8,
+      itemGap: 4,
+      entryOrder: "organizationFirst",
+      organizationColored: true,
+      bulletChar: "•",
+    },
+    page: { margins: { top: 13, right: 14, bottom: 13, left: 14 } },
+    header: { nameSizeDelta: 6 },
+    outline: SINGLE_COLUMN,
+  },
+  {
+    id: "rail",
+    name: { tr: "Ray", en: "Rail" },
+    description: {
+      tr: "Solda ince zaman rayı, yeşil vurgu ve satır içi tarihler.",
+      en: "A slim timeline rail on the left, green accents and inline dates.",
+    },
+    theme: {
+      accent: "#15803d",
+      headingStyle: "caps",
+      headingColored: true,
+      timelineMarker: "line",
+      dateAlign: "inline",
+      entryOrder: "organizationFirst",
+      organizationColored: true,
+      sectionGap: 12,
+      itemGap: 6,
+    },
+    page: { margins: { top: 17, right: 18, bottom: 17, left: 18 } },
+    header: { nameSizeDelta: 8 },
+    outline: SINGLE_COLUMN,
+  },
+  {
+    id: "photo-banner",
+    name: { tr: "Bantlı Portre", en: "Banner Portrait" },
+    description: {
+      tr: "Portre üst bandın içinde sağda; altında iki sütun ve seviye çubukları.",
+      en: "The portrait sits right inside the top banner, with two columns below.",
+    },
+    theme: {
+      accent: "#1b3b6f",
+      headerBand: "#1b3b6f",
+      headerBandTextColor: "#ffffff",
+      headingColored: true,
+      headingStyle: "underline",
+      nameCase: "upper",
+      tagStyle: "outline",
+      pairStyle: "meter",
+      organizationColored: true,
+      sectionGap: 11,
+      itemGap: 5,
+    },
+    page: { columns: 2, sideColumnRatio: 0.38, columnGap: 10, margins: { top: 16, right: 16, bottom: 16, left: 16 } },
+    header: { photo: { shape: "circle", size: 24, position: "right" }, nameSizeDelta: 10 },
+    outline: TWO_COLUMN,
+  },
+  {
+    id: "photo-rail",
+    name: { tr: "Ray Portre", en: "Rail Portrait" },
+    description: {
+      tr: "Ortalanmış dairesel portre, ince çizgili başlıklar ve renkli kurum adları.",
+      en: "A centred circular portrait, hairline headings and coloured employers.",
+    },
+    theme: {
+      accent: "#2563eb",
+      headingStyle: "rule",
+      headingAlign: "center",
+      headingColored: false,
+      entryOrder: "organizationFirst",
+      organizationColored: true,
+      dateAlign: "right",
+      sectionGap: 13,
+      itemGap: 6,
+    },
+    page: { margins: { top: 18, right: 20, bottom: 18, left: 20 } },
+    header: { align: "center", photo: { shape: "circle", size: 26, position: "left" }, nameSizeDelta: 8 },
+    outline: SINGLE_COLUMN,
+  },
 ];
 
-/** Şablonları seçili dilin başlıklarıyla üretir. */
-export function builtInTemplates(locale: Locale): TemplatePackage[] {
-  return PRESETS.map((preset) => ({
+export const EXPERIMENTAL_PRESETS: PresetDefinition[] = [
+  {
+    id: "exp-classic-centered",
+    name: { tr: "Ortalanmış Klasik", en: "Classic Centered" },
+    description: {
+      tr: "Tek sütunlu, ortalanmış geleneksel ve akademik düzen. Fotoğrafsız kullanım için ideal.",
+      en: "Traditional single-column layout with centered header and serif typography. Ideal without photo.",
+    },
+    theme: {
+      fontId: "source-serif-4",
+      baseFontSize: 10.5,
+      lineHeight: 1.42,
+      headingStyle: "rule",
+      headingAlign: "center",
+      accent: "#2b2b2b",
+      bulletChar: "–",
+      nameCase: "upper",
+      headingColored: false,
+    },
+    page: { margins: { top: 22, right: 24, bottom: 22, left: 24 } },
+    header: { align: "center", nameSizeDelta: 7 },
+    outline: SINGLE_COLUMN,
+  },
+  {
+    id: "exp-dark-sidebar",
+    name: { tr: "Koyu Sol Sütun", en: "Dark Left Sidebar" },
+    description: {
+      tr: "Sol tarafta koyu lacivert sabit kolon; yüksek kontrast ve yetenek odaklı düzen.",
+      en: "Deep dark left sidebar layout with high contrast skill representation.",
+    },
+    theme: {
+      accent: "#14b8a6",
+      headingColored: true,
+      headingStyle: "caps",
+      headingAccentBar: true,
+      sidebarBackground: "#1e293b",
+      sidebarTextColor: "#f8fafc",
+      sidebarSide: "left",
+      contactLayout: "stacked",
+      tagStyle: "pill",
+      pairStyle: "meter",
+      sectionGap: 12,
+    },
+    page: { columns: 2, sideColumnRatio: 0.35, columnGap: 9 },
+    header: { photo: { shape: "rounded", size: 30, position: "left" }, nameSizeDelta: 9 },
+    outline: TWO_COLUMN,
+  },
+  {
+    id: "exp-executive-header",
+    name: { tr: "Yönetici Bandı", en: "Executive Header" },
+    description: {
+      tr: "Üstte tam genişlikte koyu başlık alanı, sağda portre ve iki sütunlu alt yapı.",
+      en: "Full-width dark header band with right portrait for executive profiles.",
+    },
+    theme: {
+      accent: "#0ea5e9",
+      headerBand: "#0f172a",
+      headerBandTextColor: "#ffffff",
+      headingColored: true,
+      headingStyle: "caps",
+      headingAccentBar: true,
+      nameCase: "upper",
+      tagStyle: "outline",
+      pairStyle: "meter",
+      organizationColored: true,
+      sectionGap: 12,
+    },
+    page: { columns: 2, sideColumnRatio: 0.36, columnGap: 10 },
+    header: { photo: { shape: "circle", size: 30, position: "right" }, nameSizeDelta: 10 },
+    outline: TWO_COLUMN,
+  },
+  {
+    id: "exp-centered-profile",
+    name: { tr: "Ortalanmış Portre", en: "Centered Profile" },
+    description: {
+      tr: "Üst ortada dairesel fotoğraf, dengeli ortalanmış başlık ve tek sütunlu akış.",
+      en: "Centered circular portrait header with balanced single column layout.",
+    },
+    theme: {
+      accent: "#2563eb",
+      headingStyle: "rule",
+      headingAlign: "center",
+      headingColored: true,
+      entryOrder: "organizationFirst",
+      organizationColored: true,
+      sectionGap: 14,
+      itemGap: 7,
+    },
+    page: { margins: { top: 18, right: 20, bottom: 18, left: 20 } },
+    header: { align: "center", photo: { shape: "circle", size: 32, position: "left" }, nameSizeDelta: 9 },
+    outline: SINGLE_COLUMN,
+  },
+  {
+    id: "exp-compact-corporate",
+    name: { tr: "Sıkı Kurumsal", en: "Compact Corporate" },
+    description: {
+      tr: "Dar satır aralığı, kalın bölüm çizgileri ve kurumsal adaylara göre yoğun bir yapı.",
+      en: "Tight spacing and bold line dividers optimized for corporate candidates.",
+    },
+    theme: {
+      baseFontSize: 9.5,
+      lineHeight: 1.28,
+      headingScale: 1.08,
+      headingStyle: "caps",
+      headingColored: true,
+      headingBackground: true,
+      accent: "#1f2937",
+      sectionGap: 9,
+      itemGap: 5,
+      entryOrder: "organizationFirst",
+      organizationColored: true,
+    },
+    page: { margins: { top: 14, right: 16, bottom: 14, left: 16 } },
+    header: { photo: { shape: "circle", size: 26, position: "right" }, nameSizeDelta: 7 },
+    outline: SINGLE_COLUMN,
+  },
+  {
+    id: "exp-professional-two-column",
+    name: { tr: "Profesyonel İki Sütun", en: "Professional Two Column" },
+    description: {
+      tr: "Geniş sol deneyim sütunu, sağda dikey yetenek ve sertifika paneli.",
+      en: "Wide left experience column with structured right skill rail.",
+    },
+    theme: {
+      organizationColored: true,
+      pairStyle: "meter",
+      accent: "#1d4ed8",
+      headingColored: true,
+      headingStyle: "rule",
+      headingAccentBar: true,
+      sidebarBackground: "#f1f5f9",
+      sidebarSide: "right",
+      contactLayout: "inline",
+      sectionGap: 11,
+    },
+    page: { columns: 2, sideColumnRatio: 0.34, columnGap: 9 },
+    header: { nameSizeDelta: 8 },
+    outline: TWO_COLUMN,
+  },
+  {
+    id: "exp-right-accent-sidebar",
+    name: { tr: "Sağ Renkli Panel", en: "Right Accent Sidebar" },
+    description: {
+      tr: "Sağ tarafta renkli dikey panel; modern teknoloji ve SaaS görünümü.",
+      en: "Deep teal vertical panel on the right for modern SaaS/tech profiles.",
+    },
+    theme: {
+      tagStyle: "pill",
+      organizationColored: true,
+      pairStyle: "meter",
+      accent: "#0a9396",
+      headingColored: true,
+      headingStyle: "caps",
+      headingAccentBar: true,
+      sectionGap: 12,
+      sidebarBackground: "#005f73",
+      sidebarTextColor: "#f4fbfb",
+      sidebarSide: "right",
+      contactLayout: "stacked",
+    },
+    page: { columns: 2, sideColumnRatio: 0.35, columnGap: 9 },
+    header: { photo: { shape: "circle", size: 28, position: "left" }, nameSizeDelta: 9 },
+    outline: TWO_COLUMN,
+  },
+  {
+    id: "exp-timeline-resume",
+    name: { tr: "Zaman Çizelgesi", en: "Timeline Resume" },
+    description: {
+      tr: "Deneyimler için solda dikey çizgi ve nokta zaman göstergesi.",
+      en: "Vertical timeline marker layout highlighting dates and milestones.",
+    },
+    theme: {
+      accent: "#059669",
+      headingStyle: "caps",
+      headingColored: true,
+      headingAccentBar: true,
+      timelineMarker: "line",
+      dateAlign: "inline",
+      nameCase: "upper",
+      entryOrder: "organizationFirst",
+      organizationColored: true,
+      sectionGap: 13,
+    },
+    page: { margins: { top: 18, right: 18, bottom: 18, left: 18 } },
+    header: { photo: { shape: "circle", size: 28, position: "left" }, nameSizeDelta: 9 },
+    outline: SINGLE_COLUMN,
+  },
+  {
+    id: "exp-minimal-editorial",
+    name: { tr: "Sade Editoryal", en: "Minimal Editorial" },
+    description: {
+      tr: "Çok sade, beyaz ağırlıklı editoryal düzen ve ATS dostu yapı.",
+      en: "Clean, white-dominant design with large bold title and high readability.",
+    },
+    theme: {
+      fontId: "inter",
+      baseFontSize: 10,
+      lineHeight: 1.4,
+      headingScale: 1.1,
+      headingStyle: "caps",
+      headingAlign: "left",
+      accent: "#111827",
+      mutedColor: "#4b5563",
+      sectionGap: 14,
+      dateAlign: "inline",
+    },
+    page: { margins: { top: 20, right: 22, bottom: 20, left: 22 } },
+    header: { align: "left", nameSizeDelta: 9 },
+    outline: SINGLE_COLUMN,
+  },
+];
+
+function buildPackages(presets: PresetDefinition[], locale: Locale): TemplatePackage[] {
+  return presets.map((preset) => ({
     id: preset.id,
     name: preset.name[locale],
     description: preset.description[locale],
@@ -300,6 +661,20 @@ export function builtInTemplates(locale: Locale): TemplatePackage[] {
   }));
 }
 
-export function findTemplate(locale: Locale, id: string) {
-  return builtInTemplates(locale).find((template) => template.id === id) ?? null;
+/** Şablonları seçili dilin başlıklarıyla üretir. */
+export function builtInTemplates(locale: Locale): TemplatePackage[] {
+  return buildPackages(PRESETS, locale);
 }
+
+export function experimentalTemplates(locale: Locale): TemplatePackage[] {
+  return buildPackages(EXPERIMENTAL_PRESETS, locale);
+}
+
+export function allTemplates(locale: Locale): TemplatePackage[] {
+  return [...builtInTemplates(locale), ...experimentalTemplates(locale)];
+}
+
+export function findTemplate(locale: Locale, id: string) {
+  return allTemplates(locale).find((template) => template.id === id) ?? null;
+}
+

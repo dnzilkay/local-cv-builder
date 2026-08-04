@@ -238,7 +238,7 @@ a { color: inherit; text-decoration: none; }
 .two-col { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field > span, .filename-field > span { color: #59615d; font-size: 10px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
-.field input, .field textarea, .filename-field input {
+.field input, .field textarea, .field select, .filename-field input {
   background: #fbfbf8;
   border: 1px solid #d9dcd7;
   border-radius: 7px;
@@ -248,7 +248,7 @@ a { color: inherit; text-decoration: none; }
   padding: 9px 11px;
   width: 100%;
 }
-.field input:focus, .field textarea:focus, .filename-field input:focus { border-color: var(--green-2); box-shadow: 0 0 0 3px rgb(40 94 80 / 8%); }
+.field input:focus, .field textarea:focus, .field select:focus, .filename-field input:focus { border-color: var(--green-2); box-shadow: 0 0 0 3px rgb(40 94 80 / 8%); }
 .field textarea { line-height: 1.5; resize: vertical; }
 .switch-label { align-items: center; color: var(--muted); display: flex; font-size: 11px; gap: 6px; }
 .notice { background: #f4f1ea; border-left: 3px solid var(--orange); color: var(--muted); font-size: 12px; line-height: 1.5; padding: 10px 12px; }
@@ -429,7 +429,7 @@ a { color: inherit; text-decoration: none; }
 .template-gallery {
   display: grid;
   gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
 }
 
 .template-card {
@@ -490,6 +490,19 @@ a { color: inherit; text-decoration: none; }
 .template-gallery-shell.compact .template-meta > small:not(.template-example-note) { display: none; }
 .template-gallery-shell.compact .template-tags span { font-size: 8px; padding: 2px 5px; }
 .template-gallery-shell.compact .template-card .secondary-button { font-size: 9px; min-height: 28px; }
+
+/* Şablon laboratuvarı: önizleme verisini seçen denetim şeridi */
+.lab-controls {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 24px;
+  padding: 14px 16px;
+}
+.lab-controls .field { max-width: 380px; }
 
 /* Belge küçük görüntüsü: gerçek bileşenlerle çizilip ölçeklenir */
 .doc-thumb {
