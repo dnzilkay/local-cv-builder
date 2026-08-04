@@ -5,6 +5,7 @@ import {
   clip,
   closePath,
   endPath,
+  LineCapStyle,
   lineTo,
   moveTo,
   popGraphicsState,
@@ -28,6 +29,7 @@ import {
   extractImages,
   extractRules,
   extractTextRuns,
+  extractVectorIcons,
   type ContactIconBox,
 } from "@/lib/pdf/line-boxes";
 import type { ResumeDocument } from "@/types/resume";
@@ -178,6 +180,22 @@ export async function exportResumePdf({
 
         for (const icon of extractContactIcons(element)) {
           drawContactIcon(page, icon, columnLeft, atomTop, geometry.height);
+        }
+
+        for (const icon of extractVectorIcons(element)) {
+          // `drawSvgPath` yolun sol üst köşesini verilen noktaya oturtur ve
+          // SVG'nin y-aşağı eksenini kendisi çevirir; ölçek 24 birimlik görünüm
+          // kutusundan gelir.
+          for (const path of icon.paths) {
+            page.drawSvgPath(path, {
+              x: columnLeft + icon.x,
+              y: geometry.height - (atomTop + icon.y),
+              scale: icon.size / 24,
+              borderColor: rgb(icon.color.r, icon.color.g, icon.color.b),
+              borderWidth: icon.strokeWidth,
+              borderLineCap: LineCapStyle.Round,
+            });
+          }
         }
 
         for (const run of extractTextRuns(element)) {

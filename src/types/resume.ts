@@ -50,6 +50,8 @@ export type AchievementItem = {
   id: string;
   title: string;
   text: string;
+  /** Kart ikonunun kimliği; boş dize ikon çizilmeyeceği anlamına gelir. */
+  icon: string;
 };
 
 export type TimelineBlock = {

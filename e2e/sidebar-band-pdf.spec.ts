@@ -1,6 +1,5 @@
-import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { readPagePaths } from "./pdf-paths";
 
 /**
  * Başlığı geniş sütuna alan şablonlarda renkli yan şerit kâğıdın tepesinden
@@ -32,28 +31,11 @@ test("yan şerit PDF'te de sayfanın tepesinden başlar", async ({ page }, testI
   const pdfPath = testInfo.outputPath("serit.pdf");
   await download.saveAs(pdfPath);
 
-  const loadingTask = getDocument({ data: new Uint8Array(await readFile(pdfPath)) });
-  const pdf = await loadingTask.promise;
-  try {
-    const firstPage = await pdf.getPage(1);
-    const height = firstPage.view[3];
-    const operators = await firstPage.getOperatorList();
+  // Sol kenardan başlayan, sayfanın üst kenarına değen ve boyunun yarısından
+  // uzun bir çizim aranır: şerit budur.
+  const bands = (await readPagePaths(pdfPath)).filter(
+    (path) => path.left < 0.002 && path.top > 0.998 && path.top - path.bottom > 0.5,
+  );
 
-    /*
-     * Sol kenardan başlayan, sayfanın üst kenarına değen ve boyunun yarısından
-     * uzun yollar aranır. pdf.js her yolun sınırlayıcı kutusunu üçüncü argüman
-     * olarak verir; ham koordinatları yorumlamaktan daha güvenilirdir.
-     */
-    const bands = [];
-    for (let index = 0; index < operators.fnArray.length; index += 1) {
-      if (operators.fnArray[index] !== OPS.constructPath) continue;
-      const bounds = operators.argsArray[index][2] as Record<number, number>;
-      const [minX, minY, , maxY] = [bounds[0], bounds[1], bounds[2], bounds[3]];
-      if (minX < 1 && maxY - minY > height / 2 && Math.abs(maxY - height) < 1) bands.push(index);
-    }
-
-    expect(bands.length, "PDF'te sayfanın tepesinden inen tam boy şerit yok").toBeGreaterThan(0);
-  } finally {
-    await loadingTask.destroy();
-  }
+  expect(bands.length, "PDF'te sayfanın tepesinden inen tam boy şerit yok").toBeGreaterThan(0);
 });

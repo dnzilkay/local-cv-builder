@@ -34,7 +34,14 @@ const pairItemSchema = z.object({
 });
 
 const bulletItemSchema = z.object({ id, text: safeText });
-const achievementItemSchema = z.object({ id, title: shortText, text: safeText });
+// İkon kimliği serbest metin olarak saklanır: listeden çıkarılmış bir ikon eski
+// belgeyi doğrulamada düşürmemeli, yalnızca çizilmemelidir.
+const achievementItemSchema = z.object({
+  id,
+  title: shortText,
+  text: safeText,
+  icon: z.string().max(24).default(""),
+});
 
 const blockContentSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("text"), text: safeText }),

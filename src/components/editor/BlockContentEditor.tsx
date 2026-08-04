@@ -2,6 +2,7 @@
 
 import { Field, SortableCardHeader, TextArea } from "@/components/editor/fields";
 import { useDragSort } from "@/components/editor/useDragSort";
+import { achievementIconLabel, ACHIEVEMENT_ICON_IDS } from "@/lib/achievement-icons";
 import { createTimelineItem, moveItem, uid } from "@/lib/blocks";
 import { ACTION_VERBS, appendBulletStarter } from "@/lib/bullet-assistant";
 import { SAFE_TEXT_MAX_LENGTH } from "@/lib/limits";
@@ -370,7 +371,7 @@ function AchievementsEditor({
                 // Son kart silinince blok boş kalmasın; yerine boş bir kart konur.
                 items: items.length > 1
                   ? items.filter((_, at) => at !== index)
-                  : [{ id: uid(), title: "", text: "" }],
+                  : [{ id: uid(), title: "", text: "", icon: "" }],
               })
             }
           />
@@ -380,6 +381,17 @@ function AchievementsEditor({
             placeholder={text.achievementTitlePlaceholder}
             onChange={(title) => patchItem(index, { title })}
           />
+          <label className="field">
+            <span>{text.achievementIcon}</span>
+            <select value={item.icon} onChange={(event) => patchItem(index, { icon: event.target.value })}>
+              <option value="">{text.noIcon}</option>
+              {ACHIEVEMENT_ICON_IDS.map((iconId) => (
+                <option key={iconId} value={iconId}>
+                  {achievementIconLabel(iconId, locale)}
+                </option>
+              ))}
+            </select>
+          </label>
           <TextArea
             label={text.achievementText}
             rows={3}
@@ -393,7 +405,7 @@ function AchievementsEditor({
       <button
         type="button"
         className="secondary-button"
-        onClick={() => onChange({ items: [...items, { id: uid(), title: "", text: "" }] })}
+        onClick={() => onChange({ items: [...items, { id: uid(), title: "", text: "", icon: "" }] })}
       >
         {text.addAchievement}
       </button>
@@ -407,13 +419,13 @@ const contentText = {
     perRow: "Satır başına kart", untitledAchievement: "Adsız başarı", achievementTitle: "Başlık",
     achievementTitlePlaceholder: "Gelir artışı", achievementText: "Açıklama",
     achievementTextPlaceholder: "Ne yaptın ve sonucu ne oldu? Bir iki cümle yeter.",
-    addAchievement: "Kart ekle",
+    addAchievement: "Kart ekle", achievementIcon: "İkon", noIcon: "İkon yok",
   },
   en: {
     text: "Text", textPlaceholder: "Leave a blank line to start a new paragraph.", characterHint: (count: number) => `${count} / ${SAFE_TEXT_MAX_LENGTH} characters · a blank line starts a new paragraph`, untitledEntry: "Untitled entry", title: "Title", organization: "Organization", start: "Start", startPlaceholder: "Jan 2024", end: "End", present: "Present", location: "Location", link: "Link", bulletsPerLine: "Bullets · one per line", addEntry: "Add entry", bulletRecommendation: "Two to four outcome-focused bullets are recommended.", bulletStats: (count: number, longest: number, shorten: boolean) => `${count} bullet${count === 1 ? "" : "s"} · longest is ${longest} characters${shorten ? "; consider shortening it." : ""}`, bulletAssistant: "Bullet helper", bulletFormula: "Verb + contribution + measurable result", bulletAssistantHint: "Choose a verb to add only the start of a new bullet, then complete it with your own experience.", startWithVerb: (verb: string) => `Start a bullet with ${verb}`, untitledGroup: "Untitled group", groupName: "Group name", groupNamePlaceholder: "Languages", tagsCommaSeparated: "Tags · comma separated", tags: (count: number) => `${count} tag${count === 1 ? "" : "s"}`, addGroup: "Add group", name: "Name", detail: "Detail", rightSideInfo: "Right-side info", bullets: (count: number) => `${count} bullet${count === 1 ? "" : "s"}`,
     perRow: "Cards per row", untitledAchievement: "Untitled achievement", achievementTitle: "Title",
     achievementTitlePlaceholder: "Revenue growth", achievementText: "Description",
     achievementTextPlaceholder: "What did you do and what came of it? A sentence or two is enough.",
-    addAchievement: "Add card",
+    addAchievement: "Add card", achievementIcon: "Icon", noIcon: "No icon",
   },
 } as const;

@@ -5,6 +5,7 @@ import { Code, Globe2, Link, Mail, MapPin, Phone, type LucideIcon } from "lucide
 import { contactIconKind, resolveContactHref, type ContactIconKind } from "@/lib/contact";
 import { fontStack } from "@/lib/fonts";
 import { mmToPt } from "@/lib/layout/units";
+import { AchievementIcon } from "@/components/icons/AchievementIcon";
 import { portraitInSideColumn, type AtomRender } from "@/lib/layout/atoms";
 import { hasPortrait, type HeaderSettings, type ResumeDocument, type Theme } from "@/types/resume";
 import { PROFICIENCY_STEPS, proficiencyLevel } from "@/lib/proficiency";
@@ -236,7 +237,12 @@ export function AtomView({ render, document }: { render: AtomRender; document: A
         >
           {render.items.map((item) => (
             <div className="cv-achievement" key={item.id}>
-              {item.title && <span className="cv-achievement-title">{item.title}</span>}
+              {item.title && (
+                <span className="cv-achievement-title">
+                  <AchievementIcon id={item.icon} />
+                  {item.title}
+                </span>
+              )}
               {item.text && <span className="cv-achievement-text">{item.text}</span>}
             </div>
           ))}

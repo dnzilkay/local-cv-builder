@@ -60,7 +60,7 @@ export function createEmptyContent(kind: BlockKind): BlockContent {
     case "bullets":
       return { kind, bullets: [{ id: uid(), text: "" }] };
     case "achievements":
-      return { kind, items: [{ id: uid(), title: "", text: "" }], columns: 2 };
+      return { kind, items: [{ id: uid(), title: "", text: "", icon: "" }], columns: 2 };
   }
 }
 
@@ -124,7 +124,7 @@ export function convertBlockContent(content: BlockContent, kind: BlockKind): Blo
       return {
         kind,
         columns: 2,
-        items: (lines.length ? lines : [""]).map((line) => ({ id: uid(), title: line, text: "" })),
+        items: (lines.length ? lines : [""]).map((line) => ({ id: uid(), title: line, text: "", icon: "" })),
       };
   }
 }

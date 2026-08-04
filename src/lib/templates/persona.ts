@@ -171,6 +171,7 @@ export function createPersonaDocument(locale: Locale): ResumeDocument {
       {
         id: uid(),
         title: tr ? "Dönüşüm Artışı" : "Conversion Lift",
+        icon: "trending-up",
         text: tr
           ? "Ödeme akışını yeniden kurgulayarak tamamlanma oranını %19 artırdım."
           : "Rebuilt the checkout flow and raised completion by 19%.",
@@ -178,6 +179,7 @@ export function createPersonaDocument(locale: Locale): ResumeDocument {
       {
         id: uid(),
         title: tr ? "Tasarım Sistemi" : "Design System",
+        icon: "lightbulb",
         text: tr
           ? "Altı ürün ekibinin kullandığı bileşen kütüphanesini kurdum."
           : "Built the component library six product teams now use.",
