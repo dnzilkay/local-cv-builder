@@ -71,6 +71,16 @@
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
 }
 
+/* Yan sütuna taşınan portre: şeridin tepesinde ortalanır. */
+.cv-portrait { display: flex; justify-content: center; }
+/* Koyu şeritte siyah kenarlık kaybolur; çerçeve metin renginden türetilir.
+   Karışım opaktır: PDF kenarlıkları alfa olmadan çizilir. */
+.cv-column[data-slot="side"] .cv-portrait .cv-photo,
+.cv-surface[data-slot="side"] .cv-portrait .cv-photo,
+.doc-thumb-column[data-slot="side"] .cv-portrait .cv-photo {
+  border-color: color-mix(in srgb, var(--cv-chip-ink) 30%, var(--cv-chip-base));
+}
+
 .cv-photo[data-shape="circle"] { border-radius: 50%; }
 .cv-photo[data-shape="rounded"] { border-radius: 6%; }
 .cv-photo[data-shape="square"] { border-radius: 0; }
@@ -249,7 +259,10 @@
  */
 .cv-achievements { display: grid; gap: 0.9em; }
 .cv-achievement { display: flex; flex-direction: column; gap: 0.2em; }
-.cv-achievement-title { color: var(--cv-accent); font-weight: 700; }
+.cv-achievement-title { align-items: center; color: var(--cv-accent); display: flex; font-weight: 700; gap: 0.4em; }
+/* İkon metin boyutuyla ölçeklenir; PDF'e vektör olarak aynı kutuya çizilir. */
+.cv-achievement-icon { display: block; flex: none; height: 1.05em; width: 1.05em; }
+.cv-achievement-icon svg { display: block; height: 100%; stroke-width: 2; width: 100%; }
 .cv-achievement-text { color: var(--cv-text); }
 .cv-column[data-slot="side"] .cv-achievement-title,
 .cv-surface[data-slot="side"] .cv-achievement-title,

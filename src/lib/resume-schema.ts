@@ -34,7 +34,14 @@ const pairItemSchema = z.object({
 });
 
 const bulletItemSchema = z.object({ id, text: safeText });
-const achievementItemSchema = z.object({ id, title: shortText, text: safeText });
+// İkon kimliği serbest metin olarak saklanır: listeden çıkarılmış bir ikon eski
+// belgeyi doğrulamada düşürmemeli, yalnızca çizilmemelidir.
+const achievementItemSchema = z.object({
+  id,
+  title: shortText,
+  text: safeText,
+  icon: z.string().max(24).default(""),
+});
 
 const blockContentSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("text"), text: safeText }),
@@ -150,7 +157,7 @@ const photoSchema = z.object({
     .nullable(),
   shape: z.enum(["square", "rounded", "circle"]),
   size: z.number().min(15).max(45),
-  position: z.enum(["left", "right"]),
+  position: z.enum(["left", "right", "side"]),
 });
 
 export const headerSchema = z.object({
@@ -165,6 +172,7 @@ export const headerSchema = z.object({
   // Sonradan eklenen alanlar varsayılanla tanımlanır: aksi hâlde daha önce
   // kaydedilmiş belgeler doğrulamadan geçemez ve kullanıcı belgesini kaybeder.
   photo: photoSchema.nullable().default(null),
+  column: z.enum(["full", "main"]).default("full"),
 });
 
 export const resumeDocumentSchema = z.object({

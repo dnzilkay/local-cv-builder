@@ -7,7 +7,7 @@ import {
   type AtomViewDocument,
 } from "@/components/preview/AtomView";
 import { sameLayoutAtom, type LayoutAtom } from "@/lib/layout/atoms";
-import type { PaginationResult } from "@/lib/layout/paginate";
+import { fullWidthFlowHeight, fullWidthHeaderHeight, type PaginationResult } from "@/lib/layout/paginate";
 import {
   columnOffset,
   headerBandHeight,
@@ -59,11 +59,14 @@ function sameMeasuredAtom(
   const before = previous.document;
   const after = next.document;
   switch (next.atom.render.type) {
+    case "portrait":
+      return before.header === after.header && before.page.columns === after.page.columns;
     case "header":
       return (
         before.title === after.title &&
         before.locale === after.locale &&
         before.header === after.header &&
+        before.page.columns === after.page.columns &&
         before.theme.nameCase === after.theme.nameCase &&
         before.theme.headerBand === after.theme.headerBand &&
         before.theme.accent === after.theme.accent &&
@@ -124,8 +127,9 @@ export function MeasureLayer({
       locale: document.locale,
       header: document.header,
       theme: document.theme,
+      page: document.page,
     }),
-    [document.header, document.locale, document.theme, document.title],
+    [document.header, document.locale, document.page, document.theme, document.title],
   );
   const slots: ColumnSlot[] = document.page.columns === 2 ? ["full", "main", "side"] : ["full"];
   return (
@@ -169,12 +173,11 @@ export function ResumePreview({
 }) {
   const columns = document.page.columns;
 
-  // Başlık bandı ve yan şerit, başlığın bulunduğu sayfada onun yüksekliğine göre konumlanır.
-  const headerAtom = layout.pages[0]?.columns
-    .flatMap((column) => column.atoms)
-    .find((placed) => placed.atom.render.type === "header");
+  // Üst bant başlığın, yan şerit ise tam genişlikte akan her şeyin altından başlar.
+  const headerHeight = fullWidthHeaderHeight(layout);
+  const fullFlowHeight = fullWidthFlowHeight(layout);
   const bandHeight =
-    document.theme.headerBand && headerAtom ? headerBandHeight(geometry, headerAtom.height) : 0;
+    document.theme.headerBand && headerHeight !== null ? headerBandHeight(geometry, headerHeight) : 0;
   const sidebarEnabled = columns === 2 && Boolean(document.theme.sidebarBackground);
 
   return (
@@ -198,7 +201,7 @@ export function ResumePreview({
         >
           {sidebarEnabled &&
             (() => {
-              const top = sidebarTop(geometry, page.index === 0 && headerAtom ? headerAtom.height : null);
+              const top = sidebarTop(geometry, page.index === 0 ? fullFlowHeight : null);
               const rect = sidebarBandRect(geometry, document.theme.sidebarSide, top);
               return (
                 <div

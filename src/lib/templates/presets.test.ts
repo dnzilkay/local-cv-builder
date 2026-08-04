@@ -41,6 +41,23 @@ describe("hazır şablonlar", () => {
     }
   });
 
+  it("başlığı ve portreyi sütuna alan şablonlar iki sütunludur", () => {
+    for (const template of allTemplates("tr")) {
+      // Tek sütunlu düzende ne geniş sütun ne de yan şerit vardır; bu tercihler
+      // sessizce yok sayılır ve şablon tasarlandığından başka görünürdü.
+      if (template.header.column === "main") expect(template.page.columns).toBe(2);
+      if (template.header.photo?.position === "side") expect(template.page.columns).toBe(2);
+    }
+  });
+
+  it("başlığı sütuna alan şablon yan şerit de tanımlar", () => {
+    for (const template of allTemplates("tr")) {
+      // Başlığı geniş sütuna almanın tek sebebi şeridi kâğıdın tepesine kadar
+      // uzatmaktır; şerit yoksa düzen yalnızca daralmış olur.
+      if (template.header.column === "main") expect(template.theme.sidebarBackground).toBeTruthy();
+    }
+  });
+
   it("iki sütunlu şablonlar bloklarını gerçekten sütunlara dağıtır", () => {
     for (const template of allTemplates("tr")) {
       if (template.page.columns !== 2) continue;

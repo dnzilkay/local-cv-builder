@@ -39,6 +39,30 @@ export type PaginateInput = {
   columns: 1 | 2;
 };
 
+/**
+ * Tam genişlikte akan başlığın yüksekliği; başlık bir sütunun içine alınmışsa
+ * `null`. Üst renkli bant yalnızca başlığın arkasına çizildiği için bandın
+ * ölçüsü budur, sütunların değil.
+ */
+export function fullWidthHeaderHeight(layout: PaginationResult): number | null {
+  const placed = layout.pages[0]?.columns
+    .flatMap((column) => column.atoms)
+    .find((item) => item.atom.render.type === "header");
+  return placed && placed.atom.column === "full" ? placed.height : null;
+}
+
+/**
+ * İlk sayfada tam genişlikte akan içeriğin toplam yüksekliği; öyle bir içerik
+ * yoksa `null`. Yan şerit buna bakar: şerit, sütunların üstünde kalan her şeyin
+ * altından başlamalıdır. Yalnızca başlığa bakmak yetmez — kullanıcı bir bloğu
+ * da tam genişlikte bırakabilir ve şerit o metnin altına girip onu okunmaz
+ * kılardı. Önizleme ile PDF aynı yanıtı kullandığı için ikisi ayrışmaz.
+ */
+export function fullWidthFlowHeight(layout: PaginationResult): number | null {
+  const column = layout.pages[0]?.columns.find((item) => item.slot === "full");
+  return column ? column.usedHeight : null;
+}
+
 /** keepWithNext zincirini tek parça hâline getirir. */
 function groupAtoms(atoms: LayoutAtom[]): LayoutAtom[][] {
   const groups: LayoutAtom[][] = [];

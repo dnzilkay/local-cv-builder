@@ -102,6 +102,73 @@ export function extractContactIcons(root: HTMLElement): ContactIconBox[] {
   });
 }
 
+export type VectorIconBox = {
+  /** SVG yolları; hepsi 24×24 kullanıcı biriminde, çizgi olarak çizilir. */
+  paths: string[];
+  x: number;
+  y: number;
+  size: number;
+  strokeWidth: number;
+  color: { r: number; g: number; b: number };
+};
+
+/** Lucide ikonlarının kullandığı SVG şekilleri. */
+const ICON_SHAPES = "path, circle";
+
+/**
+ * İşaretlenmiş ikonları PDF'e vektör olarak taşınmak üzere toplar. Şeklin
+ * kendisi DOM'dan okunur; ikonlar burada elle yeniden çizilmez, dolayısıyla
+ * kataloğa yeni bir ikon eklemek PDF tarafında hiçbir şey gerektirmez.
+ */
+export function extractVectorIcons(root: HTMLElement): VectorIconBox[] {
+  const origin = root.getBoundingClientRect();
+  return Array.from(root.querySelectorAll<HTMLElement>("[data-vector-icon]")).flatMap((element) => {
+    const svg = element.querySelector("svg");
+    const rect = element.getBoundingClientRect();
+    if (!svg || rect.width <= 0 || rect.height <= 0) return [];
+
+    const paths = Array.from(svg.querySelectorAll(ICON_SHAPES)).flatMap((shape) => {
+      if (shape.tagName.toLowerCase() === "path") {
+        const d = shape.getAttribute("d");
+        return d ? [d] : [];
+      }
+      return [circleToPath(shape)];
+    });
+    if (paths.length === 0) return [];
+
+    // Kare kutuya oturur: lucide görünüm kutusu 24×24'tür ve oranı korunur.
+    const size = Math.min(pxToPt(rect.width), pxToPt(rect.height));
+    return [{
+      paths,
+      x: pxToPt(rect.left - origin.left),
+      y: pxToPt(rect.top - origin.top),
+      size,
+      strokeWidth: (Number.parseFloat(svg.getAttribute("stroke-width") ?? "2") || 2) * (size / 24),
+      color: parseColor(window.getComputedStyle(element).color),
+    }];
+  });
+}
+
+/**
+ * Daireyi dört kübik Bézier'e çevirir. pdf-lib yay komutunu her sürümde aynı
+ * şekilde yorumlamadığı için eğri kullanmak daha güvenli; sapma gözle
+ * görülemeyecek kadar küçüktür (kappa yaklaşımı).
+ */
+function circleToPath(shape: Element) {
+  const cx = Number(shape.getAttribute("cx") ?? 0);
+  const cy = Number(shape.getAttribute("cy") ?? 0);
+  const r = Number(shape.getAttribute("r") ?? 0);
+  const k = r * 0.5522847498;
+  return [
+    `M ${cx - r} ${cy}`,
+    `C ${cx - r} ${cy - k} ${cx - k} ${cy - r} ${cx} ${cy - r}`,
+    `C ${cx + k} ${cy - r} ${cx + r} ${cy - k} ${cx + r} ${cy}`,
+    `C ${cx + r} ${cy + k} ${cx + k} ${cy + r} ${cx} ${cy + r}`,
+    `C ${cx - k} ${cy + r} ${cx - r} ${cy + k} ${cx - r} ${cy}`,
+    "Z",
+  ].join(" ");
+}
+
 /** Portre gibi raster görselleri konumlarıyla toplar. */
 export function extractImages(root: HTMLElement): ImageBox[] {
   const origin = root.getBoundingClientRect();

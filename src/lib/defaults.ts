@@ -62,6 +62,7 @@ function defaultHeader(locale: Locale): HeaderSettings {
     showContactIcons: true,
     separator: "·",
     photo: null,
+    column: "full",
     fields: [
       { id: uid(), label: tr ? "E-posta" : "Email", value: "", href: "", visible: true },
       { id: uid(), label: tr ? "Telefon" : "Phone", value: "", href: "", visible: true },
@@ -232,6 +233,7 @@ export function createSampleDocument(locale: Locale = "tr"): ResumeDocument {
       {
         id: uid(),
         title: tr ? "Performans Kazanımı" : "Performance Gain",
+        icon: "trending-up",
         text: tr
           ? "Ürün akışlarını yeniden kurarak sayfa açılış süresini %28 iyileştirdim."
           : "Rebuilt the product flows and improved page load time by 28%.",
@@ -239,6 +241,7 @@ export function createSampleDocument(locale: Locale = "tr"): ResumeDocument {
       {
         id: uid(),
         title: tr ? "Test Kapsamı" : "Test Coverage",
+        icon: "shield-check",
         text: tr
           ? "Otomatik test kapsamını %45'ten %82'ye çıkardım."
           : "Raised automated test coverage from 45% to 82%.",

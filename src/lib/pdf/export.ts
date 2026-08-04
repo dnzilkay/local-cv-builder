@@ -5,6 +5,7 @@ import {
   clip,
   closePath,
   endPath,
+  LineCapStyle,
   lineTo,
   moveTo,
   popGraphicsState,
@@ -12,7 +13,7 @@ import {
   rgb,
   type PDFImage,
 } from "pdf-lib";
-import type { PaginationResult } from "@/lib/layout/paginate";
+import { fullWidthFlowHeight, fullWidthHeaderHeight, type PaginationResult } from "@/lib/layout/paginate";
 import {
   columnOffset,
   headerBandHeight,
@@ -28,6 +29,7 @@ import {
   extractImages,
   extractRules,
   extractTextRuns,
+  extractVectorIcons,
   type ContactIconBox,
 } from "@/lib/pdf/line-boxes";
 import type { ResumeDocument } from "@/types/resume";
@@ -89,17 +91,16 @@ export async function exportResumePdf({
       ? hexToRgb(document.theme.sidebarBackground)
       : null;
 
-  const headerAtom = layout.pages[0]?.columns
-    .flatMap((column) => column.atoms)
-    .find((placed) => placed.atom.render.type === "header");
+  const headerHeight = fullWidthHeaderHeight(layout);
+  const fullFlowHeight = fullWidthFlowHeight(layout);
   const bandColorHeader = document.theme.headerBand ? hexToRgb(document.theme.headerBand) : null;
 
   for (const layoutPage of layout.pages) {
     const page = doc.addPage([geometry.width, geometry.height]);
 
     // Başlık bandı yalnızca başlığın bulunduğu sayfada, her şeyin altına çizilir.
-    if (bandColorHeader && headerAtom && layoutPage.index === 0) {
-      const height = headerBandHeight(geometry, headerAtom.height);
+    if (bandColorHeader && headerHeight !== null && layoutPage.index === 0) {
+      const height = headerBandHeight(geometry, headerHeight);
       page.drawRectangle({
         x: 0,
         y: geometry.height - height,
@@ -111,10 +112,7 @@ export async function exportResumePdf({
 
     // Yan sütun şeridi her sayfada, diğer her şeyin altına çizilir.
     if (bandColor) {
-      const top = sidebarTop(
-        geometry,
-        layoutPage.index === 0 && headerAtom ? headerAtom.height : null,
-      );
+      const top = sidebarTop(geometry, layoutPage.index === 0 ? fullFlowHeight : null);
       const band = sidebarBandRect(geometry, document.theme.sidebarSide, top);
       page.drawRectangle({
         x: band.x,
@@ -182,6 +180,22 @@ export async function exportResumePdf({
 
         for (const icon of extractContactIcons(element)) {
           drawContactIcon(page, icon, columnLeft, atomTop, geometry.height);
+        }
+
+        for (const icon of extractVectorIcons(element)) {
+          // `drawSvgPath` yolun sol üst köşesini verilen noktaya oturtur ve
+          // SVG'nin y-aşağı eksenini kendisi çevirir; ölçek 24 birimlik görünüm
+          // kutusundan gelir.
+          for (const path of icon.paths) {
+            page.drawSvgPath(path, {
+              x: columnLeft + icon.x,
+              y: geometry.height - (atomTop + icon.y),
+              scale: icon.size / 24,
+              borderColor: rgb(icon.color.r, icon.color.g, icon.color.b),
+              borderWidth: icon.strokeWidth,
+              borderLineCap: LineCapStyle.Round,
+            });
+          }
         }
 
         for (const run of extractTextRuns(element)) {
