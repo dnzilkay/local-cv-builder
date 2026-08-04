@@ -36,6 +36,9 @@ export const defaultTheme: Theme = {
   headerBand: null,
   headerBandTextColor: null,
   timelineMarker: "none",
+  tagStyle: "inline",
+  pairStyle: "text",
+  organizationColored: false,
 };
 
 export const defaultPage: PageSetup = {

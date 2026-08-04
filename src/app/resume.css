@@ -222,6 +222,39 @@
 .cv-bullet[data-continuation] .cv-bullet-mark { visibility: hidden; }
 
 .cv-tags-label { font-weight: 700; }
+.cv-entry-company { color: var(--cv-accent); font-weight: 600; }
+.cv-entry-place { color: var(--cv-muted); }
+
+/*
+ * Çip görünümü. Dolgu ve köşe yarıçapı PDF'e olduğu gibi taşınır; ölçü
+ * `em` üzerinden verildiği için şablonun punto seçimiyle birlikte ölçeklenir.
+ */
+.cv-tags[data-style="pill"] { display: block; }
+.cv-tags[data-style="pill"] .cv-tags-label {
+  color: var(--cv-muted);
+  display: block;
+  font-size: 0.9em;
+  margin-bottom: 0.3em;
+}
+.cv-tag-list { display: flex; flex-wrap: wrap; gap: 0.3em; }
+/*
+ * Karışımlar saydam değil opak: PDF dolguları alfa olmadan çizildiği için
+ * yarı saydam bir zemin çıktıda tam doygun görünürdü. Kâğıtla karıştırarak
+ * aynı sonucu opak biçimde üretiyoruz.
+ */
+.cv-tag {
+  background: color-mix(in srgb, var(--cv-accent) 12%, #ffffff);
+  border-radius: 0.9em;
+  color: var(--cv-text);
+  padding: 0.16em 0.6em;
+}
+/* Koyu yan şeritte %12 vurgu okunmaz kalıyor; orada zemin metin renginden türetilir. */
+.cv-column[data-slot="side"] .cv-tag,
+.cv-surface[data-slot="side"] .cv-tag,
+.doc-thumb-column[data-slot="side"] .cv-tag {
+  background: color-mix(in srgb, var(--cv-sidebar-text) 16%, var(--cv-sidebar-bg));
+  color: var(--cv-sidebar-text);
+}
 
 .cv-pair {
   display: flex;
@@ -232,6 +265,23 @@
 .cv-pair-name { font-weight: 700; }
 .cv-pair-detail { color: var(--cv-text); }
 .cv-pair-meta { color: var(--cv-muted); flex: none; white-space: nowrap; }
+
+.cv-pair-meter { align-items: center; display: flex; flex: none; gap: 0.5em; }
+.cv-meter-label { color: var(--cv-muted); font-size: 0.9em; }
+.cv-meter { display: flex; gap: 0.2em; }
+.cv-meter-step {
+  background: color-mix(in srgb, var(--cv-muted) 30%, #ffffff);
+  border-radius: 0.25em;
+  display: block;
+  height: 0.5em;
+  width: 0.9em;
+}
+.cv-meter-step[data-on] { background: var(--cv-accent); }
+.cv-column[data-slot="side"] .cv-meter-step[data-on],
+.cv-surface[data-slot="side"] .cv-meter-step[data-on],
+.doc-thumb-column[data-slot="side"] .cv-meter-step[data-on] {
+  background: var(--cv-sidebar-text);
+}
 
 /* Sayfa katmanı */
 

@@ -132,6 +132,8 @@ export type FillBox = {
   width: number;
   height: number;
   color: { r: number; g: number; b: number };
+  /** Köşe yarıçapı (pt). Çip ve seviye çubukları önizlemedeki gibi yuvarlak çıksın. */
+  radius: number;
 };
 
 /**
@@ -155,9 +157,26 @@ export function extractFills(root: HTMLElement): FillBox[] {
       width: pxToPt(rect.width),
       height: pxToPt(rect.height),
       color: { r: color.r, g: color.g, b: color.b },
+      radius: cornerRadius(style, rect),
     });
   }
   return fills;
+}
+
+/**
+ * En küçük köşe yarıçapını pt olarak verir. Kutunun yarısıyla sınırlanır; `999px`
+ * gibi "tam yuvarlak" değerleri yazan CSS bu sayede hap biçimine dönüşür.
+ */
+function cornerRadius(style: CSSStyleDeclaration, rect: DOMRect) {
+  const corners = [
+    style.borderTopLeftRadius,
+    style.borderTopRightRadius,
+    style.borderBottomRightRadius,
+    style.borderBottomLeftRadius,
+  ].map((value) => Number.parseFloat(value) || 0);
+  const smallest = Math.min(...corners);
+  if (smallest <= 0) return 0;
+  return pxToPt(Math.min(smallest, rect.width / 2, rect.height / 2));
 }
 
 export type RuleLine = {
@@ -287,10 +306,27 @@ function parseColor(value: string) {
 }
 
 /** Saydam arka planları ayırt edebilmek için alfa kanalını da döndürür. */
-function parseColorWithAlpha(value: string) {
-  const match = value.match(/rgba?\(([^)]+)\)/);
-  if (!match) return null;
-  const parts = match[1].split(",").map((part) => parseFloat(part.trim()));
-  const [r = 0, g = 0, b = 0, a = 1] = parts;
-  return { r: r / 255, g: g / 255, b: b / 255, a };
+/**
+ * Hesaplanmış CSS rengini okur.
+ *
+ * `rgb()` dışında `color(srgb …)` da gerekli: `color-mix()` kullanan bir kural
+ * tarayıcıda bu biçimde hesaplanıyor ve yalnızca `rgb()` arayan bir çözümleyici
+ * onu sessizce atlıyor — dolgu önizlemede görünüp PDF'te kayboluyordu.
+ */
+export function parseColorWithAlpha(value: string) {
+  const rgbMatch = value.match(/rgba?\(([^)]+)\)/);
+  if (rgbMatch) {
+    const parts = rgbMatch[1].split(/[,/]/).map((part) => parseFloat(part.trim()));
+    const [r = 0, g = 0, b = 0, a = 1] = parts;
+    return { r: r / 255, g: g / 255, b: b / 255, a };
+  }
+
+  // color(srgb 0.05 0.46 0.43 / 0.12) — bileşenler 0–1 aralığında.
+  const srgbMatch = value.match(/color\(srgb\s+([^)]+)\)/);
+  if (srgbMatch) {
+    const parts = srgbMatch[1].split(/[\s/]+/).filter(Boolean).map((part) => parseFloat(part));
+    const [r = 0, g = 0, b = 0, a = 1] = parts;
+    return { r, g, b, a };
+  }
+  return null;
 }

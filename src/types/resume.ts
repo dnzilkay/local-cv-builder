@@ -190,6 +190,13 @@ export type Theme = {
   headerBandTextColor: string | null;
   /** Zaman çizelgesi kayıtlarının solunda çizgi ve nokta gösterimi. */
   timelineMarker: "none" | "line";
+
+  /** Yetkinlikler: virgülle ayrılmış düz metin ya da dolgulu çipler. */
+  tagStyle: "inline" | "pill";
+  /** Dil gibi çiftlerde seviyeyi metin yerine beş kademeli çubukla göster. */
+  pairStyle: "text" | "meter";
+  /** Kurum adını konumdan ayırıp vurgu renginde yaz. */
+  organizationColored: boolean;
 };
 
 export type PageSize = "a4" | "letter";

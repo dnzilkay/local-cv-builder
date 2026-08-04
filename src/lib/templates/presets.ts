@@ -68,6 +68,8 @@ const PRESETS: PresetDefinition[] = [
       en: "Clean typography, controlled accent colour and distinctive section headings.",
     },
     theme: {
+      tagStyle: "pill",
+      organizationColored: true,
       accent: "#0f766e",
       headingColored: true,
       headingStyle: "plain",
@@ -87,6 +89,8 @@ const PRESETS: PresetDefinition[] = [
       en: "A pale grey right sidebar; restrained, balanced and easy to scan.",
     },
     theme: {
+      organizationColored: true,
+      pairStyle: "meter",
       sectionGap: 10,
       itemGap: 6,
       sidebarBackground: "#f1f2f0",
@@ -149,6 +153,8 @@ const PRESETS: PresetDefinition[] = [
       en: "A strong header band, large name and coloured headings create a bolder look.",
     },
     theme: {
+      tagStyle: "pill",
+      organizationColored: true,
       accent: "#6d2847",
       headerBand: "#6d2847",
       headerBandTextColor: "#ffffff",
@@ -170,6 +176,9 @@ const PRESETS: PresetDefinition[] = [
       en: "A right portrait in a coloured header band with clean type and modern accents.",
     },
     theme: {
+      tagStyle: "pill",
+      organizationColored: true,
+      pairStyle: "meter",
       accent: "#0f766e",
       headerBand: "#0f766e",
       headerBandTextColor: "#ffffff",
@@ -191,6 +200,8 @@ const PRESETS: PresetDefinition[] = [
       en: "A pale left sidebar, orderly contact area and restrained portrait treatment.",
     },
     theme: {
+      organizationColored: true,
+      pairStyle: "meter",
       accent: "#2f5d8a",
       headingColored: true,
       headingStyle: "underline",
@@ -212,6 +223,7 @@ const PRESETS: PresetDefinition[] = [
       en: "Serif typography, a rounded portrait at top right and traditional rules.",
     },
     theme: {
+      organizationColored: true,
       fontId: "source-serif-4",
       baseFontSize: 10.5,
       lineHeight: 1.4,
@@ -233,6 +245,9 @@ const PRESETS: PresetDefinition[] = [
       en: "A deep navy sidebar, gold accents and a circular portrait inside the band.",
     },
     theme: {
+      tagStyle: "pill",
+      organizationColored: true,
+      pairStyle: "meter",
       accent: "#c9a227",
       headingColored: true,
       headingStyle: "caps",

@@ -97,6 +97,9 @@ export const themeSchema = z.object({
   headerBand: color.nullable().default(null),
   headerBandTextColor: color.nullable().default(null),
   timelineMarker: z.enum(["none", "line"]).default("none"),
+  tagStyle: z.enum(["inline", "pill"]).default("inline"),
+  pairStyle: z.enum(["text", "meter"]).default("text"),
+  organizationColored: z.boolean().default(false),
 });
 
 export const pageSchema = z.object({
