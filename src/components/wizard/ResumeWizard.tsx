@@ -3,10 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { MeasureLayer } from "@/components/preview/ResumePreview";
+import { useResumeLayout } from "@/components/preview/useResumeLayout";
 import { WizardStepContent, wizardPanelCount } from "@/components/wizard/WizardStepContent";
 import { calculateAts } from "@/lib/ats";
+import { fitToPages } from "@/lib/layout/fit";
 import { useWizardDocument } from "@/lib/use-wizard-document";
 import { advanceWizard, retreatWizard, setWizardPosition } from "@/lib/wizard";
+import type { PageSetup, ResumeDocument, Theme } from "@/types/resume";
 
 const steps = [
   { title: "Hedef", hint: "Başvurunu hangi role göre hazırladığını belirle." },
@@ -121,6 +125,9 @@ export function ResumeWizard({ id }: { id: string }) {
             {document.jobDescription.trim() && (
               <p className="wizard-match-score">İlan eşleşmesi: <strong>%{ats?.match ?? 0}</strong></p>
             )}
+
+            <WizardPageFit document={document} onFit={(patch) => update((current) => ({ ...current, ...patch }))} />
+
             {ats && ats.issues.filter((issue) => issue.category === "content").length > 0 && (
               <div className="wizard-complete-issues">
                 <strong>Editörde iyileştirebileceklerin</strong>
@@ -170,6 +177,68 @@ export function ResumeWizard({ id }: { id: string }) {
         </footer>
       )}
     </main>
+  );
+}
+
+/**
+ * Sihirbaz bitiminde gerçek sayfa sayısını ölçer ve hedefi aşıyorsa tek tıkla
+ * sığdırmayı önerir. Bu uyarı olmadan kullanıcı, ikinci sayfasının neredeyse
+ * tamamı boş olan bir CV'yi fark etmeden indirebiliyordu.
+ */
+function WizardPageFit({
+  document,
+  onFit,
+}: {
+  document: ResumeDocument;
+  onFit: (patch: { theme: Theme; page: PageSetup }) => void;
+}) {
+  const [message, setMessage] = useState("");
+  const { document: measured, atoms, geometry, layout, measureRef } = useResumeLayout(document);
+  const overLimit = layout.pageCount > document.page.maxPages;
+
+  function fit() {
+    const totalUsed =
+      (layout.pageCount - 1) * geometry.contentHeight +
+      (geometry.contentHeight - layout.remainingOnLastPage);
+    const result = fitToPages({
+      theme: document.theme,
+      page: document.page,
+      totalUsed,
+      allowed: document.page.maxPages * geometry.contentHeight,
+    });
+    if (!result.changed) {
+      setMessage("Bu içerik tek sayfaya sığmıyor; editörde bölüm kısaltman gerekebilir.");
+      return;
+    }
+    onFit({
+      theme: { ...document.theme, ...result.theme },
+      page: { ...document.page, ...result.page },
+    });
+    setMessage(
+      result.fullyFits
+        ? "Yerleşim hedef sayfa sayısına göre yeniden ölçeklendi."
+        : "Bir adım küçültüldü; hâlâ taşıyorsa editörde içerik kısaltabilirsin.",
+    );
+  }
+
+  return (
+    <>
+      <MeasureLayer atoms={atoms} document={measured} geometry={geometry} containerRef={measureRef} />
+      {overLimit ? (
+        <div className="wizard-page-warning">
+          <strong>
+            CV’n {layout.pageCount} sayfa oldu; hedefin {document.page.maxPages} sayfa.
+          </strong>
+          <p>Son sayfa büyük ölçüde boş kalırsa başvuruda özensiz görünür.</p>
+          <button type="button" className="secondary-button" onClick={fit}>
+            {document.page.maxPages} sayfaya sığdır
+          </button>
+          {message && <small role="status">{message}</small>}
+        </div>
+      ) : (
+        message && <p className="wizard-page-ok" role="status">{message}</p>
+      )}
+    </>
   );
 }
 

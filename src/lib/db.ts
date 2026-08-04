@@ -61,6 +61,16 @@ export async function listDocuments(): Promise<DocumentSummary[]> {
   });
 }
 
+/** Şemadan geçen bütün belgeler, en yeni önce; bozuk kayıtlar atlanır. */
+export async function loadAllDocuments(): Promise<ResumeDocument[]> {
+  const database = await getDatabase();
+  const records = await database.getAllFromIndex("documents", "by-updated");
+  return records
+    .toReversed()
+    .map((record) => migrateDocument(record))
+    .filter((document): document is ResumeDocument => document !== null);
+}
+
 export async function getDocument(id: string): Promise<ResumeDocument | null> {
   const record = await (await getDatabase()).get("documents", id);
   return record ? migrateDocument(record) : null;

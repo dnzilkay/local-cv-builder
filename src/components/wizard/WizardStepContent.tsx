@@ -5,6 +5,8 @@ import { Field, TextArea, Toggle } from "@/components/editor/fields";
 import { TemplateGallery } from "@/components/editor/TemplateGallery";
 import { ACTION_VERBS } from "@/lib/bullet-assistant";
 import { applyTemplate } from "@/lib/packages";
+import { loadPortrait } from "@/lib/photo";
+import { findBrokenSentence, resplitHighlights } from "@/lib/sentences";
 import { extractSkillSuggestions } from "@/lib/skills";
 import {
   addTimelineItem,
@@ -23,7 +25,7 @@ import {
   updatePairItem,
   updateTimelineItem,
 } from "@/lib/wizard-document";
-import type { ResumeDocument, WizardExtra } from "@/types/resume";
+import { hasPortrait, type HeaderPhoto, type ResumeDocument, type WizardExtra } from "@/types/resume";
 
 type Props = {
   document: ResumeDocument;
@@ -177,6 +179,91 @@ function IdentityStep({ document, panel, update }: Props) {
         </div>
         <small>Türkiye ve kıta Avrupası’nda yaygın · ABD, Kanada ve İngiltere’de önerilmez.</small>
       </div>
+
+      {preference === "with" && (
+        <WizardPhotoField
+          photo={document.header.photo}
+          onChange={(photo) => update((current) => ({ ...current, header: { ...current.header, photo } }))}
+        />
+      )}
+    </div>
+  );
+}
+
+const WIZARD_PHOTO_DEFAULTS = { shape: "circle", size: 28, position: "left" } as const;
+
+/**
+ * Sihirbazda fotoğraf yükleme. Daha önce "Fotoğraflı" seçimi yalnızca şablon
+ * galerisini filtreliyordu; kullanıcıdan fotoğraf hiç istenmediği için
+ * fotoğraflı bir tasarım seçip boş çerçeveyle kalıyordu.
+ */
+function WizardPhotoField({
+  photo,
+  onChange,
+}: {
+  photo: HeaderPhoto | null;
+  onChange: (photo: HeaderPhoto | null) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const uploaded = hasPortrait(photo);
+
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { dataUrl } = await loadPortrait(file);
+      onChange({ ...WIZARD_PHOTO_DEFAULTS, ...(photo ?? {}), dataUrl });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Görsel yüklenemedi.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="wizard-photo-block">
+      <div className="wizard-photo-preview" data-shape={photo?.shape ?? "circle"}>
+        {uploaded ? (
+          // Data URL olduğu için next/image'ın optimizasyonuna konu değil.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo.dataUrl} alt="Yüklenen portre" />
+        ) : (
+          <span aria-hidden="true">👤</span>
+        )}
+      </div>
+      <div className="wizard-photo-controls">
+        <strong>{uploaded ? "Fotoğrafın hazır" : "Fotoğrafını ekle"}</strong>
+        <p>
+          {uploaded
+            ? "Kadrajı ve boyutu editörde ayarlayabilirsin."
+            : "Kare olarak kırpılır ve yalnızca bu cihazda saklanır."}
+        </p>
+        <div className="wizard-photo-actions">
+          <label className="secondary-button">
+            {busy ? "İşleniyor…" : uploaded ? "Değiştir" : "Fotoğraf seç"}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              hidden
+              onChange={(event) => {
+                void pick(event.target.files?.[0]);
+                event.target.value = "";
+              }}
+            />
+          </label>
+          {uploaded && (
+            <button type="button" className="danger-text small-button" onClick={() => onChange({ ...photo, dataUrl: null })}>
+              Kaldır
+            </button>
+          )}
+        </div>
+        {error && <p className="wizard-photo-error" role="alert">{error}</p>}
+        {!uploaded && !busy && (
+          <small>Şimdi eklemezsen fotoğraflı şablonda boş bir çerçeve kalır; editörden sonra da ekleyebilirsin.</small>
+        )}
+      </div>
     </div>
   );
 }
@@ -207,12 +294,14 @@ function ExperienceStep({ document, panel, update, setPanel }: Props) {
     );
   }
 
-  const highlights = Array.from({ length: 4 }, (_, index) => item.highlights[index] ?? "");
-  const patchHighlight = (index: number, value: string) => {
-    const next = [...highlights];
-    next[index] = value;
+  // Maddeler tek bir yazı alanında tutulur: her satır bir madde. Sabit sayıda
+  // kutu sunulduğunda kullanıcılar bunları aynı yazının devamı sanıp cümle
+  // ortasında atlıyor ve CV'de yarım maddeler oluşuyordu.
+  const highlightText = item.highlights.join("\n");
+  const bullets = item.highlights.map((line) => line.trim()).filter(Boolean);
+  const brokenIndex = findBrokenSentence(bullets);
+  const setHighlights = (next: string[]) =>
     update((current) => updateTimelineItem(current, "experience", itemIndex, { highlights: next }));
-  };
 
   return (
     <div className="wizard-form-stack compact-gap">
@@ -254,18 +343,43 @@ function ExperienceStep({ document, panel, update, setPanel }: Props) {
 
       {section === 2 && (
         <>
-          <div className="wizard-highlight-grid">
-            {highlights.map((highlight, index) => (
-              <TextArea
-                key={index}
-                label={`Sonuç maddesi ${index + 1}${index === 3 ? " · isteğe bağlı" : ""}`}
-                value={highlight}
-                rows={2}
-                placeholder="Ne yaptın → nasıl yaptın → sonuç ne oldu?"
-                onChange={(value) => patchHighlight(index, value)}
-              />
-            ))}
+          <TextArea
+            label="Neler yaptın?"
+            value={highlightText}
+            rows={7}
+            placeholder="Ne yaptın → nasıl yaptın → sonuç ne oldu? Serbestçe yazabilirsin."
+            hint="Her satır bir madde olur. Uzun bir metin yazdıysan aşağıdaki düğmeyle cümlelere ayırabilirsin."
+            onChange={(value) => setHighlights(value.split("\n"))}
+          />
+
+          <div className="wizard-bullet-tools">
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={bullets.length === 0}
+              onClick={() => setHighlights(resplitHighlights(item.highlights))}
+            >
+              Cümlelere göre ayır
+            </button>
+            {brokenIndex >= 0 && (
+              <p className="wizard-bullet-warning" role="status">
+                {bullets.length} maddeden {brokenIndex + 1}.’si cümle ortasında bitiyor. Düğmeye basarak
+                düzeltebilirsin.
+              </p>
+            )}
           </div>
+
+          {bullets.length > 0 && (
+            <div className="wizard-bullet-preview">
+              <strong>CV’de böyle görünecek</strong>
+              <ul>
+                {bullets.map((bullet, index) => (
+                  <li key={index} data-broken={index === brokenIndex || undefined}>{bullet}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div className="wizard-guidance-inline">
             <span>Güçlü fiil örnekleri:</span>
             {ACTION_VERBS.tr.map((verb) => <em key={verb}>{verb}</em>)}
@@ -322,7 +436,9 @@ function EducationStep({ document, update }: Props) {
 }
 
 function SkillsStep({ document, update }: Props) {
-  const groupLabels = ["Diller", "Araçlar", "Yöntemler"];
+  // "Diller" burada yer almaz: ek bölümlerdeki Diller bölümüyle aynı şeyi
+  // anlatıyor ve ikisi de doldurulduğunda CV'de iki kez görünüyordu.
+  const groupLabels = ["Araçlar", "Yöntemler"];
   const allSkills = getWizardBlock(document, "skills")?.content;
   const existing = allSkills?.kind === "tags" ? allSkills.groups.flatMap((group) => group.tags) : [];
   const suggestions = extractSkillSuggestions(document.jobDescription, existing, 12, document.targetRole);
@@ -335,7 +451,7 @@ function SkillsStep({ document, update }: Props) {
             key={label}
             label={label}
             value={getSkillGroup(document, label).join(", ")}
-            placeholder={label === "Araçlar" ? "Figma, Excel, React" : label === "Diller" ? "Türkçe, İngilizce" : "Agile, Kullanıcı araştırması"}
+            placeholder={label === "Araçlar" ? "Figma, Excel, PowerBI" : "Agile, Kullanıcı araştırması"}
             hint="Virgülle ayırabilirsin."
             onChange={(value) => update((current) => setSkillGroup(current, label, value.split(",")))}
           />
@@ -355,7 +471,7 @@ function SkillsStep({ document, update }: Props) {
           </div>
         </div>
       ) : (
-        <p className="wizard-note">İlan eklemediğin için Diller, Araçlar ve Yöntemler başlıklarını kullanabilirsin.</p>
+        <p className="wizard-note">İlan eklemediğin için Araçlar ve Yöntemler başlıklarını kullanabilirsin. Konuştuğun diller için ek bölümlerdeki “Diller” adımını kullan.</p>
       )}
     </div>
   );

@@ -117,6 +117,11 @@ export function convertBlockContent(content: BlockContent, kind: BlockKind): Blo
   }
 }
 
+/** Bloğun yalnızca kullanıcı içeriği; başlık dahil değildir. */
+export function blockContentLines(block: ResumeBlock): string[] {
+  return contentToLines(block.content);
+}
+
 function contentToLines(content: BlockContent): string[] {
   switch (content.kind) {
     case "text":
