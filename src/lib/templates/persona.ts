@@ -17,10 +17,18 @@ import type { Locale, ResumeDocument } from "@/types/resume";
 const PLACEHOLDER_PORTRAIT =
   "data:image/svg+xml;base64," +
   btoaSafe(
+    // Düz gri silüet "görsel yüklenemedi" gibi okunuyordu. Yumuşak bir geçiş ve
+    // düşük kontrastlı ton, aynı bilgiyi verirken bozuk değil kasıtlı görünür.
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <rect width="120" height="120" fill="#d7dcd9"/>
-      <circle cx="60" cy="46" r="21" fill="#aab4af"/>
-      <path d="M18 120c0-25 19-40 42-40s42 15 42 40z" fill="#aab4af"/>
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ece7dd"/>
+          <stop offset="1" stop-color="#d9d2c5"/>
+        </linearGradient>
+      </defs>
+      <rect width="120" height="120" fill="url(#bg)"/>
+      <circle cx="60" cy="47" r="19" fill="#bcb3a3"/>
+      <path d="M20 120c0-23 18-37 40-37s40 14 40 37z" fill="#bcb3a3"/>
     </svg>`,
   );
 
