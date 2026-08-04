@@ -7,6 +7,7 @@ import { fontStack } from "@/lib/fonts";
 import { mmToPt } from "@/lib/layout/units";
 import type { AtomRender } from "@/lib/layout/atoms";
 import { hasPortrait, type HeaderSettings, type ResumeDocument, type Theme } from "@/types/resume";
+import { PROFICIENCY_STEPS, proficiencyLevel } from "@/lib/proficiency";
 
 /** Atom çizimi; bloklar, sayfa ayarları ve ATS metni gibi belge alanlarına ihtiyaç duymaz. */
 export type AtomViewDocument = Pick<ResumeDocument, "title" | "locale" | "header" | "theme">;
@@ -31,6 +32,15 @@ export function themeVariables(document: ResumeDocument): CSSProperties {
     "--cv-heading-align": theme.headingAlign,
     "--cv-sidebar-bg": theme.sidebarBackground ?? "transparent",
     "--cv-sidebar-text": theme.sidebarTextColor ?? theme.textColor,
+    /*
+     * Çip renkleri yan sütunun zeminine göre türetilir. `--cv-sidebar-bg`
+     * doğrudan kullanılamaz: şerit yokken `transparent` oluyor ve karışım
+     * saydam bir renk üretiyor — PDF dolguları alfasız çizildiği için bu,
+     * çıktının önizlemeden ayrılması demek. Şerit yoksa kâğıt esas alınır.
+     */
+    "--cv-chip-base": theme.sidebarBackground ?? "#ffffff",
+    /* Şerit varsa onun metin rengi okunur kalmalı; yoksa çip vurgudan türer. */
+    "--cv-chip-ink": theme.sidebarTextColor ?? theme.accent,
     "--cv-band-bg": theme.headerBand ?? "transparent",
     "--cv-band-text": theme.headerBandTextColor ?? theme.textColor,
   } as CSSProperties;
@@ -155,10 +165,22 @@ export function AtomView({ render, document }: { render: AtomRender; document: A
           data-inline={inline}
           data-marker={theme.timelineMarker === "line" || undefined}
         >
-          <div className="cv-entry-main">
-            <span className="cv-entry-title">{item.title}</span>
-            {inline && dates && <span className="cv-entry-dates-inline"> · {dates}</span>}
-            {meta && <span className="cv-entry-org">{meta}</span>}
+          <div className="cv-entry-main" data-order={theme.entryOrder}>
+            {/* Kurum vurgulu yazılırken konumdan ayrılır: sayfaya ritmi veren
+                şey, her kaydın başındaki renkli kurum adının tekrarıdır. */}
+            {meta && theme.organizationColored ? (
+              <span className="cv-entry-org" data-colored>
+                <span className="cv-entry-company">{item.organization}</span>
+                {item.organization && item.location && <span className="cv-entry-place">, {item.location}</span>}
+                {!item.organization && item.location && <span className="cv-entry-place">{item.location}</span>}
+              </span>
+            ) : (
+              meta && <span className="cv-entry-org">{meta}</span>
+            )}
+            <span className="cv-entry-titleline">
+              <span className="cv-entry-title">{item.title}</span>
+              {inline && dates && <span className="cv-entry-dates-inline"> · {dates}</span>}
+            </span>
             {item.url && (
               <span className="cv-entry-url">
                 <a href={item.url.startsWith("http") ? item.url : `https://${item.url}`}>{item.url}</a>
@@ -187,8 +209,35 @@ export function AtomView({ render, document }: { render: AtomRender; document: A
         </div>
       );
 
+    case "achievementRow":
+      return (
+        <div
+          className="cv-achievements"
+          style={{ gridTemplateColumns: `repeat(${render.columns}, minmax(0, 1fr))` }}
+        >
+          {render.items.map((item) => (
+            <div className="cv-achievement" key={item.id}>
+              {item.title && <span className="cv-achievement-title">{item.title}</span>}
+              {item.text && <span className="cv-achievement-text">{item.text}</span>}
+            </div>
+          ))}
+        </div>
+      );
+
     case "tagGroup": {
       const { group } = render;
+      if (theme.tagStyle === "pill" || theme.tagStyle === "outline") {
+        return (
+          <div className="cv-tags" data-style={theme.tagStyle}>
+            {group.label && <span className="cv-tags-label">{group.label}</span>}
+            <span className="cv-tag-list">
+              {group.tags.map((tag, index) => (
+                <span className="cv-tag" key={index}>{tag}</span>
+              ))}
+            </span>
+          </div>
+        );
+      }
       return (
         <p className="cv-tags">
           {group.label && <span className="cv-tags-label">{group.label}: </span>}
@@ -199,17 +248,30 @@ export function AtomView({ render, document }: { render: AtomRender; document: A
 
     case "pair": {
       const { pair } = render;
+      // Çubuk yalnızca seviye gerçekten çözümlenebiliyorsa çizilir; sertifika
+      // gibi kayıtlarda `detail` kurum adıdır ve metin olarak kalması gerekir.
+      const level = theme.pairStyle === "meter" ? proficiencyLevel(pair.detail) : null;
       return (
         <div className="cv-pair">
           <span className="cv-pair-main">
             <span className="cv-pair-name">{pair.name}</span>
-            {pair.detail && <span className="cv-pair-detail"> — {pair.detail}</span>}
+            {pair.detail && level === null && <span className="cv-pair-detail"> — {pair.detail}</span>}
             {pair.url && (
               <span className="cv-entry-url">
                 <a href={pair.url.startsWith("http") ? pair.url : `https://${pair.url}`}>{pair.url}</a>
               </span>
             )}
           </span>
+          {level !== null && (
+            <span className="cv-pair-meter">
+              <span className="cv-meter-label">{pair.detail}</span>
+              <span className="cv-meter" aria-hidden="true">
+                {Array.from({ length: PROFICIENCY_STEPS }, (_, step) => (
+                  <span className="cv-meter-step" key={step} data-on={step < level || undefined} />
+                ))}
+              </span>
+            </span>
+          )}
           {pair.meta && <span className="cv-pair-meta">{pair.meta}</span>}
         </div>
       );

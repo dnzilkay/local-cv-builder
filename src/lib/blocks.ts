@@ -16,6 +16,7 @@ export const blockKindLabels: Record<Locale, Record<BlockKind, string>> = {
     tags: "Etiket grupları",
     pairs: "Ad–detay listesi",
     bullets: "Madde listesi",
+    achievements: "Öne çıkanlar",
   },
   en: {
     text: "Free text",
@@ -23,6 +24,7 @@ export const blockKindLabels: Record<Locale, Record<BlockKind, string>> = {
     tags: "Tag groups",
     pairs: "Name–detail list",
     bullets: "Bullet list",
+    achievements: "Key achievements",
   },
 };
 
@@ -33,6 +35,7 @@ export const blockKindHints: Record<Locale, Record<BlockKind, string>> = {
     tags: "Yetkinlikler, araçlar, teknolojiler",
     pairs: "Sertifikalar, diller, ödüller, referanslar",
     bullets: "İlgi alanları, kısa notlar",
+    achievements: "Başarılar, güçlü yönler — yan yana kartlar",
   },
   en: {
     text: "Summary, about, short note",
@@ -40,6 +43,7 @@ export const blockKindHints: Record<Locale, Record<BlockKind, string>> = {
     tags: "Skills, tools, technologies",
     pairs: "Certifications, languages, awards, references",
     bullets: "Interests, short notes",
+    achievements: "Achievements, strengths — side-by-side cards",
   },
 };
 
@@ -55,6 +59,8 @@ export function createEmptyContent(kind: BlockKind): BlockContent {
       return { kind, pairs: [{ id: uid(), name: "", detail: "", meta: "", url: "" }] };
     case "bullets":
       return { kind, bullets: [{ id: uid(), text: "" }] };
+    case "achievements":
+      return { kind, items: [{ id: uid(), title: "", text: "" }], columns: 2 };
   }
 }
 
@@ -114,6 +120,12 @@ export function convertBlockContent(content: BlockContent, kind: BlockKind): Blo
           highlights: [],
         })),
       };
+    case "achievements":
+      return {
+        kind,
+        columns: 2,
+        items: (lines.length ? lines : [""]).map((line) => ({ id: uid(), title: line, text: "" })),
+      };
   }
 }
 
@@ -141,6 +153,10 @@ function contentToLines(content: BlockContent): string[] {
         [item.title, item.organization].filter(Boolean).join(" — "),
         ...item.highlights.filter(Boolean),
       ]);
+    case "achievements":
+      return content.items
+        .map((item) => [item.title, item.text].filter(Boolean).join(" — "))
+        .filter(Boolean);
   }
 }
 

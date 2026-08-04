@@ -79,7 +79,9 @@ function sameMeasuredAtom(
     case "timelineHead":
       return (
         before.theme.dateAlign === after.theme.dateAlign &&
-        before.theme.timelineMarker === after.theme.timelineMarker
+        before.theme.timelineMarker === after.theme.timelineMarker &&
+        before.theme.entryOrder === after.theme.entryOrder &&
+        before.theme.organizationColored === after.theme.organizationColored
       );
     case "timelineBullet":
       return (
@@ -88,9 +90,13 @@ function sameMeasuredAtom(
       );
     case "bullet":
       return before.theme.bulletChar === after.theme.bulletChar;
-    case "paragraph":
+    case "achievementRow":
+      return before.theme.accent === after.theme.accent;
     case "tagGroup":
+      return before.theme.tagStyle === after.theme.tagStyle;
     case "pair":
+      return before.theme.pairStyle === after.theme.pairStyle;
+    case "paragraph":
       return true;
   }
 }

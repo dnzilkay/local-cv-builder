@@ -41,7 +41,13 @@
 }
 
 .cv-header[data-align="center"] { text-align: center; }
-.cv-header[data-align="center"] .cv-header-with-photo { justify-content: center; }
+.cv-header[data-align="center"] .cv-header-with-photo {
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 0.85em;
+}
 
 .cv-header-with-photo {
   align-items: center;
@@ -51,10 +57,18 @@
 
 .cv-header-with-photo[data-photo="right"] { flex-direction: row-reverse; }
 .cv-header-with-photo .cv-header-text { flex: 1; min-width: 0; }
+.cv-header[data-align="center"] .cv-header-with-photo .cv-header-text { flex: none; width: 100%; }
 
 .cv-photo {
   flex: none;
   object-fit: cover;
+  border: 2px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.cv-header[data-banded] .cv-photo {
+  border: 2.5px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
 }
 
 .cv-photo[data-shape="circle"] { border-radius: 50%; }
@@ -153,21 +167,20 @@
   opacity: 0.92;
 }
 
-/* Koyu yan şeritte metin okunur kalmalı. */
-.cv-column[data-slot="side"] :where(.cv-heading, .cv-paragraph, .cv-bullet-text, .cv-tags, .cv-pair, .cv-entry-head),
-.cv-surface[data-slot="side"] :where(.cv-heading, .cv-paragraph, .cv-bullet-text, .cv-tags, .cv-pair, .cv-entry-head),
-.doc-thumb-column[data-slot="side"] :where(.cv-heading, .cv-paragraph, .cv-bullet-text, .cv-tags, .cv-pair, .cv-entry-head) {
+/*
+ * Koyu yan şeritte metin okunur kalmalı. Kapsayıcıya renk vermek yetmiyor: kendi
+ * rengini yazan her alt parça (kart metni, çift detayı, seviye etiketi) burada
+ * ayrıca sayılmalı, yoksa lacivert zeminde koyu gri metin olarak kalıyor.
+ */
+.cv-column[data-slot="side"] :where(.cv-heading, .cv-paragraph, .cv-bullet-text, .cv-tags, .cv-pair, .cv-entry-head, .cv-achievement-text, .cv-pair-detail),
+.cv-surface[data-slot="side"] :where(.cv-heading, .cv-paragraph, .cv-bullet-text, .cv-tags, .cv-pair, .cv-entry-head, .cv-achievement-text, .cv-pair-detail),
+.doc-thumb-column[data-slot="side"] :where(.cv-heading, .cv-paragraph, .cv-bullet-text, .cv-tags, .cv-pair, .cv-entry-head, .cv-achievement-text, .cv-pair-detail) {
   color: var(--cv-sidebar-text);
 }
 
-.cv-column[data-slot="side"] .cv-entry-org,
-.cv-column[data-slot="side"] .cv-entry-dates,
-.cv-column[data-slot="side"] .cv-pair-meta,
-.cv-surface[data-slot="side"] .cv-entry-org,
-.cv-surface[data-slot="side"] .cv-entry-dates,
-.cv-surface[data-slot="side"] .cv-pair-meta,
-.doc-thumb-column[data-slot="side"] .cv-entry-org,
-.doc-thumb-column[data-slot="side"] .cv-pair-meta {
+.cv-column[data-slot="side"] :where(.cv-entry-org, .cv-entry-dates, .cv-pair-meta, .cv-meter-label, .cv-entry-place, .cv-tags-label),
+.cv-surface[data-slot="side"] :where(.cv-entry-org, .cv-entry-dates, .cv-pair-meta, .cv-meter-label, .cv-entry-place, .cv-tags-label),
+.doc-thumb-column[data-slot="side"] :where(.cv-entry-org, .cv-entry-dates, .cv-pair-meta, .cv-meter-label, .cv-entry-place, .cv-tags-label) {
   color: var(--cv-sidebar-text);
   opacity: 0.75;
 }
@@ -205,7 +218,16 @@
 }
 
 .cv-entry-head[data-inline="true"] { display: block; }
-.cv-entry-main { display: block; }
+/*
+ * Kurum ile unvanın sırası şablona göre değişir. DOM'da kurum önce yazılır,
+ * `titleFirst` düzeninde CSS ile yer değiştirirler; böylece iki sıralama da
+ * aynı işaretlemeden çıkar ve ATS metin akışı tek bir yapıda kalır.
+ */
+.cv-entry-main { display: flex; flex-direction: column; }
+.cv-entry-main[data-order="titleFirst"] .cv-entry-titleline { order: 1; }
+.cv-entry-main[data-order="titleFirst"] .cv-entry-org { order: 2; }
+.cv-entry-main[data-order="titleFirst"] .cv-entry-url { order: 3; }
+.cv-entry-main[data-order="organizationFirst"] .cv-entry-org { font-size: 0.95em; }
 .cv-entry-title { font-weight: 700; }
 .cv-entry-org { display: block; color: var(--cv-muted); }
 .cv-entry-url { display: block; color: var(--cv-accent); }
@@ -221,7 +243,71 @@
 .cv-bullet-text { flex: 1; }
 .cv-bullet[data-continuation] .cv-bullet-mark { visibility: hidden; }
 
+/*
+ * Öne çıkanlar ızgarası. Bir satır tek atomdur: yan yana duran kartlar birlikte
+ * ölçülür ve birlikte sayfaya yerleşir. Sütun sayısı satır atomundan gelir.
+ */
+.cv-achievements { display: grid; gap: 0.9em; }
+.cv-achievement { display: flex; flex-direction: column; gap: 0.2em; }
+.cv-achievement-title { color: var(--cv-accent); font-weight: 700; }
+.cv-achievement-text { color: var(--cv-text); }
+.cv-column[data-slot="side"] .cv-achievement-title,
+.cv-surface[data-slot="side"] .cv-achievement-title,
+.doc-thumb-column[data-slot="side"] .cv-achievement-title {
+  color: var(--cv-sidebar-text);
+}
+
 .cv-tags-label { font-weight: 700; }
+.cv-entry-company { color: var(--cv-accent); font-weight: 600; }
+.cv-entry-place { color: var(--cv-muted); }
+
+/*
+ * Çip görünümü. Dolgu ve köşe yarıçapı PDF'e olduğu gibi taşınır; ölçü
+ * `em` üzerinden verildiği için şablonun punto seçimiyle birlikte ölçeklenir.
+ */
+.cv-tags[data-style="pill"],
+.cv-tags[data-style="outline"] { display: block; }
+.cv-tags[data-style="pill"] .cv-tags-label,
+.cv-tags[data-style="outline"] .cv-tags-label {
+  color: var(--cv-muted);
+  display: block;
+  font-size: 0.9em;
+  margin-bottom: 0.3em;
+}
+.cv-tag-list { display: flex; flex-wrap: wrap; gap: 0.3em; }
+/*
+ * Karışımlar saydam değil opak: PDF dolguları alfa olmadan çizildiği için
+ * yarı saydam bir zemin çıktıda tam doygun görünürdü. Kâğıtla karıştırarak
+ * aynı sonucu opak biçimde üretiyoruz.
+ */
+.cv-tag {
+  background: color-mix(in srgb, var(--cv-accent) 12%, #ffffff);
+  border-radius: 0.9em;
+  color: var(--cv-text);
+  padding: 0.16em 0.6em;
+}
+/* Koyu yan şeritte %12 vurgu okunmaz kalıyor; orada zemin metin renginden türetilir. */
+.cv-column[data-slot="side"] .cv-tags[data-style="pill"] .cv-tag,
+.cv-surface[data-slot="side"] .cv-tags[data-style="pill"] .cv-tag,
+.doc-thumb-column[data-slot="side"] .cv-tags[data-style="pill"] .cv-tag {
+  background: color-mix(in srgb, var(--cv-chip-ink) 16%, var(--cv-chip-base));
+  color: var(--cv-sidebar-text);
+}
+
+/* Çerçeveli çip: zemin yerine ince kenarlık. Kenarlıklar PDF'e çizgi olarak taşınır. */
+.cv-tags[data-style="outline"] .cv-tag {
+  background: transparent;
+  border: 1pt solid color-mix(in srgb, var(--cv-accent) 45%, #ffffff);
+  border-radius: 0.25em;
+  color: var(--cv-text);
+  padding: 0.14em 0.5em;
+}
+.cv-column[data-slot="side"] .cv-tags[data-style="outline"] .cv-tag,
+.cv-surface[data-slot="side"] .cv-tags[data-style="outline"] .cv-tag,
+.doc-thumb-column[data-slot="side"] .cv-tags[data-style="outline"] .cv-tag {
+  border-color: color-mix(in srgb, var(--cv-chip-ink) 40%, var(--cv-chip-base));
+  color: var(--cv-sidebar-text);
+}
 
 .cv-pair {
   display: flex;
@@ -232,6 +318,23 @@
 .cv-pair-name { font-weight: 700; }
 .cv-pair-detail { color: var(--cv-text); }
 .cv-pair-meta { color: var(--cv-muted); flex: none; white-space: nowrap; }
+
+.cv-pair-meter { align-items: center; display: flex; flex: none; gap: 0.5em; }
+.cv-meter-label { color: var(--cv-muted); font-size: 0.9em; }
+.cv-meter { display: flex; gap: 0.2em; }
+.cv-meter-step {
+  background: color-mix(in srgb, var(--cv-muted) 30%, #ffffff);
+  border-radius: 0.25em;
+  display: block;
+  height: 0.5em;
+  width: 0.9em;
+}
+.cv-meter-step[data-on] { background: var(--cv-accent); }
+.cv-column[data-slot="side"] .cv-meter-step[data-on],
+.cv-surface[data-slot="side"] .cv-meter-step[data-on],
+.doc-thumb-column[data-slot="side"] .cv-meter-step[data-on] {
+  background: var(--cv-sidebar-text);
+}
 
 /* Sayfa katmanı */
 

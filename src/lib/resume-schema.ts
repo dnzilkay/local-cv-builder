@@ -34,6 +34,7 @@ const pairItemSchema = z.object({
 });
 
 const bulletItemSchema = z.object({ id, text: safeText });
+const achievementItemSchema = z.object({ id, title: shortText, text: safeText });
 
 const blockContentSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("text"), text: safeText }),
@@ -41,6 +42,12 @@ const blockContentSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("tags"), groups: z.array(tagGroupSchema).max(40) }),
   z.object({ kind: z.literal("pairs"), pairs: z.array(pairItemSchema).max(80) }),
   z.object({ kind: z.literal("bullets"), bullets: z.array(bulletItemSchema).max(80) }),
+  z.object({
+    kind: z.literal("achievements"),
+    items: z.array(achievementItemSchema).max(24),
+    // Eski belgelerde bu alan yok; varsayılan olmadan okuma başarısız olurdu.
+    columns: z.union([z.literal(1), z.literal(2), z.literal(3)]).default(2),
+  }),
 ]);
 
 const blockStyleSchema = z.object({
@@ -97,6 +104,10 @@ export const themeSchema = z.object({
   headerBand: color.nullable().default(null),
   headerBandTextColor: color.nullable().default(null),
   timelineMarker: z.enum(["none", "line"]).default("none"),
+  tagStyle: z.enum(["inline", "pill", "outline"]).default("inline"),
+  pairStyle: z.enum(["text", "meter"]).default("text"),
+  organizationColored: z.boolean().default(false),
+  entryOrder: z.enum(["titleFirst", "organizationFirst"]).default("titleFirst"),
 });
 
 export const pageSchema = z.object({

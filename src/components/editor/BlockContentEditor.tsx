@@ -6,6 +6,7 @@ import { createTimelineItem, moveItem, uid } from "@/lib/blocks";
 import { ACTION_VERBS, appendBulletStarter } from "@/lib/bullet-assistant";
 import { SAFE_TEXT_MAX_LENGTH } from "@/lib/limits";
 import type {
+  AchievementItem,
   BlockContent,
   BulletItem,
   PairItem,
@@ -55,6 +56,15 @@ export function BlockContentEditor({ content, locale, onChange }: Props) {
           bullets={content.bullets}
           locale={locale}
           onChange={(bullets) => onChange({ ...content, bullets })}
+        />
+      );
+    case "achievements":
+      return (
+        <AchievementsEditor
+          items={content.items}
+          columns={content.columns}
+          locale={locale}
+          onChange={(patch) => onChange({ ...content, ...patch })}
         />
       );
   }
@@ -314,11 +324,96 @@ function BulletsEditor({
   );
 }
 
+/**
+ * Öne çıkanlar düzenleyicisi. Kartlar kısa olduğu için her kart tek satırda
+ * başlık + açıklama olarak düzenlenir; ayrı bir kart penceresi açmak bu kadar
+ * kısa içerik için gereksiz tıklama üretiyordu.
+ */
+function AchievementsEditor({
+  items,
+  columns,
+  locale,
+  onChange,
+}: {
+  items: AchievementItem[];
+  columns: 1 | 2 | 3;
+  locale: Locale;
+  onChange: (patch: { items?: AchievementItem[]; columns?: 1 | 2 | 3 }) => void;
+}) {
+  const text = contentText[locale];
+  const patchItem = (index: number, patch: Partial<AchievementItem>) =>
+    onChange({ items: items.map((item, at) => (at === index ? { ...item, ...patch } : item)) });
+
+  return (
+    <div className="stack-sm">
+      <label className="field">
+        <span>{text.perRow}</span>
+        <select
+          value={columns}
+          onChange={(event) => onChange({ columns: Number(event.target.value) as 1 | 2 | 3 })}
+        >
+          <option value={1}>1</option>
+          <option value={2}>2</option>
+          <option value={3}>3</option>
+        </select>
+      </label>
+
+      {items.map((item, index) => (
+        <div className="editor-card" key={item.id}>
+          <SortableCardHeader
+            title={item.title.trim() || text.untitledAchievement}
+            locale={locale}
+            onMoveUp={() => onChange({ items: moveItem(items, index, index - 1) })}
+            onMoveDown={() => onChange({ items: moveItem(items, index, index + 1) })}
+            onRemove={() =>
+              onChange({
+                // Son kart silinince blok boş kalmasın; yerine boş bir kart konur.
+                items: items.length > 1
+                  ? items.filter((_, at) => at !== index)
+                  : [{ id: uid(), title: "", text: "" }],
+              })
+            }
+          />
+          <Field
+            label={text.achievementTitle}
+            value={item.title}
+            placeholder={text.achievementTitlePlaceholder}
+            onChange={(title) => patchItem(index, { title })}
+          />
+          <TextArea
+            label={text.achievementText}
+            rows={3}
+            value={item.text}
+            placeholder={text.achievementTextPlaceholder}
+            onChange={(value) => patchItem(index, { text: value })}
+          />
+        </div>
+      ))}
+
+      <button
+        type="button"
+        className="secondary-button"
+        onClick={() => onChange({ items: [...items, { id: uid(), title: "", text: "" }] })}
+      >
+        {text.addAchievement}
+      </button>
+    </div>
+  );
+}
+
 const contentText = {
   tr: {
     text: "Metin", textPlaceholder: "Boş satır bırakarak yeni paragraf başlatabilirsin.", characterHint: (count: number) => `${count} / ${SAFE_TEXT_MAX_LENGTH} karakter · boş satır yeni paragraf açar`, untitledEntry: "Adsız kayıt", title: "Başlık", organization: "Kurum", start: "Başlangıç", startPlaceholder: "Oca 2024", end: "Bitiş", present: "Devam", location: "Konum", link: "Bağlantı", bulletsPerLine: "Maddeler · her satır bir madde", addEntry: "Kayıt ekle", bulletRecommendation: "Sonuç odaklı 2–4 madde önerilir.", bulletStats: (count: number, longest: number, shorten: boolean) => `${count} madde · en uzunu ${longest} karakter${shorten ? ", kısaltmayı düşün." : ""}`, bulletAssistant: "Madde yardımcısı", bulletFormula: "Fiil + katkı + ölçülebilir sonuç", bulletAssistantHint: "Bir fiil seç; yeni maddeye yalnızca başlangıcı eklenir. Devamını kendi deneyimine göre yaz.", startWithVerb: (verb: string) => `${verb} ile madde başlat`, untitledGroup: "Adsız grup", groupName: "Grup adı", groupNamePlaceholder: "Diller", tagsCommaSeparated: "Etiketler · virgülle ayır", tags: (count: number) => `${count} etiket`, addGroup: "Grup ekle", name: "Ad", detail: "Detay", rightSideInfo: "Sağdaki bilgi", bullets: (count: number) => `${count} madde`,
+    perRow: "Satır başına kart", untitledAchievement: "Adsız başarı", achievementTitle: "Başlık",
+    achievementTitlePlaceholder: "Gelir artışı", achievementText: "Açıklama",
+    achievementTextPlaceholder: "Ne yaptın ve sonucu ne oldu? Bir iki cümle yeter.",
+    addAchievement: "Kart ekle",
   },
   en: {
     text: "Text", textPlaceholder: "Leave a blank line to start a new paragraph.", characterHint: (count: number) => `${count} / ${SAFE_TEXT_MAX_LENGTH} characters · a blank line starts a new paragraph`, untitledEntry: "Untitled entry", title: "Title", organization: "Organization", start: "Start", startPlaceholder: "Jan 2024", end: "End", present: "Present", location: "Location", link: "Link", bulletsPerLine: "Bullets · one per line", addEntry: "Add entry", bulletRecommendation: "Two to four outcome-focused bullets are recommended.", bulletStats: (count: number, longest: number, shorten: boolean) => `${count} bullet${count === 1 ? "" : "s"} · longest is ${longest} characters${shorten ? "; consider shortening it." : ""}`, bulletAssistant: "Bullet helper", bulletFormula: "Verb + contribution + measurable result", bulletAssistantHint: "Choose a verb to add only the start of a new bullet, then complete it with your own experience.", startWithVerb: (verb: string) => `Start a bullet with ${verb}`, untitledGroup: "Untitled group", groupName: "Group name", groupNamePlaceholder: "Languages", tagsCommaSeparated: "Tags · comma separated", tags: (count: number) => `${count} tag${count === 1 ? "" : "s"}`, addGroup: "Add group", name: "Name", detail: "Detail", rightSideInfo: "Right-side info", bullets: (count: number) => `${count} bullet${count === 1 ? "" : "s"}`,
+    perRow: "Cards per row", untitledAchievement: "Untitled achievement", achievementTitle: "Title",
+    achievementTitlePlaceholder: "Revenue growth", achievementText: "Description",
+    achievementTextPlaceholder: "What did you do and what came of it? A sentence or two is enough.",
+    addAchievement: "Add card",
   },
 } as const;

@@ -138,13 +138,27 @@ export async function exportResumePdf({
 
         // Arka planlar ve görseller metnin altında kalsın diye önce çizilir.
         for (const fill of extractFills(element)) {
+          const fillX = columnLeft + fill.x;
+          const fillY = geometry.height - (atomTop + fill.y) - fill.height;
+          const color = rgb(fill.color.r, fill.color.g, fill.color.b);
+          // Görsellerdeki ile aynı yol: yuvarlatılmış yol kırpma alanı yapılır ve
+          // dolgu onun içine çizilir. Ayrı bir dolgu operatörüne gerek kalmaz.
+          if (fill.radius > 0) {
+            page.pushOperators(
+              pushGraphicsState(),
+              ...roundedRectPath(fillX, fillY, fill.width, fill.height, fill.radius),
+              clip(),
+              endPath(),
+            );
+          }
           page.drawRectangle({
-            x: columnLeft + fill.x,
-            y: geometry.height - (atomTop + fill.y) - fill.height,
+            x: fillX,
+            y: fillY,
             width: fill.width,
             height: fill.height,
-            color: rgb(fill.color.r, fill.color.g, fill.color.b),
+            color,
           });
+          if (fill.radius > 0) page.pushOperators(popGraphicsState());
         }
 
         for (const image of extractImages(element)) {
