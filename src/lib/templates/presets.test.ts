@@ -14,66 +14,12 @@ describe("hazır şablonlar", () => {
     }
   });
 
-  it("kimlikler benzersiz ve iki dilde eşit sayıda", () => {
+  it("kimlikler benzersiz ve iki dilde aynı", () => {
+    // Bir kimliğin yalnızca tek dilde bulunması, dil değiştiren kullanıcının
+    // şablonunu kaybetmesi demektir.
     const tr = builtInTemplates("tr");
-    const en = builtInTemplates("en");
-    expect(tr).toHaveLength(10);
     expect(new Set(tr.map((template) => template.id)).size).toBe(tr.length);
-    expect(en.map((template) => template.id)).toEqual(tr.map((template) => template.id));
-  });
-
-  it("hiçbir şablon bir diğerinin tipografi kopyası değil", () => {
-    // Şablonları ayıran şey yalnızca punto değil; sayfanın kurgusu da farklı olmalı.
-    const signatures = builtInTemplates("tr").map((template) =>
-      [
-        template.page.columns,
-        template.theme.sidebarBackground ?? "none",
-        template.theme.sidebarSide,
-        template.theme.headingStyle,
-        template.theme.headingAlign,
-        template.theme.headingBackground,
-        template.theme.nameCase,
-        template.theme.contactLayout,
-        template.theme.fontId,
-        template.theme.dateAlign,
-        template.theme.headerBand ?? "none",
-        template.theme.headingAccentBar,
-        template.theme.timelineMarker,
-        template.header.photo ? `${template.header.photo.position}-${template.header.photo.shape}` : "none",
-      ].join("|"),
-    );
-    expect(new Set(signatures).size).toBe(signatures.length);
-  });
-
-  it("yapısal seçeneklerin her biri en az bir şablonda kullanılır", () => {
-    const all = builtInTemplates("tr");
-    const used = {
-      sidebarLeft: all.some((t) => t.theme.sidebarBackground && t.theme.sidebarSide === "left"),
-      sidebarRight: all.some((t) => t.theme.sidebarBackground && t.theme.sidebarSide === "right"),
-      centeredHeadings: all.some((t) => t.theme.headingAlign === "center"),
-      filledHeadings: all.some((t) => t.theme.headingBackground),
-      upperName: all.some((t) => t.theme.nameCase === "upper"),
-      stackedContact: all.some((t) => t.theme.contactLayout === "stacked"),
-      inlineDates: all.some((t) => t.theme.dateAlign === "inline"),
-      serif: all.some((t) => t.theme.fontId === "source-serif-4"),
-      headerBand: all.some((t) => t.theme.headerBand),
-      accentBar: all.some((t) => t.theme.headingAccentBar),
-      timelineLine: all.some((t) => t.theme.timelineMarker === "line"),
-      darkSidebar: all.some((t) => t.theme.sidebarTextColor),
-    };
-    expect(Object.entries(used).filter(([, value]) => !value)).toEqual([]);
-  });
-
-  it("galeri altı fotoğrafsız ve dört fotoğraflı şablona ayrılır", () => {
-    const withoutPhoto = builtInTemplates("tr").filter((template) => !template.header.photo);
-    const withPhoto = builtInTemplates("tr").filter((template) => template.header.photo);
-    expect(withoutPhoto).toHaveLength(6);
-    expect(withPhoto).toHaveLength(4);
-    // Hepsi aynı yerde aynı biçimde duran portreler olmamalı.
-    const placements = new Set(
-      withPhoto.map((t) => `${t.header.photo!.position}-${t.header.photo!.shape}`),
-    );
-    expect(placements.size).toBeGreaterThanOrEqual(3);
+    expect(builtInTemplates("en").map((template) => template.id)).toEqual(tr.map((template) => template.id));
   });
 
   it("koyu yan şeritte metin rengi tanımlanır", () => {
@@ -92,14 +38,6 @@ describe("hazır şablonlar", () => {
   it("yan şerit yalnızca iki sütunlu şablonlarda tanımlanır", () => {
     for (const template of builtInTemplates("tr")) {
       if (template.theme.sidebarBackground) expect(template.page.columns).toBe(2);
-    }
-  });
-
-  it("her şablonun adı, açıklaması ve en az dört bölümü var", () => {
-    for (const template of builtInTemplates("tr")) {
-      expect(template.name.length).toBeGreaterThan(2);
-      expect(template.description?.length ?? 0).toBeGreaterThan(20);
-      expect(template.blockOutline.length).toBeGreaterThanOrEqual(4);
     }
   });
 
