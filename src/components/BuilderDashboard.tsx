@@ -22,6 +22,7 @@ import {
   saveDocument,
   type DocumentSummary,
 } from "@/lib/db";
+import { emptyDraftIds, findReusableDraft } from "@/lib/drafts";
 import { applyTemplate, downloadBytes } from "@/lib/packages";
 import { getLocalePreference, setLocalePreference } from "@/lib/preferences";
 import { startWizard } from "@/lib/wizard";
@@ -52,6 +53,8 @@ export function BuilderDashboard() {
   const [preview, setPreview] = useState<ResumeDocument | null>(null);
   const [variantSource, setVariantSource] = useState<ResumeDocument | null>(null);
   const text = dashboardText[locale];
+  /** Hiç doldurulmadan bırakılmış sihirbaz taslakları; listeyi gereksiz şişirirler. */
+  const emptyDraftCount = emptyDraftIds(Object.values(loaded)).length;
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -94,7 +97,10 @@ export function BuilderDashboard() {
     setCreatingWizard(true);
     setStatus("");
     try {
-      const document = await saveDocument(startWizard(createBlankDocument(locale)));
+      // Yarım bırakılmış boş bir taslak varsa yeni kayıt açmak yerine ona dönülür;
+      // birikmenin asıl kaynağı her başlatmada yeni belge oluşturmaktı.
+      const reusable = findReusableDraft(Object.values(loaded));
+      const document = reusable ?? (await saveDocument(startWizard(createBlankDocument(locale))));
       router.push(`/builder/wizard/${document.id}`);
     } catch (error) {
       setStatus(locale === "tr" && error instanceof Error ? error.message : text.wizardCreateFailed);
@@ -211,6 +217,16 @@ export function BuilderDashboard() {
     await refresh();
   }
 
+  /** Hiç doldurulmamış sihirbaz taslaklarını siler. */
+  async function clearEmptyDrafts() {
+    const ids = emptyDraftIds(Object.values(loaded));
+    if (ids.length === 0) return;
+    if (!window.confirm(text.confirmClearDrafts(ids.length))) return;
+    await Promise.all(ids.map((id) => deleteDocument(id)));
+    await refresh();
+    setStatus(text.draftsCleared(ids.length));
+  }
+
   async function clearAll() {
     if (
       !window.confirm(
@@ -296,6 +312,11 @@ export function BuilderDashboard() {
             <h2>{text.localDocuments}</h2>
           <div className="section-title-actions">
             <span>{text.documentCount(documents.length)}</span>
+            {emptyDraftCount > 0 && (
+              <button type="button" className="small-button" onClick={() => void clearEmptyDrafts()}>
+                {text.clearDrafts(emptyDraftCount)}
+              </button>
+            )}
             <input
               ref={importInputRef}
               type="file"
@@ -443,7 +464,10 @@ const dashboardText = {
     localOnly: "Yalnızca bu cihazda", resumes: "CV’lerin", localDescription: "Hesap yok, sunucu yok. Belgelerin yalnızca bu tarayıcıda kalır.", languageSelection: "Dil seçimi", createNew: "Yeni CV oluştur",
     recommended: "Önerilen başlangıç", wizardTitle: "Sorularla CV’ni oluştur", wizardHint: "Önce içeriğini birlikte ortaya çıkaralım; tasarımı en sonda kendi bilgilerinle seç.", wizardStart: "Sihirbazı başlat", wizardCreating: "Hazırlanıyor…", wizardCreateFailed: "Sihirbaz taslağı oluşturulamadı.", wizardDraft: (step: number) => `Sihirbaz taslağı · Adım ${step}`, wizardContinue: "Sihirbaza devam et",
     chooseTemplate: "Alternatif: şablonla başla", templateHint: "Doğrudan editöre geçmek istiyorsan bir tasarım seç.", useSample: "Örnek içerikle doldur", showTemplates: "Şablonları göster", hideTemplates: "Şablonları gizle", startWithTemplate: "Bu şablonla başla",
-    localDocuments: "Yerel belgeler", documentCount: (count: number) => `${count} belge`, restoreBackup: "Yedeği yükle", importJsonResume: "JSON Resume içe aktar", backupAll: "Tümünü yedekle", deleteAll: "Tümünü sil",
+    localDocuments: "Yerel belgeler", documentCount: (count: number) => `${count} belge`,
+    clearDrafts: (count: number) => `${count} boş taslağı temizle`,
+    confirmClearDrafts: (count: number) => `Hiç doldurulmamış ${count} taslak silinecek. Devam edilsin mi?`,
+    draftsCleared: (count: number) => `${count} boş taslak silindi.`, restoreBackup: "Yedeği yükle", importJsonResume: "JSON Resume içe aktar", backupAll: "Tümünü yedekle", deleteAll: "Tümünü sil",
     noResumes: "Henüz CV yok.", noResumesHint: "Sihirbazla ilk CV’ni oluşturabilir veya alternatif olarak bir şablon seçebilirsin.", enlargePreview: (title: string) => `${title} önizlemesini büyüt`, documentActions: (title: string) => `${title} belge işlemleri`, brokenDocument: "Bu belge güncel biçime taşınamadı", noTargetRole: "Hedef pozisyon belirtilmedi", blockCount: (count: number) => `${count} bölüm`, unreadableCannotBackup: "Okunamayan belge yedeklenemez", unreadableCannotExport: "Okunamayan belge dışa aktarılamaz", exportJsonResumeHint: "Standart JSON Resume dosyasını indir", backup: "Yedekle", jsonResume: "JSON Resume", duplicate: "Çoğalt", tailorToJob: "İlana uyarla", delete: "Sil", edit: "Düzenle",
   },
   en: {
@@ -455,7 +479,10 @@ const dashboardText = {
     localOnly: "Only on this device", resumes: "Your resumes", localDescription: "No account, no server. Documents stay in your browser's IndexedDB.", languageSelection: "Language selection", createNew: "Create a new resume",
     recommended: "Recommended start", wizardTitle: "Build your resume with guided questions", wizardHint: "Shape the content first, then choose a design using your own information.", wizardStart: "Start the wizard", wizardCreating: "Preparing…", wizardCreateFailed: "The wizard draft could not be created.", wizardDraft: (step: number) => `Wizard draft · Step ${step}`, wizardContinue: "Continue wizard",
     chooseTemplate: "Alternative: start with a template", templateHint: "Choose a design if you want to go straight to the editor.", useSample: "Fill with sample content", showTemplates: "Show templates", hideTemplates: "Hide templates", startWithTemplate: "Start with this template",
-    localDocuments: "Local documents", documentCount: (count: number) => `${count} document${count === 1 ? "" : "s"}`, restoreBackup: "Restore backup", importJsonResume: "Import JSON Resume", backupAll: "Back up all", deleteAll: "Delete all",
+    localDocuments: "Local documents", documentCount: (count: number) => `${count} document${count === 1 ? "" : "s"}`,
+    clearDrafts: (count: number) => `Clear ${count} empty draft${count === 1 ? "" : "s"}`,
+    confirmClearDrafts: (count: number) => `${count} draft${count === 1 ? "" : "s"} you never filled in will be deleted. Continue?`,
+    draftsCleared: (count: number) => `Deleted ${count} empty draft${count === 1 ? "" : "s"}.`, restoreBackup: "Restore backup", importJsonResume: "Import JSON Resume", backupAll: "Back up all", deleteAll: "Delete all",
     noResumes: "No resumes yet.", noResumesHint: "Build your first resume with the wizard or choose a template as an alternative.", enlargePreview: (title: string) => `Enlarge preview of ${title}`, documentActions: (title: string) => `Actions for ${title}`, brokenDocument: "This document could not be migrated", noTargetRole: "No target role", blockCount: (count: number) => `${count} section${count === 1 ? "" : "s"}`, unreadableCannotBackup: "An unreadable document cannot be backed up", unreadableCannotExport: "An unreadable document cannot be exported", exportJsonResumeHint: "Download the standard JSON Resume file", backup: "Back up", jsonResume: "JSON Resume", duplicate: "Duplicate", tailorToJob: "Tailor to job", delete: "Delete", edit: "Edit",
   },
 } as const;

@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { createBlankDocument } from "@/lib/defaults";
-import { saveDocument } from "@/lib/db";
+import { loadAllDocuments, saveDocument } from "@/lib/db";
+import { findReusableDraft } from "@/lib/drafts";
 import { getLocalePreference, setLocalePreference } from "@/lib/preferences";
 import { startWizard } from "@/lib/wizard";
 import type { Locale } from "@/types/resume";
@@ -36,7 +37,9 @@ export default function Home() {
     setCreating(true);
     setStatus("");
     try {
-      const document = await saveDocument(startWizard(createBlankDocument(locale)));
+      // Yarım bırakılmış boş bir taslak varsa yeni kayıt açmak yerine ona dönülür.
+      const reusable = findReusableDraft(await loadAllDocuments());
+      const document = reusable ?? (await saveDocument(startWizard(createBlankDocument(locale))));
       router.push(`/builder/wizard/${document.id}`);
     } catch {
       setStatus(text.startFailed);
