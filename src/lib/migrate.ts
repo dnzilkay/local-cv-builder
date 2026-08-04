@@ -169,6 +169,7 @@ function migrateFromV1(legacy: LegacyDocument): ResumeDocument {
       showContactIcons: false,
       separator: "·",
       photo: null,
+      column: "full",
     },
     blocks,
     theme: {

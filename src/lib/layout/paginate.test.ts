@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LayoutAtom } from "@/lib/layout/atoms";
-import { paginate } from "@/lib/layout/paginate";
+import { fullWidthFlowHeight, fullWidthHeaderHeight, paginate } from "@/lib/layout/paginate";
 
 function atom(
   id: string,
@@ -166,5 +166,29 @@ describe("paginate", () => {
       columns: 1,
     });
     expect(result.unmeasuredAtomIds).toEqual(["b"]);
+  });
+});
+
+describe("arka plan katmanlarının başlangıcı", () => {
+  const layoutOf = (atoms: LayoutAtom[], entries: Record<string, number>) =>
+    paginate({ atoms, heights: heights(entries), contentHeight: 400, columns: 2 });
+
+  it("tam genişlik akışının yüksekliği şeridin nereden başlayacağını verir", () => {
+    // Şerit yalnızca başlığın değil, üstte kalan her şeyin altından başlamalı:
+    // tam genişlikte bırakılmış bir blok da şeridin altına girip okunmaz olurdu.
+    const layout = layoutOf(
+      [atom("head"), atom("wide", { spaceBefore: 10 }), atom("m", { column: "main" })],
+      { head: 60, wide: 40, m: 100 },
+    );
+    expect(fullWidthFlowHeight(layout)).toBe(110);
+  });
+
+  it("tam genişlikte içerik yoksa şerit kâğıdın tepesinden iner", () => {
+    const layout = layoutOf([atom("m", { column: "main" }), atom("s", { column: "side" })], {
+      m: 100,
+      s: 80,
+    });
+    expect(fullWidthFlowHeight(layout)).toBeNull();
+    expect(fullWidthHeaderHeight(layout)).toBeNull();
   });
 });

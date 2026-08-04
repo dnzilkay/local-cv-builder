@@ -84,9 +84,10 @@ export function sidebarBandRect(
   geometry: PageGeometry,
   sidebarSide: "left" | "right",
   /**
-   * Şeridin başladığı yükseklik. Başlık alanı tam genişlikte aktığı için şerit
-   * sayfanın en üstünden başlarsa ad ve iletişim koyu zeminin üstünde kalır ve
-   * okunmaz; bu yüzden şerit başlığın bittiği yerden aşağı iner.
+   * Şeridin başladığı yükseklik. Başlık tam genişlikte aktığında şerit sayfanın
+   * tepesinden başlarsa ad ve iletişim koyu zeminin üstünde kalır ve okunmaz;
+   * o durumda şerit başlığın bittiği yerden aşağı iner. Başlık geniş sütuna
+   * alınmışsa böyle bir çakışma yoktur ve şerit kâğıdın tepesinden başlar.
    */
   top = 0,
 ) {
@@ -99,7 +100,12 @@ export function sidebarBandRect(
   return { ...box, x, width: geometry.width - x };
 }
 
-/** Yan şeridin başlayacağı yükseklik: başlığın bulunduğu sayfada onun altından. */
-export function sidebarTop(geometry: PageGeometry, headerHeight: number | null) {
-  return headerHeight === null ? 0 : geometry.margins.top + headerHeight + Math.min(geometry.columnGap, 8);
+/**
+ * Yan şeridin başlayacağı yükseklik: sayfada tam genişlikte akan içerik varsa
+ * onun altından, yoksa kâğıdın tepesinden.
+ */
+export function sidebarTop(geometry: PageGeometry, fullFlowHeight: number | null) {
+  return fullFlowHeight === null
+    ? 0
+    : geometry.margins.top + fullFlowHeight + Math.min(geometry.columnGap, 8);
 }

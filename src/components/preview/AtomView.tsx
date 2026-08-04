@@ -5,12 +5,12 @@ import { Code, Globe2, Link, Mail, MapPin, Phone, type LucideIcon } from "lucide
 import { contactIconKind, resolveContactHref, type ContactIconKind } from "@/lib/contact";
 import { fontStack } from "@/lib/fonts";
 import { mmToPt } from "@/lib/layout/units";
-import type { AtomRender } from "@/lib/layout/atoms";
+import { portraitInSideColumn, type AtomRender } from "@/lib/layout/atoms";
 import { hasPortrait, type HeaderSettings, type ResumeDocument, type Theme } from "@/types/resume";
 import { PROFICIENCY_STEPS, proficiencyLevel } from "@/lib/proficiency";
 
 /** Atom çizimi; bloklar, sayfa ayarları ve ATS metni gibi belge alanlarına ihtiyaç duymaz. */
-export type AtomViewDocument = Pick<ResumeDocument, "title" | "locale" | "header" | "theme">;
+export type AtomViewDocument = Pick<ResumeDocument, "title" | "locale" | "header" | "theme" | "page">;
 
 /**
  * Tema değerlerini CSS değişkenlerine çevirir. Ölçüm katmanı ile sayfa katmanı aynı
@@ -107,9 +107,10 @@ export function AtomView({ render, document }: { render: AtomRender; document: A
           <ContactLine header={header} theme={theme} />
         </div>
       );
-      // Yerleşim tanımlı olsa da görsel yüklenmemişse portre alanı çizilmez.
+      // Yerleşim tanımlı olsa da görsel yüklenmemişse portre alanı çizilmez;
+      // yan sütuna taşınmışsa da başlıkta ikinci kez çizilmemeli.
       const banded = Boolean(theme.headerBand);
-      if (!hasPortrait(header.photo)) {
+      if (!hasPortrait(header.photo) || portraitInSideColumn(document)) {
         return (
           <header className="cv-header" data-align={header.align} data-banded={banded || undefined}>
             {text}
@@ -121,7 +122,8 @@ export function AtomView({ render, document }: { render: AtomRender; document: A
         <header
           className="cv-header cv-header-with-photo"
           data-align={header.align}
-          data-photo={header.photo.position}
+          // Yan sütuna taşınamayan portre (tek sütunlu düzen) başlıkta sola yaslanır.
+          data-photo={header.photo.position === "side" ? "left" : header.photo.position}
           data-banded={banded || undefined}
         >
           {/* Data URL olduğu için next/image devreye girmez; ayrıca PDF'e de bu
@@ -136,6 +138,23 @@ export function AtomView({ render, document }: { render: AtomRender; document: A
           />
           {text}
         </header>
+      );
+    }
+
+    case "portrait": {
+      if (!hasPortrait(header.photo)) return null;
+      const size = `${mmToPt(header.photo.size)}pt`;
+      return (
+        <div className="cv-portrait">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="cv-photo"
+            data-shape={header.photo.shape}
+            src={header.photo.dataUrl}
+            alt=""
+            style={{ width: size, height: size }}
+          />
+        </div>
       );
     }
 

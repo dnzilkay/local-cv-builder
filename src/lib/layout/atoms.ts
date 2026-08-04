@@ -1,11 +1,12 @@
-import type {
-  AchievementItem,
-  ColumnSlot,
-  PairItem,
-  ResumeBlock,
-  ResumeDocument,
-  TagGroup,
-  TimelineItem,
+import {
+  hasPortrait,
+  type AchievementItem,
+  type ColumnSlot,
+  type PairItem,
+  type ResumeBlock,
+  type ResumeDocument,
+  type TagGroup,
+  type TimelineItem,
 } from "@/types/resume";
 
 /**
@@ -16,6 +17,8 @@ import type {
  */
 export type AtomRender =
   | { type: "header" }
+  /** Başlıktan ayrılıp yan sütunun tepesine alınan portre. */
+  | { type: "portrait" }
   | { type: "blockHeading"; title: string }
   | { type: "paragraph"; text: string }
   | { type: "timelineHead"; item: TimelineItem }
@@ -69,6 +72,7 @@ function sameAtomRender(previous: AtomRender, next: AtomRender) {
 
   switch (previous.type) {
     case "header":
+    case "portrait":
       return true;
     case "blockHeading":
       return next.type === "blockHeading" && previous.title === next.title;
@@ -162,13 +166,30 @@ function fragmentRender(render: AtomRender, text: string, continuation: boolean)
 }
 
 const HEADER_ATOM_ID = "__header";
+const PORTRAIT_ATOM_ID = "__portrait";
+
+/**
+ * Portre başlıktan çıkıp yan sütuna taşınıyor mu? Tek sütunlu düzende yan sütun
+ * yoktur; görsel yüklenmemişse de taşınacak bir şey yoktur ve portre başlıkta
+ * kalır. Atom üretimi ile başlık çizimi aynı yanıtı kullanır.
+ */
+export function portraitInSideColumn(document: Pick<ResumeDocument, "header" | "page">) {
+  return (
+    document.page.columns === 2 &&
+    document.header.photo?.position === "side" &&
+    hasPortrait(document.header.photo)
+  );
+}
 
 export function buildAtoms(document: ResumeDocument): LayoutAtom[] {
+  // Başlık geniş sütuna alındığında tam genişlik akışı boş kalır; yan sütun da
+  // sayfanın tepesinden başlar ve renkli şerit kâğıdın üstünden inebilir.
+  const headerColumn: ColumnSlot = document.page.columns === 2 ? document.header.column : "full";
   const atoms: LayoutAtom[] = [
     {
       id: HEADER_ATOM_ID,
       blockId: HEADER_ATOM_ID,
-      column: "full",
+      column: headerColumn,
       spaceBefore: 0,
       keepWithNext: true,
       breakBefore: false,
@@ -177,6 +198,25 @@ export function buildAtoms(document: ResumeDocument): LayoutAtom[] {
       render: { type: "header" },
     },
   ];
+
+  /*
+   * Yan sütuna alınan portre kendi atomudur ve o sütunun ilk atomu olarak
+   * eklenir: şeridin tepesinde duran portre yerleşimi böyle kurulur. Başlığın
+   * içinde kalsaydı sütunun genişliğiyle değil başlığınkiyle ölçülürdü.
+   */
+  if (portraitInSideColumn(document)) {
+    atoms.push({
+      id: PORTRAIT_ATOM_ID,
+      blockId: HEADER_ATOM_ID,
+      column: "side",
+      spaceBefore: 0,
+      keepWithNext: true,
+      breakBefore: false,
+      fontSize: document.theme.baseFontSize,
+      headingSize: document.theme.baseFontSize * document.theme.headingScale,
+      render: { type: "portrait" },
+    });
+  }
 
   for (const block of document.blocks) {
     if (!block.visible) continue;

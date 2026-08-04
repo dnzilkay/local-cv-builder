@@ -40,6 +40,7 @@ export function applyTemplate(document: ResumeDocument, template: TemplatePackag
       showHeadline: template.header.showHeadline,
       showContactIcons: template.header.showContactIcons,
       separator: template.header.separator,
+      column: template.header.column,
       /*
        * Şablonun portre yerleşimi, henüz fotoğraf yüklenmemiş olsa bile belgeye
        * yazılır: kullanıcı sonradan fotoğrafını eklediğinde şablonun tasarladığı

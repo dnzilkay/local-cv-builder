@@ -3,6 +3,9 @@ import { createBlock } from "@/lib/blocks";
 import { createBlankDocument, createSampleDocument } from "@/lib/defaults";
 import { buildAtoms, sameLayoutAtom, splitAtomsAtMeasuredLines } from "@/lib/layout/atoms";
 
+/** Şema geçerli bir veri URL'i beklediği için testlerde en kısa geçerli değer kullanılır. */
+const PORTRAIT_DATA_URL = "data:image/jpeg;base64,AAAA";
+
 describe("buildAtoms", () => {
   it("gövdesi boş bir bölümü kâğıda hiç koymaz", () => {
     const document = createBlankDocument("tr");
@@ -30,7 +33,7 @@ describe("buildAtoms", () => {
     expect(buildAtoms(document).length).toBeLessThan(before);
   });
 
-  it("başlık atomu her zaman ilk sırada ve tam genişlikte", () => {
+  it("başlık atomu ilk sırada ve varsayılan olarak tam genişlikte", () => {
     const document = createSampleDocument("tr");
     document.page = { ...document.page, columns: 2 };
     document.blocks = document.blocks.map((block) => ({ ...block, column: "side" as const }));
@@ -39,10 +42,57 @@ describe("buildAtoms", () => {
     expect(atoms[0].column).toBe("full");
   });
 
+  it("başlık geniş sütuna alınabilir", () => {
+    // Şeridin kâğıdın tepesinden inebilmesi buna bağlı: başlık tam genişlikte
+    // kaldığı sürece şerit onun altından başlamak zorundadır.
+    const document = createSampleDocument("tr");
+    document.page = { ...document.page, columns: 2 };
+    document.header = { ...document.header, column: "main" };
+    document.blocks = document.blocks.map((block) => ({ ...block, column: "main" as const }));
+
+    const atoms = buildAtoms(document);
+    expect(atoms[0].render.type).toBe("header");
+    expect(atoms[0].column).toBe("main");
+    expect(atoms.some((atom) => atom.column === "full")).toBe(false);
+  });
+
+  it("tek sütunlu düzende başlığın sütun tercihi yok sayılır", () => {
+    const document = createSampleDocument("tr");
+    document.header = { ...document.header, column: "main" };
+    expect(buildAtoms(document)[0].column).toBe("full");
+  });
+
   it("tek sütunlu düzende sütun atamaları yok sayılır", () => {
     const document = createSampleDocument("tr");
     document.blocks = document.blocks.map((block) => ({ ...block, column: "side" as const }));
     expect(buildAtoms(document).every((atom) => atom.column === "full")).toBe(true);
+  });
+
+  it("yan sütuna alınan portre o sütunun ilk atomudur", () => {
+    const document = createSampleDocument("tr");
+    document.page = { ...document.page, columns: 2 };
+    document.header = {
+      ...document.header,
+      photo: { dataUrl: PORTRAIT_DATA_URL, shape: "circle", size: 30, position: "side" },
+    };
+
+    const atoms = buildAtoms(document);
+    const sideAtoms = atoms.filter((atom) => atom.column === "side");
+    expect(sideAtoms[0].render.type).toBe("portrait");
+  });
+
+  it("portre yalnızca taşınabildiğinde ayrı atom olur", () => {
+    const document = createSampleDocument("tr");
+    const photo = { dataUrl: PORTRAIT_DATA_URL, shape: "circle" as const, size: 30, position: "side" as const };
+
+    // Tek sütunlu düzende taşınacak bir yan sütun yok; portre başlıkta kalır.
+    document.header = { ...document.header, photo };
+    expect(buildAtoms(document).some((atom) => atom.render.type === "portrait")).toBe(false);
+
+    // Görsel yüklenmemişse taşınacak bir şey de yok.
+    document.page = { ...document.page, columns: 2 };
+    document.header = { ...document.header, photo: { ...photo, dataUrl: null } };
+    expect(buildAtoms(document).some((atom) => atom.render.type === "portrait")).toBe(false);
   });
 
   it("yeniden üretilen ama değişmeyen atomları ölçüm için eşit kabul eder", () => {

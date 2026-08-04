@@ -71,6 +71,16 @@
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
 }
 
+/* Yan sütuna taşınan portre: şeridin tepesinde ortalanır. */
+.cv-portrait { display: flex; justify-content: center; }
+/* Koyu şeritte siyah kenarlık kaybolur; çerçeve metin renginden türetilir.
+   Karışım opaktır: PDF kenarlıkları alfa olmadan çizilir. */
+.cv-column[data-slot="side"] .cv-portrait .cv-photo,
+.cv-surface[data-slot="side"] .cv-portrait .cv-photo,
+.doc-thumb-column[data-slot="side"] .cv-portrait .cv-photo {
+  border-color: color-mix(in srgb, var(--cv-chip-ink) 30%, var(--cv-chip-base));
+}
+
 .cv-photo[data-shape="circle"] { border-radius: 50%; }
 .cv-photo[data-shape="rounded"] { border-radius: 6%; }
 .cv-photo[data-shape="square"] { border-radius: 0; }

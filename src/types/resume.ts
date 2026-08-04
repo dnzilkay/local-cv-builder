@@ -139,7 +139,12 @@ export type HeaderPhoto = {
   shape: "square" | "rounded" | "circle";
   /** Kenar uzunluğu, mm. */
   size: number;
-  position: "left" | "right";
+  /**
+   * Portrenin yeri. `left` ve `right` başlığın içinde hizalar; `side` portreyi
+   * başlıktan çıkarıp yan sütunun en üstüne koyar — renkli şeridin tepesinde
+   * duran portre yerleşimi budur. Tek sütunlu düzende `side` başlığa geri döner.
+   */
+  position: "left" | "right" | "side";
 };
 
 /** Portre alanı tanımlı ve içinde bir görsel var mı? */
@@ -157,6 +162,12 @@ export type HeaderSettings = {
   showContactIcons: boolean;
   separator: string;
   photo: HeaderPhoto | null;
+  /**
+   * Başlığın hangi sütunda aktığı. `full` sayfanın tamamını kaplar ve yan şeridi
+   * kendi altından başlamaya zorlar; `main` başlığı geniş sütuna alarak şeridin
+   * kâğıdın tepesinden inmesine izin verir. Tek sütunlu düzende yok sayılır.
+   */
+  column: "full" | "main";
 };
 
 export const FONT_IDS = ["inter", "carlito", "source-serif-4"] as const;

@@ -12,7 +12,7 @@ import {
   rgb,
   type PDFImage,
 } from "pdf-lib";
-import type { PaginationResult } from "@/lib/layout/paginate";
+import { fullWidthFlowHeight, fullWidthHeaderHeight, type PaginationResult } from "@/lib/layout/paginate";
 import {
   columnOffset,
   headerBandHeight,
@@ -89,17 +89,16 @@ export async function exportResumePdf({
       ? hexToRgb(document.theme.sidebarBackground)
       : null;
 
-  const headerAtom = layout.pages[0]?.columns
-    .flatMap((column) => column.atoms)
-    .find((placed) => placed.atom.render.type === "header");
+  const headerHeight = fullWidthHeaderHeight(layout);
+  const fullFlowHeight = fullWidthFlowHeight(layout);
   const bandColorHeader = document.theme.headerBand ? hexToRgb(document.theme.headerBand) : null;
 
   for (const layoutPage of layout.pages) {
     const page = doc.addPage([geometry.width, geometry.height]);
 
     // Başlık bandı yalnızca başlığın bulunduğu sayfada, her şeyin altına çizilir.
-    if (bandColorHeader && headerAtom && layoutPage.index === 0) {
-      const height = headerBandHeight(geometry, headerAtom.height);
+    if (bandColorHeader && headerHeight !== null && layoutPage.index === 0) {
+      const height = headerBandHeight(geometry, headerHeight);
       page.drawRectangle({
         x: 0,
         y: geometry.height - height,
@@ -111,10 +110,7 @@ export async function exportResumePdf({
 
     // Yan sütun şeridi her sayfada, diğer her şeyin altına çizilir.
     if (bandColor) {
-      const top = sidebarTop(
-        geometry,
-        layoutPage.index === 0 && headerAtom ? headerAtom.height : null,
-      );
+      const top = sidebarTop(geometry, layoutPage.index === 0 ? fullFlowHeight : null);
       const band = sidebarBandRect(geometry, document.theme.sidebarSide, top);
       page.drawRectangle({
         x: band.x,

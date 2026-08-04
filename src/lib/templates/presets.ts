@@ -463,7 +463,7 @@ export const EXPERIMENTAL_PRESETS: PresetDefinition[] = [
       sectionGap: 12,
     },
     page: { columns: 2, sideColumnRatio: 0.35, columnGap: 9 },
-    header: { photo: { shape: "rounded", size: 30, position: "left" }, nameSizeDelta: 9 },
+    header: { photo: { shape: "rounded", size: 30, position: "side" }, nameSizeDelta: 9, column: "main" },
     outline: TWO_COLUMN,
   },
   {
@@ -555,7 +555,7 @@ export const EXPERIMENTAL_PRESETS: PresetDefinition[] = [
       sectionGap: 11,
     },
     page: { columns: 2, sideColumnRatio: 0.34, columnGap: 9 },
-    header: { nameSizeDelta: 8 },
+    header: { nameSizeDelta: 8, column: "main" },
     outline: TWO_COLUMN,
   },
   {
@@ -580,7 +580,7 @@ export const EXPERIMENTAL_PRESETS: PresetDefinition[] = [
       contactLayout: "stacked",
     },
     page: { columns: 2, sideColumnRatio: 0.35, columnGap: 9 },
-    header: { photo: { shape: "circle", size: 28, position: "left" }, nameSizeDelta: 9 },
+    header: { photo: { shape: "circle", size: 28, position: "side" }, nameSizeDelta: 9, column: "main" },
     outline: TWO_COLUMN,
   },
   {
@@ -650,6 +650,7 @@ function buildPackages(presets: PresetDefinition[], locale: Locale): TemplatePac
       separator: "·",
       fields: [],
       photo: null,
+      column: "full",
       ...preset.header,
     },
     blockOutline: preset.outline.map((entry) => ({

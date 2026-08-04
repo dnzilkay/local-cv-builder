@@ -62,6 +62,7 @@ function defaultHeader(locale: Locale): HeaderSettings {
     showContactIcons: true,
     separator: "·",
     photo: null,
+    column: "full",
     fields: [
       { id: uid(), label: tr ? "E-posta" : "Email", value: "", href: "", visible: true },
       { id: uid(), label: tr ? "Telefon" : "Phone", value: "", href: "", visible: true },

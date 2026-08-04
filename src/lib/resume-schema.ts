@@ -150,7 +150,7 @@ const photoSchema = z.object({
     .nullable(),
   shape: z.enum(["square", "rounded", "circle"]),
   size: z.number().min(15).max(45),
-  position: z.enum(["left", "right"]),
+  position: z.enum(["left", "right", "side"]),
 });
 
 export const headerSchema = z.object({
@@ -165,6 +165,7 @@ export const headerSchema = z.object({
   // Sonradan eklenen alanlar varsayılanla tanımlanır: aksi hâlde daha önce
   // kaydedilmiş belgeler doğrulamadan geçemez ve kullanıcı belgesini kaybeder.
   photo: photoSchema.nullable().default(null),
+  column: z.enum(["full", "main"]).default("full"),
 });
 
 export const resumeDocumentSchema = z.object({
