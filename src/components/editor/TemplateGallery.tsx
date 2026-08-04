@@ -14,6 +14,14 @@ type PhotoFilter = "without" | "with";
 
 const pageCountCache = new Map<string, number>();
 
+/**
+ * Kartta çizilecek en fazla atom sayısı. Sınır DOM maliyetini uzun belgelerden
+ * bağımsız tutmak için var; ama bir sayfayı dolduracak kadar yüksek olmalı.
+ * Önceki değer (12) sayfanın yarısını boş bırakıyor, iki sütunlu şablonlarda
+ * yan sütunda tek bir başlık kalıyordu: şablonlar birbirinden ayırt edilemiyordu.
+ */
+const THUMBNAIL_ATOM_LIMIT = 44;
+
 export function TemplateGallery({
   locale,
   activeName,
@@ -125,7 +133,7 @@ export function TemplateGallery({
                   locale={locale}
                   width={previewWidth}
                   sourceDocument={sourceDocument}
-                  atomLimit={12}
+                  atomLimit={THUMBNAIL_ATOM_LIMIT}
                 />
                 <span className="template-zoom-hint" aria-hidden="true">
                   {tr ? "Büyüt" : "Enlarge"}

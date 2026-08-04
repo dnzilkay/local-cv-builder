@@ -28,6 +28,7 @@
 .claude/
 AGENTS.md
 CLAUDE.md
+LOCAL-TODO.md
 *.pem
 
 # debug
