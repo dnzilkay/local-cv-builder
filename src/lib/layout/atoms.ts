@@ -1,4 +1,5 @@
 import type {
+  AchievementItem,
   ColumnSlot,
   PairItem,
   ResumeBlock,
@@ -21,7 +22,8 @@ export type AtomRender =
   | { type: "timelineBullet"; text: string; itemId: string; continuation?: boolean }
   | { type: "tagGroup"; group: TagGroup }
   | { type: "pair"; pair: PairItem }
-  | { type: "bullet"; text: string; continuation?: boolean };
+  | { type: "bullet"; text: string; continuation?: boolean }
+  | { type: "achievementRow"; items: AchievementItem[]; columns: number };
 
 export type LayoutAtom = {
   id: string;
@@ -90,6 +92,13 @@ function sameAtomRender(previous: AtomRender, next: AtomRender) {
         next.type === "bullet" &&
         previous.text === next.text &&
         previous.continuation === next.continuation
+      );
+    case "achievementRow":
+      return (
+        next.type === "achievementRow" &&
+        previous.columns === next.columns &&
+        previous.items.length === next.items.length &&
+        previous.items.every((item, index) => item === next.items[index])
       );
   }
 }
@@ -288,6 +297,26 @@ function blockAtoms(block: ResumeBlock, document: ResumeDocument): LayoutAtom[] 
         if (!bullet.text.trim()) return;
         push(bullet.id, { type: "bullet", text: bullet.text.trim() }, { spaceBefore: bodySpace() });
       });
+      break;
+    }
+    case "achievements": {
+      /*
+       * Kartlar satır satır atomlaşır: bir satır bölünemez ama satırlar sayfaya
+       * ayrı ayrı dağılabilir. Kart başına atom üretmek yan yana dizilimi
+       * bozardı, blok başına tek atom üretmek ise uzun bir bloğu hiç
+       * bölünemez hâle getirip sayfa taşmasına yol açardı.
+       */
+      const filled = content.items.filter((item) => item.title.trim() || item.text.trim());
+      // Yan sütun dar olduğu için ızgara oraya taşınırsa tek sütuna iner.
+      const columns = column === "side" ? 1 : content.columns;
+      for (let index = 0; index < filled.length; index += columns) {
+        const row = filled.slice(index, index + columns);
+        push(
+          `row-${index}`,
+          { type: "achievementRow", items: row, columns },
+          { spaceBefore: bodySpace() },
+        );
+      }
       break;
     }
   }

@@ -13,7 +13,11 @@ test("bölümleri dokunmatik sürükleme tutamacıyla sıralar", async ({ page }
   await expect(page).toHaveURL(/\/builder\/[^/]+$/);
 
   const rows = page.locator(".block-row");
-  await expect(rows).toHaveCount(6);
+  // Sıra testi bölüm sayısına bağlanmamalı: örnek belgeye bölüm eklendiğinde
+  // sürükleme davranışı değişmediği hâlde test kırılıyordu.
+  await expect(rows.nth(2)).toBeVisible();
+  const titlesBefore = await page.locator(".block-row .block-open strong").allInnerTexts();
+  expect(titlesBefore.length).toBeGreaterThan(2);
   await rows.nth(2).scrollIntoViewIfNeeded();
   const sourceHandle = rows.nth(0).locator(".drag-handle");
   const sourceBox = await sourceHandle.boundingBox();
@@ -39,6 +43,7 @@ test("bölümleri dokunmatik sürükleme tutamacıyla sıralar", async ({ page }
   await expect(rows.nth(2)).toHaveAttribute("data-drop-target", "true");
 
   await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await expect(rows.nth(0).locator(".block-open strong")).toHaveText("Deneyim");
-  await expect(rows.nth(2).locator(".block-open strong")).toHaveText("Profesyonel Özet");
+  // İlk bölüm üçüncü sıraya taşınır: aradakiler bir yukarı kayar.
+  await expect(rows.nth(0).locator(".block-open strong")).toHaveText(titlesBefore[1]);
+  await expect(rows.nth(2).locator(".block-open strong")).toHaveText(titlesBefore[0]);
 });

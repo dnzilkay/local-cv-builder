@@ -163,6 +163,28 @@ export function createPersonaDocument(locale: Locale): ResumeDocument {
     pairs: [{ id: uid(), name: tr ? "Erişilebilirlik" : "Accessibility", detail: "IAAP", meta: "2024", url: "" }],
   };
 
-  document.blocks = [summary, experience, education, skills, projects, languages, certificates];
+  const achievements = createBlock("achievements", tr ? "Öne Çıkanlar" : "Key Achievements");
+  achievements.content = {
+    kind: "achievements",
+    columns: 2,
+    items: [
+      {
+        id: uid(),
+        title: tr ? "Dönüşüm Artışı" : "Conversion Lift",
+        text: tr
+          ? "Ödeme akışını yeniden kurgulayarak tamamlanma oranını %19 artırdım."
+          : "Rebuilt the checkout flow and raised completion by 19%.",
+      },
+      {
+        id: uid(),
+        title: tr ? "Tasarım Sistemi" : "Design System",
+        text: tr
+          ? "Altı ürün ekibinin kullandığı bileşen kütüphanesini kurdum."
+          : "Built the component library six product teams now use.",
+      },
+    ],
+  };
+
+  document.blocks = [summary, experience, achievements, education, skills, projects, languages, certificates];
   return document;
 }

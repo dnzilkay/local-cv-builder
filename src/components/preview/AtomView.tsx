@@ -32,6 +32,15 @@ export function themeVariables(document: ResumeDocument): CSSProperties {
     "--cv-heading-align": theme.headingAlign,
     "--cv-sidebar-bg": theme.sidebarBackground ?? "transparent",
     "--cv-sidebar-text": theme.sidebarTextColor ?? theme.textColor,
+    /*
+     * Çip renkleri yan sütunun zeminine göre türetilir. `--cv-sidebar-bg`
+     * doğrudan kullanılamaz: şerit yokken `transparent` oluyor ve karışım
+     * saydam bir renk üretiyor — PDF dolguları alfasız çizildiği için bu,
+     * çıktının önizlemeden ayrılması demek. Şerit yoksa kâğıt esas alınır.
+     */
+    "--cv-chip-base": theme.sidebarBackground ?? "#ffffff",
+    /* Şerit varsa onun metin rengi okunur kalmalı; yoksa çip vurgudan türer. */
+    "--cv-chip-ink": theme.sidebarTextColor ?? theme.accent,
     "--cv-band-bg": theme.headerBand ?? "transparent",
     "--cv-band-text": theme.headerBandTextColor ?? theme.textColor,
   } as CSSProperties;
@@ -156,9 +165,7 @@ export function AtomView({ render, document }: { render: AtomRender; document: A
           data-inline={inline}
           data-marker={theme.timelineMarker === "line" || undefined}
         >
-          <div className="cv-entry-main">
-            <span className="cv-entry-title">{item.title}</span>
-            {inline && dates && <span className="cv-entry-dates-inline"> · {dates}</span>}
+          <div className="cv-entry-main" data-order={theme.entryOrder}>
             {/* Kurum vurgulu yazılırken konumdan ayrılır: sayfaya ritmi veren
                 şey, her kaydın başındaki renkli kurum adının tekrarıdır. */}
             {meta && theme.organizationColored ? (
@@ -170,6 +177,10 @@ export function AtomView({ render, document }: { render: AtomRender; document: A
             ) : (
               meta && <span className="cv-entry-org">{meta}</span>
             )}
+            <span className="cv-entry-titleline">
+              <span className="cv-entry-title">{item.title}</span>
+              {inline && dates && <span className="cv-entry-dates-inline"> · {dates}</span>}
+            </span>
             {item.url && (
               <span className="cv-entry-url">
                 <a href={item.url.startsWith("http") ? item.url : `https://${item.url}`}>{item.url}</a>
@@ -198,11 +209,26 @@ export function AtomView({ render, document }: { render: AtomRender; document: A
         </div>
       );
 
+    case "achievementRow":
+      return (
+        <div
+          className="cv-achievements"
+          style={{ gridTemplateColumns: `repeat(${render.columns}, minmax(0, 1fr))` }}
+        >
+          {render.items.map((item) => (
+            <div className="cv-achievement" key={item.id}>
+              {item.title && <span className="cv-achievement-title">{item.title}</span>}
+              {item.text && <span className="cv-achievement-text">{item.text}</span>}
+            </div>
+          ))}
+        </div>
+      );
+
     case "tagGroup": {
       const { group } = render;
-      if (theme.tagStyle === "pill") {
+      if (theme.tagStyle === "pill" || theme.tagStyle === "outline") {
         return (
-          <div className="cv-tags" data-style="pill">
+          <div className="cv-tags" data-style={theme.tagStyle}>
             {group.label && <span className="cv-tags-label">{group.label}</span>}
             <span className="cv-tag-list">
               {group.tags.map((tag, index) => (

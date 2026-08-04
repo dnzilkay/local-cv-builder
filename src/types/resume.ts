@@ -4,7 +4,7 @@ export type Locale = "tr" | "en";
  * Blok tipleri. Sabit "bölüm" listesi yerine jenerik yapılar tanımlanır; kullanıcı
  * bir bloğa istediği başlığı verip istediği sıraya ve sütuna yerleştirebilir.
  */
-export const BLOCK_KINDS = ["text", "timeline", "tags", "pairs", "bullets"] as const;
+export const BLOCK_KINDS = ["text", "timeline", "tags", "pairs", "bullets", "achievements"] as const;
 export type BlockKind = (typeof BLOCK_KINDS)[number];
 
 /** Bloğun hangi sütunda aktığı. Tek sütunlu düzende hepsi `full` gibi davranır. */
@@ -41,6 +41,17 @@ export type BulletItem = {
   text: string;
 };
 
+/**
+ * Izgara hâlinde dizilen kısa başarı kartı. Ticari CV araçlarının "Key
+ * Achievements" bölümünün karşılığı: kalın bir başlık ve onu açan birkaç satır.
+ * Madde listesinden farkı, yan yana dizilmesi ve başlığın ayrı vurgulanması.
+ */
+export type AchievementItem = {
+  id: string;
+  title: string;
+  text: string;
+};
+
 export type TimelineBlock = {
   kind: "timeline";
   items: TimelineItem[];
@@ -66,12 +77,20 @@ export type BulletsBlock = {
   bullets: BulletItem[];
 };
 
+export type AchievementsBlock = {
+  kind: "achievements";
+  items: AchievementItem[];
+  /** Satır başına kart sayısı. Yan sütunda dar kaldığı için tek sütuna düşer. */
+  columns: 1 | 2 | 3;
+};
+
 export type BlockContent =
   | TimelineBlock
   | TextBlock
   | TagsBlock
   | PairsBlock
-  | BulletsBlock;
+  | BulletsBlock
+  | AchievementsBlock;
 
 /** Blok başına isteğe bağlı tipografi geçersiz kılmaları. Boş alanlar temadan miras alınır. */
 export type BlockStyle = {
@@ -192,11 +211,13 @@ export type Theme = {
   timelineMarker: "none" | "line";
 
   /** Yetkinlikler: virgülle ayrılmış düz metin ya da dolgulu çipler. */
-  tagStyle: "inline" | "pill";
+  tagStyle: "inline" | "pill" | "outline";
   /** Dil gibi çiftlerde seviyeyi metin yerine beş kademeli çubukla göster. */
   pairStyle: "text" | "meter";
   /** Kurum adını konumdan ayırıp vurgu renginde yaz. */
   organizationColored: boolean;
+  /** Kayıt başlığında kurum adı unvanın üstünde mi altında mı. */
+  entryOrder: "titleFirst" | "organizationFirst";
 };
 
 export type PageSize = "a4" | "letter";
