@@ -78,7 +78,6 @@ function starterBlocks(locale: Locale): ResumeBlock[] {
   const tr = locale === "tr";
   return [
     createBlock("text", tr ? "Profesyonel Özet" : "Professional Summary"),
-    createBlock("achievements", tr ? "Öne Çıkanlar" : "Key Achievements"),
     createBlock("timeline", tr ? "Deneyim" : "Experience"),
     createBlock("timeline", tr ? "Eğitim" : "Education"),
     createBlock("tags", tr ? "Yetkinlikler" : "Skills"),
@@ -225,30 +224,6 @@ export function createSampleDocument(locale: Locale = "tr"): ResumeDocument {
     ],
   };
 
-  const achievements = createBlock("achievements", tr ? "Öne Çıkanlar" : "Key Achievements");
-  achievements.content = {
-    kind: "achievements",
-    columns: 2,
-    items: [
-      {
-        id: uid(),
-        title: tr ? "Performans Kazanımı" : "Performance Gain",
-        icon: "trending-up",
-        text: tr
-          ? "Ürün akışlarını yeniden kurarak sayfa açılış süresini %28 iyileştirdim."
-          : "Rebuilt the product flows and improved page load time by 28%.",
-      },
-      {
-        id: uid(),
-        title: tr ? "Test Kapsamı" : "Test Coverage",
-        icon: "shield-check",
-        text: tr
-          ? "Otomatik test kapsamını %45'ten %82'ye çıkardım."
-          : "Raised automated test coverage from 45% to 82%.",
-      },
-    ],
-  };
-
   const languages = createBlock("pairs", tr ? "Diller" : "Languages");
   languages.content = {
     kind: "pairs",
@@ -258,7 +233,7 @@ export function createSampleDocument(locale: Locale = "tr"): ResumeDocument {
     ],
   };
 
-  document.blocks = [summary, achievements, experience, education, skills, projects, languages];
+  document.blocks = [summary, experience, education, skills, projects, languages];
   return document;
 }
 

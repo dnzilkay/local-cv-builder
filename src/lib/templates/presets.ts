@@ -25,7 +25,6 @@ type PresetDefinition = {
 };
 
 const SUMMARY: OutlineEntry = { tr: "Profesyonel Özet", en: "Professional Summary", kind: "text" };
-const ACHIEVEMENTS: OutlineEntry = { tr: "Öne Çıkanlar", en: "Key Achievements", kind: "achievements" };
 const EXPERIENCE: OutlineEntry = { tr: "Deneyim", en: "Experience", kind: "timeline" };
 const EDUCATION: OutlineEntry = { tr: "Eğitim", en: "Education", kind: "timeline" };
 const PROJECTS: OutlineEntry = { tr: "Projeler", en: "Projects", kind: "timeline" };
@@ -36,15 +35,12 @@ const CERTIFICATES: OutlineEntry = { tr: "Sertifikalar", en: "Certifications", k
 const side = (entry: OutlineEntry): OutlineEntry => ({ ...entry, column: "side" });
 const main = (entry: OutlineEntry): OutlineEntry => ({ ...entry, column: "main" });
 
-const SINGLE_COLUMN = [SUMMARY, ACHIEVEMENTS, EXPERIENCE, EDUCATION, PROJECTS, SKILLS, LANGUAGES];
-/** Kart ızgarasının yabancı durduğu klasik düzenler için aynı sıra, kartsız. */
-const CLASSIC_COLUMN = [SUMMARY, EXPERIENCE, EDUCATION, PROJECTS, SKILLS, LANGUAGES];
+const SINGLE_COLUMN = [SUMMARY, EXPERIENCE, EDUCATION, PROJECTS, SKILLS, LANGUAGES];
 const TWO_COLUMN = [
   main(SUMMARY),
   main(EXPERIENCE),
   main(EDUCATION),
   main(PROJECTS),
-  side(ACHIEVEMENTS),
   side(SKILLS),
   side(LANGUAGES),
   side(CERTIFICATES),
@@ -126,8 +122,7 @@ const PRESETS: PresetDefinition[] = [
     },
     page: { margins: { top: 22, right: 24, bottom: 22, left: 24 } },
     header: { align: "center", nameSizeDelta: 7 },
-    // Ortalanmış akademik düzende yan yana kart ızgarası yabancı duruyor.
-    outline: CLASSIC_COLUMN,
+    outline: SINGLE_COLUMN,
   },
   {
     id: "creative",
