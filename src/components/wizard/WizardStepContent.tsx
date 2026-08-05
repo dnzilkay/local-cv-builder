@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Field, MonthYearField, TextArea, Toggle } from "@/components/editor/fields";
+import { Field, MonthYearField, TagsField, TextArea, Toggle } from "@/components/editor/fields";
 import { TemplateGallery } from "@/components/editor/TemplateGallery";
 import { ACTION_VERBS } from "@/lib/bullet-assistant";
 import { applyTemplate } from "@/lib/packages";
@@ -314,7 +314,19 @@ function ExperienceStep({ document, panel, update, setPanel }: Props) {
   return (
     <div className="wizard-form-stack compact-gap">
       <div className="wizard-record-bar">
-        <span>Deneyim {itemIndex + 1} / {items.length}</span>
+        {/* Sekmeler eski kayıtlara dönmeyi görünür kılar; panel = kayıt indeksi. */}
+        <div className="wizard-record-tabs">
+          {items.map((entry, entryIndex) => (
+            <button
+              type="button"
+              className={entryIndex === itemIndex ? "active" : ""}
+              key={entry.id}
+              onClick={() => setPanel(entryIndex)}
+            >
+              {entry.title || `Deneyim ${entryIndex + 1}`}
+            </button>
+          ))}
+        </div>
         {items.length > 1 && (
           <button type="button" onClick={() => {
             update((current) => removeTimelineItem(current, "experience", itemIndex));
@@ -430,8 +442,8 @@ function EducationStep({ document, update }: Props) {
       <div className="wizard-form-grid">
         <Field label="Derece / program" value={item.title} placeholder="Bilgisayar Mühendisliği, Lisans" onChange={(title) => update((current) => updateTimelineItem(current, "education", index, { title }))} />
         <Field label="Kurum" value={item.organization} onChange={(organization) => update((current) => updateTimelineItem(current, "education", index, { organization }))} />
-        <Field label="Başlangıç" value={item.startDate} placeholder="2021" onChange={(startDate) => update((current) => updateTimelineItem(current, "education", index, { startDate }))} />
-        <Field label="Bitiş" value={item.endDate} placeholder="2025" onChange={(endDate) => update((current) => updateTimelineItem(current, "education", index, { endDate }))} />
+        <MonthYearField label="Başlangıç" value={item.startDate} locale={document.locale} onChange={(startDate) => update((current) => updateTimelineItem(current, "education", index, { startDate }))} />
+        <MonthYearField label="Bitiş" value={item.endDate} locale={document.locale} onChange={(endDate) => update((current) => updateTimelineItem(current, "education", index, { endDate }))} />
       </div>
       <button type="button" className="secondary-button wizard-add-record" onClick={() => {
         update((current) => addTimelineItem(current, "education"));
@@ -453,13 +465,13 @@ function SkillsStep({ document, update }: Props) {
     <div className="wizard-form-stack compact-gap">
       <div className="wizard-form-grid">
         {groupLabels.map((label) => (
-          <Field
+          <TagsField
             key={label}
             label={label}
-            value={getSkillGroup(document, label).join(", ")}
+            tags={getSkillGroup(document, label)}
             placeholder={label === "Araçlar" ? "Figma, Excel, PowerBI" : "Agile, Kullanıcı araştırması"}
-            hint="Virgülle ayırabilirsin."
-            onChange={(value) => update((current) => setSkillGroup(current, label, value.split(",")))}
+            hint="Virgülle ayır; her biri ayrı bir etiket olur."
+            onCommit={(tags) => update((current) => setSkillGroup(current, label, tags))}
           />
         ))}
       </div>
@@ -526,7 +538,7 @@ function ExtraMiniForm({ document, extra, update }: { document: ResumeDocument; 
         <div className="wizard-form-grid">
           <Field label={extra === "projects" ? "Proje adı" : "Rol"} value={item.title} onChange={(title) => update((current) => updateTimelineItem(current, extra, 0, { title }))} />
           <Field label={extra === "projects" ? "Bağlam / ekip" : "Kurum"} value={item.organization} onChange={(organization) => update((current) => updateTimelineItem(current, extra, 0, { organization }))} />
-          <Field label="Başlangıç" value={item.startDate} placeholder="2025" onChange={(startDate) => update((current) => updateTimelineItem(current, extra, 0, { startDate }))} />
+          <MonthYearField label="Başlangıç" value={item.startDate} locale={document.locale} onChange={(startDate) => update((current) => updateTimelineItem(current, extra, 0, { startDate }))} />
         </div>
         <div className="wizard-highlight-grid three">
           {highlights.map((value, index) => (

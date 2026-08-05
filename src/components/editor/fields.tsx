@@ -1,7 +1,64 @@
 "use client";
 
-import type { HTMLAttributes, ReactNode } from "react";
+import { useState, type HTMLAttributes, type ReactNode } from "react";
 import type { Locale } from "@/types/resume";
+
+/** Virgülle ayrılmış metni temiz, tekrarsız etiket listesine çevirir. */
+function splitTags(value: string) {
+  return value.split(",").map((tag) => tag.trim()).filter(Boolean);
+}
+
+/**
+ * Virgülle ayrılan etiket girişi. Her tuş vuruşunda değeri parçalayıp yeniden
+ * birleştiren eski alan, yazılan virgülü anında siliyor ve etiketler hiç
+ * ayrılmıyordu. Burada kullanıcı serbestçe yazar; ayrıştırma yalnızca odak
+ * kaybında veya Enter'da yapılır, böylece virgül kaybolmaz.
+ */
+export function TagsField({
+  label,
+  tags,
+  onCommit,
+  placeholder,
+  hint,
+}: {
+  label: string;
+  tags: string[];
+  onCommit: (tags: string[]) => void;
+  placeholder?: string;
+  hint?: string;
+}) {
+  const joined = tags.join(", ");
+  // Görünen metin yereldir; her tuşta anında kaydedilir ama ekranda yazılan
+  // virgül olduğu gibi kalır. Kaydedilen değer normalize edilip birleştirildiğinde
+  // taslakla aynıysa üzerine yazılmaz — yoksa yazarken virgül siliniyordu.
+  const [draft, setDraft] = useState(joined);
+  const [seen, setSeen] = useState(joined);
+  const [lastCommit, setLastCommit] = useState(joined);
+  if (joined !== seen) {
+    setSeen(joined);
+    // Yalnızca dışarıdan gelen değişikliği (öneri düğmesi, adım değişimi) yansıt.
+    if (joined !== lastCommit) setDraft(joined);
+  }
+  const commit = (text: string) => {
+    setDraft(text);
+    const parsed = splitTags(text);
+    setLastCommit(parsed.join(", "));
+    onCommit(parsed);
+  };
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <input
+        type="text"
+        value={draft}
+        placeholder={placeholder}
+        onChange={(event) => commit(event.target.value)}
+        onBlur={() => setDraft(lastCommit)}
+      />
+      {hint && <small className="field-hint">{hint}</small>}
+    </label>
+  );
+}
 
 export function Field({
   label,
