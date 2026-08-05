@@ -59,8 +59,10 @@ export default function Home() {
             <button className="primary-button large" type="button" onClick={() => void createWithWizard()} disabled={creating}>
               {creating ? text.starting : text.start}
             </button>
-            <a className="text-link" href="#how">{text.how} ↓</a>
+            {/* Sihirbaza girmeden tasarımlara bakmak isteyen için ikinci yol. */}
+            <Link className="secondary-button large" href="/templates">{text.browseTemplates}</Link>
           </div>
+          <a className="text-link" href="#how">{text.how} ↓</a>
           {status && <p className="hero-status" role="alert">{status}</p>}
           <div className="trust-row">
             <span>✓ {text.noAccount}</span>
@@ -92,6 +94,7 @@ export default function Home() {
           <span>{text.footerNote}</span>
         </div>
         <nav aria-label={text.footerNavigation}>
+          <Link href="/templates">{text.browseTemplates}</Link>
           <Link href="/builder">{text.myResumes}</Link>
           <a href="https://github.com/dnzilkay/local-cv-builder" rel="noreferrer" target="_blank">GitHub</a>
         </nav>
@@ -108,6 +111,7 @@ const landingText = {
     titleAfter: " kalsın.",
     lead: "Soruları yanıtlayarak içeriğini ortaya çıkar, kendi bilgilerinle tasarımını seç. Önizleme ile PDF birebir aynı; verilerin yalnızca bu cihazda kalır.",
     start: "Sihirbazla CV oluştur",
+    browseTemplates: "Şablonlara göz at",
     starting: "Hazırlanıyor…",
     startFailed: "CV taslağı oluşturulamadı. Lütfen tekrar dene.",
     how: "Nasıl çalışır?",
@@ -136,6 +140,7 @@ const landingText = {
     titleAfter: ".",
     lead: "Answer guided questions to shape your content, then choose a design using your own information. The preview matches the PDF, and your data stays on this device.",
     start: "Build with the wizard",
+    browseTemplates: "Browse templates",
     starting: "Preparing…",
     startFailed: "The resume draft could not be created. Please try again.",
     how: "How does it work?",
@@ -164,6 +169,7 @@ const landingText = {
   titleAfter: string;
   lead: string;
   start: string;
+  browseTemplates: string;
   starting: string;
   startFailed: string;
   how: string;
