@@ -25,7 +25,6 @@ type PresetDefinition = {
 };
 
 const SUMMARY: OutlineEntry = { tr: "Profesyonel Özet", en: "Professional Summary", kind: "text" };
-const ACHIEVEMENTS: OutlineEntry = { tr: "Öne Çıkanlar", en: "Key Achievements", kind: "achievements" };
 const EXPERIENCE: OutlineEntry = { tr: "Deneyim", en: "Experience", kind: "timeline" };
 const EDUCATION: OutlineEntry = { tr: "Eğitim", en: "Education", kind: "timeline" };
 const PROJECTS: OutlineEntry = { tr: "Projeler", en: "Projects", kind: "timeline" };
@@ -36,13 +35,12 @@ const CERTIFICATES: OutlineEntry = { tr: "Sertifikalar", en: "Certifications", k
 const side = (entry: OutlineEntry): OutlineEntry => ({ ...entry, column: "side" });
 const main = (entry: OutlineEntry): OutlineEntry => ({ ...entry, column: "main" });
 
-const SINGLE_COLUMN = [SUMMARY, ACHIEVEMENTS, EXPERIENCE, EDUCATION, PROJECTS, SKILLS, LANGUAGES];
+const SINGLE_COLUMN = [SUMMARY, EXPERIENCE, EDUCATION, PROJECTS, SKILLS, LANGUAGES];
 const TWO_COLUMN = [
   main(SUMMARY),
   main(EXPERIENCE),
   main(EDUCATION),
   main(PROJECTS),
-  side(ACHIEVEMENTS),
   side(SKILLS),
   side(LANGUAGES),
   side(CERTIFICATES),
@@ -74,10 +72,11 @@ const PRESETS: PresetDefinition[] = [
       organizationColored: true,
       accent: "#0f766e",
       headingColored: true,
-      headingStyle: "plain",
+      // Düz başlık, kurum adıyla aynı renkte ve ağırlıkta kalıp bölüm sınırlarını
+      // siliyordu; büyük harf ve alt çizgi başlığı içerikten ayırır.
+      headingStyle: "caps",
       headingAccentBar: true,
-      sectionGap: 13,
-      timelineMarker: "line",
+      sectionGap: 14,
     },
     page: { margins: { top: 18, right: 18, bottom: 18, left: 18 } },
     header: { nameSizeDelta: 9 },
@@ -126,28 +125,6 @@ const PRESETS: PresetDefinition[] = [
     outline: SINGLE_COLUMN,
   },
   {
-    id: "minimal",
-    name: { tr: "Minimal", en: "Minimal" },
-    description: {
-      tr: "Çizgisiz, renksiz ve ortalanmış; görsel hiyerarşiyi yalnızca tipografi kurar.",
-      en: "Rule-free, colour-free and centred; typography alone builds the hierarchy.",
-    },
-    theme: {
-      headingStyle: "plain",
-      headingScale: 1.08,
-      headingAlign: "center",
-      accent: "#111111",
-      mutedColor: "#6b6b6b",
-      bulletChar: "·",
-      sectionGap: 15,
-      itemGap: 8,
-      dateAlign: "inline",
-    },
-    page: { margins: { top: 20, right: 26, bottom: 20, left: 26 } },
-    header: { align: "center", nameSizeDelta: 5 },
-    outline: [SUMMARY, EXPERIENCE, EDUCATION, PROJECTS, SKILLS],
-  },
-  {
     id: "creative",
     name: { tr: "Yaratıcı", en: "Creative" },
     description: {
@@ -157,12 +134,14 @@ const PRESETS: PresetDefinition[] = [
     theme: {
       tagStyle: "pill",
       organizationColored: true,
-      accent: "#6d2847",
-      headerBand: "#6d2847",
+      accent: "#8a3555",
+      headerBand: "#4a1e33",
       headerBandTextColor: "#ffffff",
       headingColored: true,
       headingStyle: "caps",
-      headingBackground: true,
+      // Her bölüm başlığının arkasına dolgu vermek sayfayı renk şeritlerine
+      // bölüyordu; vurgu tek bir kısa çubuğa indi.
+      headingAccentBar: true,
       nameCase: "upper",
       sectionGap: 14,
     },
@@ -289,16 +268,20 @@ const PRESETS: PresetDefinition[] = [
       baseFontSize: 9.75,
       lineHeight: 1.38,
       headingScale: 1.22,
+      // Klasik ortalanmış, Editoryal sola dayalı: ikisi aynı serif ailesini
+      // kullanıyor, ayrımı hizalama ve kurum vurgusu taşır.
       headingStyle: "rule",
-      headingAlign: "center",
-      accent: "#1f2937",
+      headingAlign: "left",
+      accent: "#7c2d12",
       mutedColor: "#6b7280",
       entryOrder: "organizationFirst",
-      sectionGap: 13,
+      organizationColored: true,
+      dateAlign: "inline",
+      sectionGap: 15,
       itemGap: 6,
     },
     page: { margins: { top: 18, right: 20, bottom: 18, left: 20 } },
-    header: { align: "center", nameSizeDelta: 8 },
+    header: { align: "left", nameSizeDelta: 10 },
     outline: SINGLE_COLUMN,
   },
   {
@@ -336,10 +319,11 @@ const PRESETS: PresetDefinition[] = [
       baseFontSize: 9.25,
       lineHeight: 1.24,
       headingScale: 1.05,
-      headingStyle: "caps",
+      // Sıkı yerleşimde ayraç olmadan bölümler tek bir metin yığınına dönüşüyor.
+      headingStyle: "rule",
       headingColored: true,
       accent: "#4c3fa8",
-      sectionGap: 8,
+      sectionGap: 10,
       itemGap: 4,
       entryOrder: "organizationFirst",
       organizationColored: true,
@@ -347,28 +331,6 @@ const PRESETS: PresetDefinition[] = [
     },
     page: { margins: { top: 13, right: 14, bottom: 13, left: 14 } },
     header: { nameSizeDelta: 6 },
-    outline: SINGLE_COLUMN,
-  },
-  {
-    id: "rail",
-    name: { tr: "Ray", en: "Rail" },
-    description: {
-      tr: "Solda ince zaman rayı, yeşil vurgu ve satır içi tarihler.",
-      en: "A slim timeline rail on the left, green accents and inline dates.",
-    },
-    theme: {
-      accent: "#15803d",
-      headingStyle: "caps",
-      headingColored: true,
-      timelineMarker: "line",
-      dateAlign: "inline",
-      entryOrder: "organizationFirst",
-      organizationColored: true,
-      sectionGap: 12,
-      itemGap: 6,
-    },
-    page: { margins: { top: 17, right: 18, bottom: 17, left: 18 } },
-    header: { nameSizeDelta: 8 },
     outline: SINGLE_COLUMN,
   },
   {
@@ -544,15 +506,17 @@ export const EXPERIMENTAL_PRESETS: PresetDefinition[] = [
     },
     theme: {
       organizationColored: true,
-      pairStyle: "meter",
+      // Seviye çubuğu ve çip gibi grafiksel gösterimler bu şablonda kullanılmaz;
+      // bilgi düz metin olarak durur.
+      pairStyle: "text",
+      tagStyle: "inline",
       accent: "#1d4ed8",
       headingColored: true,
-      headingStyle: "rule",
-      headingAccentBar: true,
+      headingStyle: "caps",
       sidebarBackground: "#f1f5f9",
       sidebarSide: "right",
       contactLayout: "inline",
-      sectionGap: 11,
+      sectionGap: 12,
     },
     page: { columns: 2, sideColumnRatio: 0.34, columnGap: 9 },
     header: { nameSizeDelta: 8, column: "main" },

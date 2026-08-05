@@ -64,5 +64,10 @@ export function TemplatePreview({
     [locale, sourceDocument, template],
   );
 
-  return <DocumentThumbnail document={document} width={width} atomLimit={atomLimit} />;
+  /*
+   * Kart tam sayfa oranında çizilir. Daha kısa bir kesit, büyütülmüş önizlemeyle
+   * arasındaki farkı görünür kılıyordu: kullanıcı kartta gördüğü çerçeveyle
+   * açtığında karşılaştığı sayfayı eşleştiremiyordu.
+   */
+  return <DocumentThumbnail document={document} width={width} heightRatio={1} atomLimit={atomLimit} />;
 }

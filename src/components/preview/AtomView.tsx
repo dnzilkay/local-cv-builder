@@ -60,13 +60,12 @@ function ContactLine({ header, theme }: { header: HeaderSettings; theme: Theme }
             {/* Yığın düzende ayraç yerine satır sonu kullanılır. */}
             {index > 0 && !stacked && <span className="cv-sep"> {header.separator} </span>}
             {header.showContactIcons && <ContactIcon kind={contactIconKind(field)} />}
-            {href ? (
-              <a href={href} style={{ color: theme.accent }}>
-                {field.value}
-              </a>
-            ) : (
-              field.value
-            )}
+            {/*
+             * Bağlantı rengi CSS'ten gelir, satır içi stilden değil: renkli bandın
+             * içinde vurgu rengi zeminle aynı tona düşüp iletişim bilgilerini
+             * görünmez kılıyordu ve satır içi stil hiçbir kuralla düzeltilemiyordu.
+             */}
+            {href ? <a href={href}>{field.value}</a> : field.value}
           </span>
         );
       })}

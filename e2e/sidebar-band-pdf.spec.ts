@@ -9,7 +9,7 @@ import { readPagePaths } from "./pdf-paths";
  */
 test("yan şerit PDF'te de sayfanın tepesinden başlar", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
-  await page.goto("/templates-lab");
+  await page.goto("/templates");
   // Galeri fotoğrafsız şablonlarla açılır; portreli düzen diğer sekmededir.
   await page.getByRole("tab", { name: "Fotoğraflı" }).click();
 

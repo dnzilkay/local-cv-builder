@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppHeader } from "@/components/AppHeader";
 import { TemplateGallery } from "@/components/editor/TemplateGallery";
@@ -8,13 +8,12 @@ import { createSampleDocument, duplicateDocument } from "@/lib/defaults";
 import { listDocuments, getDocument, saveDocument, type DocumentSummary } from "@/lib/db";
 import { applyTemplate } from "@/lib/packages";
 import { getLocalePreference, setLocalePreference } from "@/lib/preferences";
-import { experimentalTemplates } from "@/lib/templates/presets";
 import type { Locale, ResumeDocument, TemplatePackage } from "@/types/resume";
 
 /** Kaynak belge listesinde örnek veriyi temsil eden seçenek. */
 const SAMPLE = "sample";
 
-export function TemplateLabClient() {
+export function TemplatesClient() {
   const router = useRouter();
   const [locale, setLocale] = useState<Locale>("tr");
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
@@ -22,8 +21,7 @@ export function TemplateLabClient() {
   const [activeDocument, setActiveDocument] = useState<ResumeDocument | null>(null);
   const [applying, setApplying] = useState(false);
 
-  const tr = locale === "tr";
-  const templates = useMemo(() => experimentalTemplates(locale), [locale]);
+  const text = templatesText[locale];
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -54,8 +52,8 @@ export function TemplateLabClient() {
 
   /**
    * Şablonu her zaman yeni bir belgeye uygular. Kullanıcının önizleme için
-   * seçtiği CV'yi burada değiştirmek beklenmedik bir veri kaybı olurdu:
-   * laboratuvar denemek içindir, mevcut CV'ye uygulamak editörden yapılır.
+   * seçtiği CV'yi burada değiştirmek beklenmedik bir veri kaybı olurdu: bu sayfa
+   * denemek içindir, mevcut bir CV'ye uygulamak editörden yapılır.
    */
   async function startWithTemplate(template: TemplatePackage) {
     if (applying || !activeDocument) return;
@@ -76,21 +74,17 @@ export function TemplateLabClient() {
 
       <section className="dashboard-hero">
         <div>
-          <p className="eyebrow">{tr ? "Laboratuvar" : "Template Lab"}</p>
-          <h1>{tr ? "Deneysel şablonlar" : "Experimental templates"}</h1>
-          <p>
-            {tr
-              ? "Yeni yerleşim denemeleri. Kendi CV verinle önizle; seçtiğin şablon yeni bir belge olarak açılır."
-              : "New layout experiments. Preview them with your own content; the template you pick opens as a new document."}
-          </p>
+          <p className="eyebrow">{text.eyebrow}</p>
+          <h1>{text.title}</h1>
+          <p>{text.lead}</p>
         </div>
       </section>
 
       <section className="lab-controls">
         <label className="field">
-          <span>{tr ? "Önizleme verisi" : "Preview data"}</span>
+          <span>{text.previewData}</span>
           <select value={selectedDocId} onChange={(event) => setSelectedDocId(event.target.value)}>
-            <option value={SAMPLE}>{tr ? "Örnek CV verisi" : "Sample resume data"}</option>
+            <option value={SAMPLE}>{text.sampleData}</option>
             {documents.map((doc) => (
               <option key={doc.id} value={doc.id}>
                 {doc.title}
@@ -99,21 +93,39 @@ export function TemplateLabClient() {
             ))}
           </select>
         </label>
-        <p className="field-hint">
-          {tr
-            ? "Seçtiğin CV değişmez; şablon her zaman bir kopyaya uygulanır."
-            : "Your resume stays untouched; the template is always applied to a copy."}
-        </p>
+        <p className="field-hint">{text.copyNote}</p>
       </section>
 
       <TemplateGallery
         locale={locale}
-        templates={templates}
         sourceDocument={activeDocument ?? undefined}
         showPageCount
-        actionLabel={applying ? (tr ? "Açılıyor…" : "Opening…") : tr ? "Bu şablonla başla" : "Start with this template"}
+        actionLabel={applying ? text.opening : text.startWith}
         onApply={(template) => void startWithTemplate(template)}
       />
     </main>
   );
 }
+
+const templatesText = {
+  tr: {
+    eyebrow: "Tasarımlar",
+    title: "Şablonlar",
+    lead: "Hepsini kendi CV verinle önizle. Seçtiğin şablon yeni bir belge olarak açılır.",
+    previewData: "Önizleme verisi",
+    sampleData: "Örnek CV verisi",
+    copyNote: "Seçtiğin CV değişmez; şablon her zaman bir kopyaya uygulanır.",
+    startWith: "Bu şablonla başla",
+    opening: "Açılıyor…",
+  },
+  en: {
+    eyebrow: "Designs",
+    title: "Templates",
+    lead: "Preview every layout with your own content. The one you pick opens as a new document.",
+    previewData: "Preview data",
+    sampleData: "Sample resume data",
+    copyNote: "Your resume stays untouched; the template is always applied to a copy.",
+    startWith: "Start with this template",
+    opening: "Opening…",
+  },
+} satisfies Record<Locale, Record<string, string>>;
