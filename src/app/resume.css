@@ -103,6 +103,8 @@
   padding-top: 0.4em;
 }
 
+.cv-contact a { color: var(--cv-accent); }
+
 .cv-contact-item { display: inline; }
 
 .cv-contact-icon {
@@ -175,6 +177,19 @@
 .cv-header[data-banded] a {
   color: inherit;
   opacity: 0.92;
+}
+
+/*
+ * Vurgu rengi yan şeridin üstünde yeniden tanımlanır. Şablonun vurgusu kâğıda
+ * göre seçiliyor; koyu bir şeridin üstünde aynı renk zemine gömülüp kurum adını,
+ * kart ikonunu ve madde işaretlerini görünmez kılıyordu. `--cv-chip-ink` şerit
+ * koyuysa onun açık metin rengine, açık şeritte ise vurgunun kendisine denk
+ * gelir; böylece iki durumda da okunur bir vurgu kalır.
+ */
+.cv-column[data-slot="side"],
+.cv-surface[data-slot="side"],
+.doc-thumb-column[data-slot="side"] {
+  --cv-accent: var(--cv-chip-ink);
 }
 
 /*
@@ -259,9 +274,14 @@
  */
 .cv-achievements { display: grid; gap: 0.9em; }
 .cv-achievement { display: flex; flex-direction: column; gap: 0.2em; }
-.cv-achievement-title { align-items: center; color: var(--cv-accent); display: flex; font-weight: 700; gap: 0.4em; }
+/*
+ * Kart başlığı gövde renginde kalır, vurgu rengini yalnızca ikon taşır. Başlık da
+ * vurgu renginde olduğunda bölüm başlıklarıyla aynı ağırlığa geliyor ve sayfada
+ * neyin bölüm neyin içerik olduğu ayırt edilemiyordu.
+ */
+.cv-achievement-title { align-items: center; color: var(--cv-text); display: flex; font-weight: 700; gap: 0.4em; }
 /* İkon metin boyutuyla ölçeklenir; PDF'e vektör olarak aynı kutuya çizilir. */
-.cv-achievement-icon { display: block; flex: none; height: 1.05em; width: 1.05em; }
+.cv-achievement-icon { color: var(--cv-accent); display: block; flex: none; height: 1.05em; width: 1.05em; }
 .cv-achievement-icon svg { display: block; height: 100%; stroke-width: 2; width: 100%; }
 .cv-achievement-text { color: var(--cv-text); }
 .cv-column[data-slot="side"] .cv-achievement-title,
