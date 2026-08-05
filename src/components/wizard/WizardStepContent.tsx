@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Field, TextArea, Toggle } from "@/components/editor/fields";
+import { Field, MonthYearField, TextArea, Toggle } from "@/components/editor/fields";
 import { TemplateGallery } from "@/components/editor/TemplateGallery";
 import { ACTION_VERBS } from "@/lib/bullet-assistant";
 import { applyTemplate } from "@/lib/packages";
@@ -37,7 +37,9 @@ type Props = {
 
 export function wizardPanelCount(document: ResumeDocument, step: number) {
   if (step === 1) return 3;
-  if (step === 2) return document.wizard?.noExperience ? 1 : Math.max(1, getTimelineItems(document, "experience").length * 3);
+  // Her deneyim tek bir kaydırılabilir formdur; alanları ayrı panellere bölmek
+  // gereksiz tıklama üretiyordu. Panel sayısı = kayıt sayısı.
+  if (step === 2) return document.wizard?.noExperience ? 1 : Math.max(1, getTimelineItems(document, "experience").length);
   if (step === 5) return 1 + (document.wizard?.selectedExtras.length ?? 0);
   return 1;
 }
@@ -268,11 +270,14 @@ function WizardPhotoField({
   );
 }
 
+/** CV dilinde "hâlâ çalışıyor" değeri; örnek veriyle aynı sözcükler. */
+const ONGOING: Record<ResumeDocument["locale"], string> = { tr: "Devam", en: "Present" };
+
 function ExperienceStep({ document, panel, update, setPanel }: Props) {
+  const locale = document.locale;
   const noExperience = document.wizard?.noExperience ?? false;
   const items = getTimelineItems(document, "experience");
-  const itemIndex = Math.min(Math.floor(panel / 3), Math.max(0, items.length - 1));
-  const section = panel % 3;
+  const itemIndex = Math.min(panel, Math.max(0, items.length - 1));
   const item = items[itemIndex];
 
   if (noExperience || !item) {
@@ -297,11 +302,14 @@ function ExperienceStep({ document, panel, update, setPanel }: Props) {
   // Maddeler tek bir yazı alanında tutulur: her satır bir madde. Sabit sayıda
   // kutu sunulduğunda kullanıcılar bunları aynı yazının devamı sanıp cümle
   // ortasında atlıyor ve CV'de yarım maddeler oluşuyordu.
+  const ongoingToken = ONGOING[locale];
+  const isOngoing = item.endDate.trim().toLocaleLowerCase(locale) === ongoingToken.toLocaleLowerCase(locale);
   const highlightText = item.highlights.join("\n");
   const bullets = item.highlights.map((line) => line.trim()).filter(Boolean);
   const brokenIndex = findBrokenSentence(bullets);
-  const setHighlights = (next: string[]) =>
-    update((current) => updateTimelineItem(current, "experience", itemIndex, { highlights: next }));
+  const patch = (fields: Partial<typeof item>) =>
+    update((current) => updateTimelineItem(current, "experience", itemIndex, fields));
+  const setHighlights = (next: string[]) => patch({ highlights: next });
 
   return (
     <div className="wizard-form-stack compact-gap">
@@ -310,90 +318,88 @@ function ExperienceStep({ document, panel, update, setPanel }: Props) {
         {items.length > 1 && (
           <button type="button" onClick={() => {
             update((current) => removeTimelineItem(current, "experience", itemIndex));
-            setPanel(Math.max(0, (itemIndex - 1) * 3));
+            setPanel(Math.max(0, itemIndex - 1));
           }}>Bu kaydı kaldır</button>
         )}
       </div>
 
-      {section === 0 && (
-        <>
-          <Toggle
-            label="Henüz iş deneyimim yok"
-            checked={false}
-            onChange={(checked) => {
-              update((current) => setNoExperience(current, checked));
-              setPanel(0);
-            }}
-          />
-          <div className="wizard-form-grid">
-            <Field label="Pozisyon" value={item.title} onChange={(title) => update((current) => updateTimelineItem(current, "experience", itemIndex, { title }))} />
-            <Field label="Kurum" value={item.organization} onChange={(organization) => update((current) => updateTimelineItem(current, "experience", itemIndex, { organization }))} />
-            <Field label="Konum" value={item.location} onChange={(location) => update((current) => updateTimelineItem(current, "experience", itemIndex, { location }))} />
-          </div>
-        </>
-      )}
+      <Toggle
+        label="Henüz iş deneyimim yok"
+        checked={false}
+        onChange={(checked) => {
+          update((current) => setNoExperience(current, checked));
+          setPanel(0);
+        }}
+      />
 
-      {section === 1 && (
-        <div className="wizard-form-grid">
-          <Field label="Başlangıç" value={item.startDate} placeholder="Örn. Haz 2023" onChange={(startDate) => update((current) => updateTimelineItem(current, "experience", itemIndex, { startDate }))} />
-          <Field label="Bitiş" value={item.endDate} placeholder="Devam" onChange={(endDate) => update((current) => updateTimelineItem(current, "experience", itemIndex, { endDate }))} />
-          <Field label="Bağlantı" value={item.url} placeholder="İsteğe bağlı" onChange={(url) => update((current) => updateTimelineItem(current, "experience", itemIndex, { url }))} />
+      <div className="wizard-form-grid">
+        <Field label="Pozisyon" value={item.title} onChange={(title) => patch({ title })} />
+        <Field label="Kurum" value={item.organization} onChange={(organization) => patch({ organization })} />
+        <Field label="Konum" value={item.location} onChange={(location) => patch({ location })} />
+        <Field label="Bağlantı" value={item.url} placeholder="İsteğe bağlı" onChange={(url) => patch({ url })} />
+      </div>
+
+      <div className="wizard-form-grid">
+        <MonthYearField label="Başlangıç" value={item.startDate} locale={locale} onChange={(startDate) => patch({ startDate })} />
+        {!isOngoing && (
+          <MonthYearField label="Bitiş" value={item.endDate} locale={locale} onChange={(endDate) => patch({ endDate })} />
+        )}
+      </div>
+      <Toggle
+        label="Hâlâ bu işte çalışıyorum"
+        checked={isOngoing}
+        onChange={(checked) => patch({ endDate: checked ? ongoingToken : "" })}
+      />
+
+      <TextArea
+        label="Neler yaptın?"
+        value={highlightText}
+        rows={6}
+        placeholder="Ne yaptın → nasıl yaptın → sonuç ne oldu? Serbestçe yazabilirsin."
+        hint="Her satır bir madde olur. Uzun bir metin yazdıysan aşağıdaki düğmeyle cümlelere ayırabilirsin."
+        onChange={(value) => setHighlights(value.split("\n"))}
+      />
+
+      <div className="wizard-bullet-tools">
+        <button
+          type="button"
+          className="secondary-button"
+          disabled={bullets.length === 0}
+          onClick={() => setHighlights(resplitHighlights(item.highlights))}
+        >
+          Cümlelere göre ayır
+        </button>
+        {brokenIndex >= 0 && (
+          <p className="wizard-bullet-warning" role="status">
+            {bullets.length} maddeden {brokenIndex + 1}.’si cümle ortasında bitiyor. Düğmeye basarak
+            düzeltebilirsin.
+          </p>
+        )}
+      </div>
+
+      {bullets.length > 0 && (
+        <div className="wizard-bullet-preview">
+          <strong>CV’de böyle görünecek</strong>
+          <ul>
+            {bullets.map((bullet, index) => (
+              <li key={index} data-broken={index === brokenIndex || undefined}>{bullet}</li>
+            ))}
+          </ul>
         </div>
       )}
 
-      {section === 2 && (
-        <>
-          <TextArea
-            label="Neler yaptın?"
-            value={highlightText}
-            rows={7}
-            placeholder="Ne yaptın → nasıl yaptın → sonuç ne oldu? Serbestçe yazabilirsin."
-            hint="Her satır bir madde olur. Uzun bir metin yazdıysan aşağıdaki düğmeyle cümlelere ayırabilirsin."
-            onChange={(value) => setHighlights(value.split("\n"))}
-          />
-
-          <div className="wizard-bullet-tools">
-            <button
-              type="button"
-              className="secondary-button"
-              disabled={bullets.length === 0}
-              onClick={() => setHighlights(resplitHighlights(item.highlights))}
-            >
-              Cümlelere göre ayır
-            </button>
-            {brokenIndex >= 0 && (
-              <p className="wizard-bullet-warning" role="status">
-                {bullets.length} maddeden {brokenIndex + 1}.’si cümle ortasında bitiyor. Düğmeye basarak
-                düzeltebilirsin.
-              </p>
-            )}
-          </div>
-
-          {bullets.length > 0 && (
-            <div className="wizard-bullet-preview">
-              <strong>CV’de böyle görünecek</strong>
-              <ul>
-                {bullets.map((bullet, index) => (
-                  <li key={index} data-broken={index === brokenIndex || undefined}>{bullet}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <div className="wizard-guidance-inline">
-            <span>Güçlü fiil örnekleri:</span>
-            {ACTION_VERBS.tr.map((verb) => <em key={verb}>{verb}</em>)}
-            <strong>Bir sayı veya oran ekleyebilir misin?</strong>
-          </div>
-          {itemIndex === items.length - 1 && (
-            <button type="button" className="secondary-button wizard-add-record" onClick={() => {
-              update((current) => addTimelineItem(current, "experience"));
-              setPanel(items.length * 3);
-            }}>
-              Başka deneyim ekle
-            </button>
-          )}
-        </>
+      <div className="wizard-guidance-inline">
+        <span>Güçlü fiil örnekleri:</span>
+        {ACTION_VERBS.tr.map((verb) => <em key={verb}>{verb}</em>)}
+        <strong>Bir sayı veya oran ekleyebilir misin?</strong>
+      </div>
+      {itemIndex === items.length - 1 && (
+        <button type="button" className="secondary-button wizard-add-record" onClick={() => {
+          update((current) => addTimelineItem(current, "experience"));
+          setPanel(items.length);
+        }}>
+          Başka deneyim ekle
+        </button>
       )}
     </div>
   );

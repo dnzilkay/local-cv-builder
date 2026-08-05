@@ -56,6 +56,13 @@ export function ResumeWizard({ id }: { id: string }) {
         await flush((current) => setWizardPosition(current, step, panel + 1));
       } else if (direction === "back" && panel > 0) {
         await flush((current) => setWizardPosition(current, step, panel - 1));
+      } else if (direction === "back" && step > 0) {
+        // Önceki adıma dönerken onun ilk paneline değil son paneline in: kullanıcı
+        // az önce oradan geldi, başa atmak yaptığı işi geride bırakmış gibi görünüyordu.
+        await flush((current) => {
+          const previous = step - 1;
+          return setWizardPosition(current, previous, Math.max(0, wizardPanelCount(current, previous) - 1));
+        });
       } else {
         await flush(direction === "next" ? advanceWizard : retreatWizard);
       }
@@ -150,13 +157,16 @@ export function ResumeWizard({ id }: { id: string }) {
               <p>{steps[step].hint}</p>
               {panelCount > 1 && <small>Bu adım · {panel + 1} / {panelCount}</small>}
             </div>
-            <WizardStepContent
-              document={document}
-              step={step}
-              panel={panel}
-              update={update}
-              setPanel={(nextPanel) => update((current) => setWizardPosition(current, step, nextPanel))}
-            />
+            {/* Başlık sabit; yalnızca gövde kaydırılır, uzun formlar kırpılmasın. */}
+            <div className="wizard-card-body">
+              <WizardStepContent
+                document={document}
+                step={step}
+                panel={panel}
+                update={update}
+                setPanel={(nextPanel) => update((current) => setWizardPosition(current, step, nextPanel))}
+              />
+            </div>
           </div>
         )}
       </section>
