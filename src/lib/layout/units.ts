@@ -73,7 +73,10 @@ export function columnOffset(
  * önizleme ile PDF aynı fonksiyonu kullandığı için ikisi hiçbir zaman ayrışmaz.
  */
 export function headerBandHeight(geometry: PageGeometry, headerAtomHeight: number) {
-  return geometry.margins.top + headerAtomHeight + Math.min(geometry.margins.bottom, 14);
+  // Bandın alt kenarı, başlık atomunun (kendi alt dolgusu dahil) bittiği yerdir.
+  // Alt nefes payı artık `.cv-header[data-banded]` dolgusunda durur; buraya ayrıca
+  // eklenirse bant içeriğin üstüne taşıp aradaki boşluğu yutuyordu.
+  return geometry.margins.top + headerAtomHeight;
 }
 
 /**

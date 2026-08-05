@@ -155,12 +155,14 @@
 
 /*
  * Başlık bandı sayfanın arkasına, kâğıdın kenarına kadar çizilir (bkz. `.cv-header-band`).
- * Başlık atomunun kendisi yalnızca renklerini devralır: eğer bant metnin altına
- * kâğıt payı da eklemek için padding kullansaydı, ölçüm katmanı başlığı olduğundan
- * yüksek ölçer ve sayfa düzeni kayardı.
+ * Alt nefes payı bilerek başlığın kendi dolgusundadır: ölçüm katmanı başlığı bu
+ * dolguyla birlikte ölçer, bant onu sarar ve ilk bölüm bandın altından bölüm
+ * boşluğu kadar aşağıda başlar. Pay band yüksekliği formülüne eklenseydi bant
+ * içeriğin üstüne taşıp aradaki boşluğu yutardı (Yaratıcı, Bantlı İkili).
  */
 .cv-header[data-banded] {
   color: var(--cv-band-text);
+  padding-bottom: 1.1em;
 }
 
 /* Küçük görüntüde sayfalama yapılmadığı için bant doğrudan başlığın arkasına verilir. */
