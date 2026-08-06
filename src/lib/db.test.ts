@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   clearAllLocalData,
   deleteDocument,
@@ -96,8 +96,17 @@ describe("profil deposu", () => {
   });
 
   it("profilleri en yeni önce listeler ve belge deposundan ayrıdır", async () => {
+    // `saveProfile`, `updatedAt`'i kayıt anındaki saatle ezer. İki kayıt aynı
+    // milisaniyeye düşerse `by-updated` sıralaması eşitlenir ve "en yeni önce"
+    // beklentisi rastgele bozulur (CI'da patlayan yarış buydu). Saati elle
+    // ilerletip ikinci profilin kesinlikle daha yeni olmasını garanti ederiz.
+    // Yalnızca `Date` sahtelenir; fake-indexeddb'nin zamanlayıcıları gerçek kalır.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2020-01-01T00:00:00.000Z"));
     await saveProfile(documentToProfile(createSampleDocument("tr"), "İlk"));
+    vi.setSystemTime(new Date("2020-01-01T00:00:01.000Z"));
     await saveProfile(documentToProfile(createBlankDocument("en"), "İkinci"));
+    vi.useRealTimers();
 
     const profiles = await listProfiles();
     expect(profiles.map((profile) => profile.name)).toEqual(["İkinci", "İlk"]);
