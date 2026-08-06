@@ -286,6 +286,21 @@ export type ResumeDocument = {
   wizard: WizardState | null;
 };
 
+/**
+ * Kaydedilmiş kariyer profili. Belgeden bağımsız, tekrar kullanılabilir bir içerik
+ * havuzudur: kullanıcı bilgilerini bir kez girer, sonraki CV'leri bu profilden
+ * türetir. İçerik tam bir `ResumeDocument` olarak tutulur; böylece mevcut editör,
+ * önizleme ve dışa/içe aktarım aynen yeniden kullanılır. Profil kavramsal olarak bir
+ * CV değildir — `name` onu tanıtır, içindeki belgenin başlığından ayrıdır.
+ */
+export type ProfileRecord = {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+  document: ResumeDocument;
+};
+
 export type AtsIssue = {
   id: string;
   level: "success" | "warning" | "error";

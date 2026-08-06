@@ -85,7 +85,8 @@ export function ResumeEditor({ id }: { id: string }) {
 type ShellProps = {
   document: ResumeDocument;
   saveState: ReturnType<typeof useResumeDocument>["saveState"];
-  onWizard: () => Promise<void>;
+  /** Profil düzenlemede sihirbaz akışı yoktur; bu durumda tanımsız geçilir. */
+  onWizard?: () => Promise<void>;
 } & Pick<
   ReturnType<typeof useResumeDocument>,
   "update" | "updateBlock" | "moveBlock" | "addBlock" | "removeBlock" | "undo" | "redo" | "canUndo" | "canRedo"
@@ -331,9 +332,11 @@ function EditorShell({
           </div>
         </div>
         <div className="topbar-actions">
-          <button type="button" className="secondary-button" onClick={() => void onWizard()}>
-            {text.fillWithWizard}
-          </button>
+          {onWizard && (
+            <button type="button" className="secondary-button" onClick={() => void onWizard()}>
+              {text.fillWithWizard}
+            </button>
+          )}
           <button type="button" className="icon-button" onClick={undo} disabled={!canUndo} aria-label={text.undo}>
             ↺
           </button>
@@ -411,9 +414,11 @@ function EditorShell({
         </button>
       </div>
 
-      <button type="button" className="mobile-wizard-action" onClick={() => void onWizard()}>
-        ✦ {text.fillWithWizard}
-      </button>
+      {onWizard && (
+        <button type="button" className="mobile-wizard-action" onClick={() => void onWizard()}>
+          ✦ {text.fillWithWizard}
+        </button>
+      )}
 
       <div className="editor-workspace" data-mobile-pane={mobilePane}>
         <section

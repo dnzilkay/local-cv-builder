@@ -3,11 +3,15 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   clearAllLocalData,
   deleteDocument,
+  deleteProfile,
   getDocument,
+  getProfile,
   listDocuments,
+  listProfiles,
   saveDocument,
+  saveProfile,
 } from "@/lib/db";
-import { createBlankDocument, createSampleDocument } from "@/lib/defaults";
+import { createBlankDocument, createSampleDocument, documentToProfile } from "@/lib/defaults";
 import { SAFE_TEXT_MAX_LENGTH } from "@/lib/limits";
 
 describe("yerel belge deposu", () => {
@@ -73,5 +77,46 @@ describe("yerel belge deposu", () => {
 
   it("bilinmeyen kimlik için null döner", async () => {
     expect(await getDocument("yok-boyle-belge")).toBeNull();
+  });
+});
+
+describe("profil deposu", () => {
+  beforeEach(async () => {
+    await clearAllLocalData();
+  });
+
+  it("profili kaydeder ve geri okur", async () => {
+    const profile = documentToProfile(createSampleDocument("tr"), "Yazılım");
+    await saveProfile(profile);
+
+    const restored = await getProfile(profile.id);
+    expect(restored?.id).toBe(profile.id);
+    expect(restored?.name).toBe("Yazılım");
+    expect(restored?.document.blocks).toHaveLength(profile.document.blocks.length);
+  });
+
+  it("profilleri en yeni önce listeler ve belge deposundan ayrıdır", async () => {
+    await saveProfile(documentToProfile(createSampleDocument("tr"), "İlk"));
+    await saveProfile(documentToProfile(createBlankDocument("en"), "İkinci"));
+
+    const profiles = await listProfiles();
+    expect(profiles.map((profile) => profile.name)).toEqual(["İkinci", "İlk"]);
+    // Profil kaydetmek belge listesini kirletmemeli.
+    expect(await listDocuments()).toEqual([]);
+  });
+
+  it("profili siler", async () => {
+    const profile = await saveProfile(documentToProfile(createSampleDocument("tr"), "Silinecek"));
+    await deleteProfile(profile.id);
+    expect(await getProfile(profile.id)).toBeNull();
+  });
+
+  it("tüm yerel veriyi silerken profilleri de temizler", async () => {
+    await saveDocument(createSampleDocument("tr"));
+    await saveProfile(documentToProfile(createSampleDocument("tr"), "Profil"));
+
+    await clearAllLocalData();
+    expect(await listProfiles()).toEqual([]);
+    expect(await listDocuments()).toEqual([]);
   });
 });

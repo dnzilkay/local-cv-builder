@@ -192,6 +192,14 @@ export const resumeDocumentSchema = z.object({
   wizard: wizardStateSchema.nullable().default(null),
 });
 
+export const profileRecordSchema = z.object({
+  id,
+  name: z.string().min(1).max(160),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  document: resumeDocumentSchema,
+});
+
 export const templatePackageSchema = z.object({
   id,
   name: z.string().min(1).max(120),
