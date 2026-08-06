@@ -7,6 +7,18 @@ import type { ResumeBlock, ResumeDocument } from "@/types/resume";
 
 export type SaveState = "loading" | "missing" | "saved" | "saving" | "error";
 
+/**
+ * Editörün bağlı olduğu kalıcı depo. Varsayılan olarak belgeler deposudur; profil
+ * gibi aynı düzenleme deneyimini paylaşan başka kayıt türleri için bir adaptör
+ * geçirilerek aynı hook yeniden kullanılır.
+ */
+export type DocumentRepository = {
+  load: (id: string) => Promise<ResumeDocument | null>;
+  save: (document: ResumeDocument) => Promise<ResumeDocument>;
+};
+
+const documentRepository: DocumentRepository = { load: getDocument, save: saveDocument };
+
 const HISTORY_LIMIT = 60;
 const AUTOSAVE_DELAY = 600;
 const HISTORY_COALESCE_DELAY = 900;
@@ -97,7 +109,7 @@ function reducer(state: State, action: Action): State {
  * Belge durumu, geri alma geçmişi ve otomatik kayıt tek indirgeyicide toplanır.
  * Geçmiş sınırlı uzunluktadır; uzun oturumlarda bellek büyümesini engeller.
  */
-export function useResumeDocument(id: string) {
+export function useResumeDocument(id: string, repository: DocumentRepository = documentRepository) {
   const [state, dispatch] = useReducer(reducer, {
     past: [],
     present: null,
@@ -113,7 +125,7 @@ export function useResumeDocument(id: string) {
 
   useEffect(() => {
     let cancelled = false;
-    void getDocument(id).then((result) => {
+    void repository.load(id).then((result) => {
       if (cancelled) return;
       loaded.current = Boolean(result);
       presentRef.current = result;
@@ -123,7 +135,7 @@ export function useResumeDocument(id: string) {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, repository]);
 
   const present = state.present;
   useEffect(() => {
@@ -133,7 +145,7 @@ export function useResumeDocument(id: string) {
     if (!present || !loaded.current || present === lastSavedRef.current) return;
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
-      void saveDocument(present)
+      void repository.save(present)
         .then(() => {
           lastSavedRef.current = present;
           dispatch({ type: "saveState", value: "saved" });
@@ -144,7 +156,7 @@ export function useResumeDocument(id: string) {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
       timerRef.current = null;
     };
-  }, [present]);
+  }, [present, repository]);
 
   const update = useCallback(
     (updater: (current: ResumeDocument) => ResumeDocument, options: { history?: boolean } = {}) => {
@@ -173,7 +185,7 @@ export function useResumeDocument(id: string) {
       dispatch({ type: "edit", updater: () => next, history: false, at: Date.now() });
     }
     try {
-      const saved = await saveDocument(next);
+      const saved = await repository.save(next);
       lastSavedRef.current = next;
       dispatch({ type: "saveState", value: "saved" });
       return saved;
@@ -181,7 +193,7 @@ export function useResumeDocument(id: string) {
       dispatch({ type: "saveState", value: "error" });
       throw error;
     }
-  }, []);
+  }, [repository]);
 
   const actions = useMemo(
     () => ({

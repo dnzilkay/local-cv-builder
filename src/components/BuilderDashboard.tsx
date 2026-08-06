@@ -7,7 +7,14 @@ import { TemplateGallery } from "@/components/editor/TemplateGallery";
 import { DocumentLightbox } from "@/components/preview/DocumentLightbox";
 import { DocumentThumbnail } from "@/components/preview/DocumentThumbnail";
 import { VariantDialog, type VariantDetails } from "@/components/VariantDialog";
-import { createBlankDocument, createDocumentVariant, createSampleDocument, duplicateDocument } from "@/lib/defaults";
+import {
+  createBlankDocument,
+  createDocumentVariant,
+  createSampleDocument,
+  documentToProfile,
+  duplicateDocument,
+  profileToDocument,
+} from "@/lib/defaults";
 import {
   createBackupFilename,
   exportResumeBackup,
@@ -17,9 +24,12 @@ import {
 import {
   clearAllLocalData,
   deleteDocument,
+  deleteProfile,
   getDocument,
   listDocuments,
+  listProfiles,
   saveDocument,
+  saveProfile,
   type DocumentSummary,
 } from "@/lib/db";
 import { emptyDraftIds, findReusableDraft } from "@/lib/drafts";
@@ -32,7 +42,7 @@ import {
   importJsonResume,
   MAX_JSON_RESUME_BYTES,
 } from "@/lib/json-resume";
-import type { Locale, ResumeDocument, TemplatePackage } from "@/types/resume";
+import type { Locale, ProfileRecord, ResumeDocument, TemplatePackage } from "@/types/resume";
 
 export function BuilderDashboard() {
   const router = useRouter();
@@ -41,8 +51,10 @@ export function BuilderDashboard() {
   const [status, setStatus] = useState("");
   const [creatingWizard, setCreatingWizard] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [profiles, setProfiles] = useState<ProfileRecord[]>([]);
   const importInputRef = useRef<HTMLInputElement>(null);
   const jsonResumeInputRef = useRef<HTMLInputElement>(null);
+  const profileImportInputRef = useRef<HTMLInputElement>(null);
   /**
    * Yeni belgede başlangıç içeriği. Şablon seçimiyle dik bir tercih olduğu için
    * ayrı bir kart değil, galerinin üstünde tek bir anahtar olarak sunulur.
@@ -66,12 +78,31 @@ export function BuilderDashboard() {
   }, []);
 
   /**
+   * Yerleşik `<details>` menüleri dışarı tıklamayla kapanmaz. Bir menünün kendi
+   * özetine tıklanması dışında herhangi bir yere (boşluğa ya da bir eylem düğmesine)
+   * tıklandığında açık satır menülerini kapatırız; böylece aynı anda birden fazla
+   * menü açık kalmaz ve bir eylem seçildikten sonra menü kendiliğinden kapanır.
+   */
+  useEffect(() => {
+    function closeRowMenus(event: MouseEvent) {
+      const target = event.target as Node;
+      document.querySelectorAll<HTMLDetailsElement>("details.row-action-menu[open]").forEach((menu) => {
+        if (menu.querySelector("summary")?.contains(target)) return;
+        menu.open = false;
+      });
+    }
+    document.addEventListener("click", closeRowMenus);
+    return () => document.removeEventListener("click", closeRowMenus);
+  }, []);
+
+  /**
    * Liste özetleri ile birlikte belgelerin kendisi de yüklenir; küçük görüntüler
    * gerçek belgeden çizildiği için özet tek başına yetmez.
    */
   async function refresh() {
     const summaries = await listDocuments();
     setDocuments(summaries);
+    setProfiles(await listProfiles());
     if (summaries.length === 0) setTemplatesOpen(true);
     const entries = await Promise.all(
       summaries
@@ -215,6 +246,73 @@ export function BuilderDashboard() {
     if (!window.confirm(text.confirmDelete(document.title))) return;
     await deleteDocument(document.id);
     await refresh();
+  }
+
+  /** Bir CV'nin bilgilerini tekrar kullanılabilir bir profile kopyalar. */
+  async function saveAsProfile(summary: DocumentSummary) {
+    const source = await getDocument(summary.id);
+    if (!source) {
+      setStatus(text.unreadableProfile);
+      return;
+    }
+    const name = window.prompt(text.profileNamePrompt, source.title)?.trim();
+    if (!name) return;
+    const profile = await saveProfile(documentToProfile(source, name));
+    await refresh();
+    setStatus(text.profileSaved(profile.name));
+  }
+
+  /** Profilden yeni bir CV oluşturup düzenleyiciye geçer. */
+  async function createFromProfile(profile: ProfileRecord) {
+    const document = profileToDocument(profile);
+    await saveDocument(document);
+    router.push(`/builder/${document.id}`);
+  }
+
+  /** Profilin kendi içeriğini editörde düzenler (yeni CV üretmez). */
+  function editProfile(profile: ProfileRecord) {
+    router.push(`/builder/profile/${profile.id}`);
+  }
+
+  async function renameProfile(profile: ProfileRecord) {
+    const name = window.prompt(text.profileNamePrompt, profile.name)?.trim();
+    if (!name || name === profile.name) return;
+    await saveProfile({ ...profile, name });
+    await refresh();
+    setStatus(text.profileRenamed(name));
+  }
+
+  async function duplicateProfile(profile: ProfileRecord) {
+    const copy = documentToProfile(profile.document, `${profile.name} — ${locale === "tr" ? "Kopya" : "Copy"}`);
+    await saveProfile(copy);
+    await refresh();
+  }
+
+  async function removeProfile(profile: ProfileRecord) {
+    if (!window.confirm(text.confirmDeleteProfile(profile.name))) return;
+    await deleteProfile(profile.id);
+    await refresh();
+  }
+
+  function exportProfile(profile: ProfileRecord) {
+    try {
+      downloadBytes(exportJsonResume(profile.document), createJsonResumeFilename(profile.name), "application/json");
+      setStatus(text.profileExported(profile.name));
+    } catch (error) {
+      setStatus(locale === "tr" && error instanceof Error ? error.message : text.profileExportFailed);
+    }
+  }
+
+  async function importProfileFile(file: File) {
+    try {
+      if (file.size > MAX_JSON_RESUME_BYTES) throw new Error(text.jsonResumeTooLarge);
+      const document = importJsonResume(new Uint8Array(await file.arrayBuffer()), locale);
+      const profile = await saveProfile(documentToProfile(document, document.title));
+      await refresh();
+      setStatus(text.profileImported(profile.name));
+    } catch (error) {
+      setStatus(locale === "tr" && error instanceof Error ? error.message : text.profileImportFailed);
+    }
   }
 
   /** Hiç doldurulmamış sihirbaz taslaklarını siler. */
@@ -417,10 +515,80 @@ export function BuilderDashboard() {
                       {text.jsonResume}
                     </button>
                     <button onClick={() => void duplicate(document)}>{text.duplicate}</button>
+                    <button disabled={document.broken} onClick={() => void saveAsProfile(document)}>
+                      {text.saveAsProfile}
+                    </button>
                     <button disabled={document.broken} onClick={() => void openVariant(document)}>
                       {text.tailorToJob}
                     </button>
                     <button className="danger-text" onClick={() => void remove(document)}>
+                      {text.delete}
+                    </button>
+                  </div>
+                </details>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="documents-section">
+        <div className="section-title-row">
+          <h2>{text.profilesTitle}</h2>
+          <div className="section-title-actions">
+            <span>{text.profileCount(profiles.length)}</span>
+            <input
+              ref={profileImportInputRef}
+              type="file"
+              className="sr-only"
+              accept=".json,application/json"
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                if (file) void importProfileFile(file);
+                event.currentTarget.value = "";
+              }}
+            />
+            <button type="button" className="small-button" onClick={() => profileImportInputRef.current?.click()}>
+              {text.importProfile}
+            </button>
+          </div>
+        </div>
+        <p className="section-hint">{text.profilesHint}</p>
+        {profiles.length === 0 ? (
+          <div className="empty-state">
+            <strong>{text.noProfiles}</strong>
+            <p>{text.noProfilesHint}</p>
+          </div>
+        ) : (
+          <div className="document-list">
+            {profiles.map((profile) => (
+              <article className="document-row" key={profile.id}>
+                <button
+                  type="button"
+                  className="document-thumb-button"
+                  onClick={() => setPreview(profile.document)}
+                  aria-label={text.enlargePreview(profile.name)}
+                >
+                  <DocumentThumbnail document={profile.document} width={54} heightRatio={0.9} />
+                </button>
+                <button className="document-main" onClick={() => editProfile(profile)}>
+                  <span>
+                    <strong>{profile.name}</strong>
+                    <small>
+                      {`${profile.document.targetRole || text.noTargetRole} · ${text.blockCount(profile.document.blocks.length)}`}
+                    </small>
+                  </span>
+                </button>
+                <time>{new Date(profile.updatedAt).toLocaleDateString(locale === "tr" ? "tr-TR" : "en-US")}</time>
+                <details className="row-action-menu">
+                  <summary aria-label={text.profileActions(profile.name)}>•••</summary>
+                  <div className="row-actions">
+                    <button onClick={() => editProfile(profile)}>{text.edit}</button>
+                    <button onClick={() => void createFromProfile(profile)}>{text.createResume}</button>
+                    <button onClick={() => void renameProfile(profile)}>{text.rename}</button>
+                    <button onClick={() => exportProfile(profile)}>{text.jsonResume}</button>
+                    <button onClick={() => void duplicateProfile(profile)}>{text.duplicate}</button>
+                    <button className="danger-text" onClick={() => void removeProfile(profile)}>
                       {text.delete}
                     </button>
                   </div>
@@ -468,7 +636,8 @@ const dashboardText = {
     clearDrafts: (count: number) => `${count} boş taslağı temizle`,
     confirmClearDrafts: (count: number) => `Hiç doldurulmamış ${count} taslak silinecek. Devam edilsin mi?`,
     draftsCleared: (count: number) => `${count} boş taslak silindi.`, restoreBackup: "Yedeği yükle", importJsonResume: "JSON Resume içe aktar", backupAll: "Tümünü yedekle", deleteAll: "Tümünü sil",
-    noResumes: "Henüz CV yok.", noResumesHint: "Sihirbazla ilk CV’ni oluşturabilir veya alternatif olarak bir şablon seçebilirsin.", enlargePreview: (title: string) => `${title} önizlemesini büyüt`, documentActions: (title: string) => `${title} belge işlemleri`, brokenDocument: "Bu belge güncel biçime taşınamadı", noTargetRole: "Hedef pozisyon belirtilmedi", blockCount: (count: number) => `${count} bölüm`, unreadableCannotBackup: "Okunamayan belge yedeklenemez", unreadableCannotExport: "Okunamayan belge dışa aktarılamaz", exportJsonResumeHint: "Standart JSON Resume dosyasını indir", backup: "Yedekle", jsonResume: "JSON Resume", duplicate: "Çoğalt", tailorToJob: "İlana uyarla", delete: "Sil", edit: "Düzenle",
+    noResumes: "Henüz CV yok.", noResumesHint: "Sihirbazla ilk CV’ni oluşturabilir veya alternatif olarak bir şablon seçebilirsin.", enlargePreview: (title: string) => `${title} önizlemesini büyüt`, documentActions: (title: string) => `${title} belge işlemleri`, brokenDocument: "Bu belge güncel biçime taşınamadı", noTargetRole: "Hedef pozisyon belirtilmedi", blockCount: (count: number) => `${count} bölüm`, unreadableCannotBackup: "Okunamayan belge yedeklenemez", unreadableCannotExport: "Okunamayan belge dışa aktarılamaz", exportJsonResumeHint: "Standart JSON Resume dosyasını indir", backup: "Yedekle", jsonResume: "JSON Resume", duplicate: "Çoğalt", tailorToJob: "İlana uyarla", delete: "Sil", edit: "Düzenle", saveAsProfile: "Profile kaydet",
+    profilesTitle: "Profiller", profilesHint: "Bilgilerini bir kez kaydet; düzenle, dışa aktar ve sonraki CV'lerini tekrar girmeden bu profillerden başlat.", profileCount: (count: number) => `${count} profil`, importProfile: "Profil içe aktar", noProfiles: "Henüz profil yok.", noProfilesHint: "Bir CV’nin “•••” menüsünden “Profile kaydet” diyerek bilgilerini saklayabilirsin.", profileActions: (name: string) => `${name} profil işlemleri`, createResume: "CV oluştur", rename: "Yeniden adlandır", unreadableProfile: "Bu belge okunamadı, profil olarak kaydedilemedi.", profileNamePrompt: "Profil adı:", profileSaved: (name: string) => `“${name}” profili kaydedildi.`, profileRenamed: (name: string) => `Profil “${name}” olarak yeniden adlandırıldı.`, confirmDeleteProfile: (name: string) => `“${name}” profili silinsin mi? Bu işlem geri alınamaz.`, profileExported: (name: string) => `“${name}” profili JSON olarak indirildi.`, profileExportFailed: "Profil dışa aktarılamadı.", profileImported: (name: string) => `“${name}” profili içe aktarıldı.`, profileImportFailed: "Profil içe aktarılamadı.",
   },
   en: {
     unreadableDuplicate: "This document could not be read or duplicated.", unreadableVariant: "This document could not be read or tailored to a job posting.", unreadableBackup: "This document could not be read or backed up.", unreadableJsonResume: "This document could not be read or exported as JSON Resume.",
@@ -483,6 +652,7 @@ const dashboardText = {
     clearDrafts: (count: number) => `Clear ${count} empty draft${count === 1 ? "" : "s"}`,
     confirmClearDrafts: (count: number) => `${count} draft${count === 1 ? "" : "s"} you never filled in will be deleted. Continue?`,
     draftsCleared: (count: number) => `Deleted ${count} empty draft${count === 1 ? "" : "s"}.`, restoreBackup: "Restore backup", importJsonResume: "Import JSON Resume", backupAll: "Back up all", deleteAll: "Delete all",
-    noResumes: "No resumes yet.", noResumesHint: "Build your first resume with the wizard or choose a template as an alternative.", enlargePreview: (title: string) => `Enlarge preview of ${title}`, documentActions: (title: string) => `Actions for ${title}`, brokenDocument: "This document could not be migrated", noTargetRole: "No target role", blockCount: (count: number) => `${count} section${count === 1 ? "" : "s"}`, unreadableCannotBackup: "An unreadable document cannot be backed up", unreadableCannotExport: "An unreadable document cannot be exported", exportJsonResumeHint: "Download the standard JSON Resume file", backup: "Back up", jsonResume: "JSON Resume", duplicate: "Duplicate", tailorToJob: "Tailor to job", delete: "Delete", edit: "Edit",
+    noResumes: "No resumes yet.", noResumesHint: "Build your first resume with the wizard or choose a template as an alternative.", enlargePreview: (title: string) => `Enlarge preview of ${title}`, documentActions: (title: string) => `Actions for ${title}`, brokenDocument: "This document could not be migrated", noTargetRole: "No target role", blockCount: (count: number) => `${count} section${count === 1 ? "" : "s"}`, unreadableCannotBackup: "An unreadable document cannot be backed up", unreadableCannotExport: "An unreadable document cannot be exported", exportJsonResumeHint: "Download the standard JSON Resume file", backup: "Back up", jsonResume: "JSON Resume", duplicate: "Duplicate", tailorToJob: "Tailor to job", delete: "Delete", edit: "Edit", saveAsProfile: "Save as profile",
+    profilesTitle: "Profiles", profilesHint: "Save your information once, then edit, export, and start future resumes from a profile without retyping.", profileCount: (count: number) => `${count} profile${count === 1 ? "" : "s"}`, importProfile: "Import profile", noProfiles: "No profiles yet.", noProfilesHint: "Use “Save as profile” from a resume’s “•••” menu to store its information.", profileActions: (name: string) => `Actions for ${name}`, createResume: "Create resume", rename: "Rename", unreadableProfile: "This document could not be read or saved as a profile.", profileNamePrompt: "Profile name:", profileSaved: (name: string) => `Saved the “${name}” profile.`, profileRenamed: (name: string) => `Renamed the profile to “${name}”.`, confirmDeleteProfile: (name: string) => `Delete the “${name}” profile? This cannot be undone.`, profileExported: (name: string) => `Downloaded the “${name}” profile as JSON.`, profileExportFailed: "The profile could not be exported.", profileImported: (name: string) => `Imported the “${name}” profile.`, profileImportFailed: "The profile could not be imported.",
   },
 } as const;

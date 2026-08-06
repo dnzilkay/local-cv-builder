@@ -3,6 +3,7 @@ import type {
   HeaderSettings,
   Locale,
   PageSetup,
+  ProfileRecord,
   ResumeBlock,
   ResumeDocument,
   Theme,
@@ -245,6 +246,39 @@ export function duplicateDocument(source: ResumeDocument): ResumeDocument {
   copy.updatedAt = copy.createdAt;
   copy.blocks = copy.blocks.map((block) => ({ ...block, id: uid() }));
   return copy;
+}
+
+/**
+ * Bir belgeyi tekrar kullanılabilir profile dönüştürür. Belge içeriği bağımsız
+ * bir kopya olarak saklanır (yeni kimlikler); böylece profil ile kaynak CV daha
+ * sonra birbirinden bağımsız değişir.
+ */
+export function documentToProfile(source: ResumeDocument, name: string): ProfileRecord {
+  const document = structuredClone(source);
+  document.id = uid();
+  document.createdAt = now();
+  document.updatedAt = document.createdAt;
+  document.blocks = document.blocks.map((block) => ({ ...block, id: uid() }));
+  return {
+    id: uid(),
+    name: name.trim() || source.title || "Profil",
+    createdAt: now(),
+    updatedAt: now(),
+    document,
+  };
+}
+
+/**
+ * Profilden yeni bir belge üretir. `duplicateDocument`'tan farkı, başlığa "Kopya"
+ * eki koymamasıdır: profil zaten yeni CV'nin başlangıç noktasıdır.
+ */
+export function profileToDocument(profile: ProfileRecord): ResumeDocument {
+  const document = structuredClone(profile.document);
+  document.id = uid();
+  document.createdAt = now();
+  document.updatedAt = document.createdAt;
+  document.blocks = document.blocks.map((block) => ({ ...block, id: uid() }));
+  return document;
 }
 
 export function createDocumentVariant(
