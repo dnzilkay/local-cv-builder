@@ -41,7 +41,6 @@ import {
   createJsonResumeFilename,
   exportJsonResume,
   importJsonResume,
-  importJsonResumeText,
   MAX_JSON_RESUME_BYTES,
 } from "@/lib/json-resume";
 import { AiImportDialog } from "@/components/AiImportDialog";

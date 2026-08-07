@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
+import { AiImportDialog } from "@/components/AiImportDialog";
 import { createBlankDocument } from "@/lib/defaults";
 import { loadAllDocuments, saveDocument } from "@/lib/db";
 import { findReusableDraft } from "@/lib/drafts";
+import { startFromAiImport } from "@/lib/onboarding";
 import { getLocalePreference, setLocalePreference } from "@/lib/preferences";
 import { startWizard } from "@/lib/wizard";
 import type { Locale } from "@/types/resume";
@@ -16,6 +18,7 @@ export default function Home() {
   const [locale, setLocale] = useState<Locale>("tr");
   const [creating, setCreating] = useState(false);
   const [status, setStatus] = useState("");
+  const [aiOpen, setAiOpen] = useState(false);
   const text = landingText[locale];
 
   useEffect(() => {
@@ -47,6 +50,16 @@ export default function Home() {
     }
   }
 
+  /**
+   * Landing'in üçüncü kapısı: "hazır CV'n mi var?". AI çıktısı içe aktarılır, önce
+   * profil oluşur, ondan ilk CV türetilir ve doğrudan editöre geçilir — dashboard'la
+   * aynı `startFromAiImport` yolundan. Hata pencerede gösterilsin diye burada yutulmaz.
+   */
+  async function importFromAi(pasted: string) {
+    const { cv } = await startFromAiImport(pasted, locale);
+    router.push(`/builder/${cv.id}`);
+  }
+
   return (
     <main className="landing-shell">
       <AppHeader locale={locale} onLocaleChange={changeLocale} />
@@ -58,6 +71,10 @@ export default function Home() {
           <div className="hero-actions">
             <button className="primary-button large" type="button" onClick={() => void createWithWizard()} disabled={creating}>
               {creating ? text.starting : text.start}
+            </button>
+            {/* Hazır CV'si olan için üçüncü kapı: AI ile içe aktar. */}
+            <button className="secondary-button large" type="button" onClick={() => setAiOpen(true)}>
+              {text.aiImport}
             </button>
             {/* Sihirbaza girmeden tasarımlara bakmak isteyen için ikinci yol. */}
             <Link className="secondary-button large" href="/templates">{text.browseTemplates}</Link>
@@ -99,6 +116,9 @@ export default function Home() {
           <a href="https://github.com/dnzilkay/local-cv-builder" rel="noreferrer" target="_blank">GitHub</a>
         </nav>
       </footer>
+      {aiOpen && (
+        <AiImportDialog locale={locale} onClose={() => setAiOpen(false)} onImport={importFromAi} />
+      )}
     </main>
   );
 }
@@ -111,6 +131,7 @@ const landingText = {
     titleAfter: " kalsın.",
     lead: "Soruları yanıtlayarak içeriğini ortaya çıkar, kendi bilgilerinle tasarımını seç. Önizleme ile PDF birebir aynı; verilerin yalnızca bu cihazda kalır.",
     start: "Sihirbazla CV oluştur",
+    aiImport: "Hazır CV’ni AI ile aktar",
     browseTemplates: "Şablonlara göz at",
     starting: "Hazırlanıyor…",
     startFailed: "CV taslağı oluşturulamadı. Lütfen tekrar dene.",
@@ -140,6 +161,7 @@ const landingText = {
     titleAfter: ".",
     lead: "Answer guided questions to shape your content, then choose a design using your own information. The preview matches the PDF, and your data stays on this device.",
     start: "Build with the wizard",
+    aiImport: "Import your resume with AI",
     browseTemplates: "Browse templates",
     starting: "Preparing…",
     startFailed: "The resume draft could not be created. Please try again.",
@@ -169,6 +191,7 @@ const landingText = {
   titleAfter: string;
   lead: string;
   start: string;
+  aiImport: string;
   browseTemplates: string;
   starting: string;
   startFailed: string;
