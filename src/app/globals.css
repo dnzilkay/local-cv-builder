@@ -109,8 +109,14 @@ a { color: inherit; text-decoration: none; }
 .mini-row i { width: 25%; }
 .ats-badge { background: var(--orange-action); border-radius: 12px; bottom: 46px; box-shadow: 0 10px 25px rgb(185 79 41 / 24%); color: white; font-size: 11px; padding: 13px 18px; position: absolute; right: 3px; transform: rotate(-4deg); }
 .ats-badge strong { font-size: 24px; margin-right: 5px; }
-.feature-strip { background: var(--green); color: white; display: grid; grid-template-columns: repeat(3, 1fr); padding: 48px max(5vw, 32px); }
+.how-section { background: var(--green); color: white; padding: 64px max(5vw, 32px) 40px; }
+.how-head { margin: 0 auto; max-width: 1180px; }
+.how-head .eyebrow { color: #98b9ad; margin: 0 0 12px; }
+.how-head h2 { font-family: Georgia, serif; font-size: clamp(30px, 4vw, 44px); font-weight: 400; letter-spacing: -.03em; margin: 0; }
+.how-lead { color: #bfcfc9; font-size: 16px; line-height: 1.6; margin: 14px 0 0; max-width: 620px; }
+.feature-strip { color: white; display: grid; grid-template-columns: repeat(3, 1fr); margin: 40px auto 0; max-width: 1180px; }
 .feature-strip > div { border-right: 1px solid rgb(255 255 255 / 16%); padding: 6px 7vw 6px 3vw; }
+.feature-strip > div:first-child { padding-left: 0; }
 .feature-strip > div:last-child { border: 0; }
 .feature-strip span { color: #98b9ad; font-size: 11px; letter-spacing: .14em; }
 .feature-strip strong { display: block; font-family: Georgia, serif; font-size: 21px; font-weight: 400; margin: 12px 0 8px; }
@@ -205,16 +211,33 @@ a { color: inherit; text-decoration: none; }
 .danger-text { color: #a24432; }
 .inline-status { background: #e4ece8; border-radius: 8px; color: var(--green); font-size: 12px; padding: 10px 13px; }
 
-.variant-dialog { background: white; border: 0; border-radius: 14px; box-shadow: 0 24px 70px rgb(0 0 0 / 25%); color: var(--ink); max-height: calc(100vh - 40px); max-width: 620px; overflow-y: auto; padding: 0; width: calc(100% - 40px); }
+/* margin:auto, native <dialog show Modal()>'u ortalar; Tailwind preflight'ın "* { margin: 0 }" kuralı bunu sıfırladığı için elle geri veriyoruz. */
+.variant-dialog { background: white; border: 0; border-radius: 14px; box-shadow: 0 24px 70px rgb(0 0 0 / 25%); color: var(--ink); margin: auto; max-height: calc(100vh - 40px); max-width: 620px; overflow-y: auto; padding: 0; width: calc(100% - 40px); }
 .variant-dialog::backdrop { background: rgb(18 28 24 / 62%); }
 .variant-dialog-form { display: grid; gap: 16px; padding: 22px; }
 .variant-dialog-heading { align-items: flex-start; display: flex; gap: 20px; justify-content: space-between; }
-.variant-dialog-heading > div > span { color: var(--orange); font-size: 9px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+.variant-dialog-heading > div > span { color: var(--orange); font-size: 10.5px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
 .variant-dialog-heading h2 { font-family: Georgia, serif; font-size: 25px; font-weight: 400; margin: 5px 0 6px; }
-.variant-dialog-heading p, .variant-dialog-note { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0; }
+.variant-dialog-heading p, .variant-dialog-note { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 0; }
 .variant-dialog-note { background: #f4f1ea; border-radius: 8px; padding: 10px 12px; }
-.variant-dialog-error { color: #a24432; font-size: 12px; margin: 0; }
+.variant-dialog-error { color: #a24432; font-size: 13px; margin: 0; }
 .variant-dialog-actions { display: flex; gap: 9px; justify-content: flex-end; }
+
+/* AI içe aktarma penceresinin aşamalı akışı: her adım ayrı ekran, okunur puntolar. */
+.ai-stepper { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.ai-stepper li { align-items: center; background: var(--cream); border-radius: 999px; color: var(--muted); display: flex; flex: 1; font-size: 13px; font-weight: 700; gap: 9px; padding: 9px 14px; }
+.ai-stepper li b { align-items: center; background: #cfd3cc; border-radius: 50%; color: white; display: flex; flex-shrink: 0; font-size: 12px; height: 22px; justify-content: center; width: 22px; }
+.ai-stepper li.active { background: #e9f0ec; color: var(--green); }
+.ai-stepper li.active b, .ai-stepper li.done b { background: var(--green); }
+.ai-stepper li.done { color: var(--green-2); }
+.ai-step { display: grid; gap: 16px; }
+.ai-step-body { color: var(--ink); font-size: 14.5px; line-height: 1.6; margin: 0; }
+.ai-copy-row { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; }
+.ai-copy-button { font-size: 14px; min-height: 46px; padding: 12px 20px; }
+.ai-copy-row .small-button { color: var(--green-2); font-size: 13px; }
+.ai-copy-row .small-button:hover { color: var(--green); }
+.ai-step-ok { color: var(--green-2); font-size: 13.5px; font-weight: 700; line-height: 1.5; margin: 0; }
+.ai-step .ai-result-input { font-size: 14px; line-height: 1.55; }
 
 .editor-shell { background: #ecebe6; min-height: 100vh; }
 .editor-topbar { align-items: center; background: #fff; border-bottom: 1px solid var(--line); display: flex; height: 66px; justify-content: space-between; padding: 0 22px; position: sticky; top: 0; z-index: 20; }
