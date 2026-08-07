@@ -815,6 +815,8 @@ a { color: inherit; text-decoration: none; }
 .wizard-complete-issues { background: #fff8f1; border-left: 3px solid var(--orange); margin: 0 auto 18px; max-width: 430px; padding: 10px 13px; text-align: left; }
 .wizard-complete-issues > strong { font-size: 10px; }
 .wizard-complete-issues ul { color: var(--muted); display: grid; font-size: 9px; gap: 4px; margin: 7px 0 0; padding-left: 16px; }
+.wizard-complete-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.wizard-profile-note { color: var(--green); font-size: 11px; margin: 12px 0 0; }
 .wizard-form-stack { display: grid; gap: 18px; }
 .wizard-form-stack.compact-gap { gap: 12px; }
 .wizard-form-grid { display: grid; gap: 13px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
