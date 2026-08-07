@@ -10,6 +10,8 @@ import { calculateAts } from "@/lib/ats";
 import { fitToPages } from "@/lib/layout/fit";
 import { useWizardDocument } from "@/lib/use-wizard-document";
 import { advanceWizard, retreatWizard, setWizardPosition } from "@/lib/wizard";
+import { saveProfile } from "@/lib/db";
+import { documentToProfile } from "@/lib/defaults";
 import type { PageSetup, ResumeDocument, Theme } from "@/types/resume";
 
 const steps = [
@@ -28,6 +30,7 @@ export function ResumeWizard({ id }: { id: string }) {
   const { document, saveState, update, flush } = useWizardDocument(id);
   const [moving, setMoving] = useState(false);
   const [error, setError] = useState("");
+  const [profileNote, setProfileNote] = useState("");
   const step = document?.wizard?.step ?? 0;
   const panel = document?.wizard?.panel ?? 0;
   const completed = step === 8;
@@ -83,6 +86,25 @@ export function ResumeWizard({ id }: { id: string }) {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Taslak kaydedilemedi.");
       setMoving(false);
+    }
+  }
+
+  /**
+   * "Her yol profile akar": sihirbaz bitişinde kullanıcı, girdiği bilgileri tekrar
+   * kullanılabilir bir profile kaydedebilir. Belge CV olarak kalır; profil bilgilerin
+   * kanonik evi olur ve sonraki CV'ler ondan türetilir. Ad kullanıcıya sorulur.
+   */
+  async function saveToProfile() {
+    if (!document || moving) return;
+    const name = window.prompt("Bu bilgileri hangi profil adıyla kaydedelim?", document.header.fullName || document.title)?.trim();
+    if (!name) return;
+    setProfileNote("");
+    try {
+      await flush();
+      const profile = await saveProfile(documentToProfile(document, name));
+      setProfileNote(`“${profile.name}” profiline kaydedildi. Dashboard’dan yeni CV’ler türetebilirsin.`);
+    } catch (caught) {
+      setProfileNote(caught instanceof Error ? caught.message : "Profil kaydedilemedi.");
     }
   }
 
@@ -145,9 +167,15 @@ export function ResumeWizard({ id }: { id: string }) {
                 </ul>
               </div>
             )}
-            <button type="button" className="primary-button" onClick={() => void edit()} disabled={moving}>
-              Düzenlemeye geç
-            </button>
+            <div className="wizard-complete-actions">
+              <button type="button" className="primary-button" onClick={() => void edit()} disabled={moving}>
+                Düzenlemeye geç
+              </button>
+              <button type="button" className="secondary-button" onClick={() => void saveToProfile()} disabled={moving}>
+                Bilgileri profile kaydet
+              </button>
+            </div>
+            {profileNote && <p className="wizard-profile-note" role="status">{profileNote}</p>}
           </div>
         ) : (
           <div className="wizard-card">

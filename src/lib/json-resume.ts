@@ -106,6 +106,34 @@ export function createJsonResumeFilename(title: string) {
   return `${slugifyFilename(title) || "resume"}.resume.json`;
 }
 
+/**
+ * Bir AI aracından yapıştırılan yanıttan JSON gövdesini ayıklar. Modeller çıktının
+ * başına açıklama, çevresine ```` ```json ```` çiti ya da sonuna bir cümle
+ * eklemeye eğilimlidir; bunlar `importJsonResume`'un JSON ayrıştırıcısını düşürür.
+ * Önce kod çitini, o yoksa ilk `{` ile son `}` arasını alır — kalanı olduğu gibi
+ * bırakırız ki hata mesajı yine de anlamlı olsun.
+ */
+export function extractJsonObject(text: string): string {
+  const trimmed = text.trim();
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const body = (fenced ? fenced[1] : trimmed).trim();
+  const start = body.indexOf("{");
+  const end = body.lastIndexOf("}");
+  if (start === -1 || end === -1 || end < start) return body;
+  return body.slice(start, end + 1);
+}
+
+/**
+ * Yapıştırılan metinden (dosya değil) JSON Resume içe aktarır. AI ile içe aktarma
+ * akışı bunu kullanır: model çıktısı temizlenir ve mevcut `importJsonResume`'a
+ * verilir; böylece doğrulama, alan eşlemesi ve limitler tek yerde kalır.
+ */
+export function importJsonResumeText(text: string, locale: Locale): ResumeDocument {
+  if (!text.trim()) throw new Error("Yapıştırılan metin boş.");
+  const json = extractJsonObject(text);
+  return importJsonResume(new TextEncoder().encode(json), locale);
+}
+
 function toJsonResume(document: ResumeDocument) {
   const visibleBlocks = document.blocks.filter((block) => block.visible);
   const basics = exportBasics(document, visibleBlocks);
