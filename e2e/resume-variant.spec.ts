@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("mevcut CV'yi koruyup ilana özel bağımsız bir varyant oluşturur", async ({ page }) => {
-  await page.goto("/builder");
+  await page.goto("/resumes");
   await page.waitForFunction(async () =>
     (await indexedDB.databases()).some((database) => database.name === "local-cv-builder"),
   );

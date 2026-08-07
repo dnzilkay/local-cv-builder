@@ -43,7 +43,7 @@ export function ResumeWizard({ id }: { id: string }) {
     return (
       <main className="loading-screen">
         <p>{saveState === "missing" ? "Belge bulunamadı." : "Sihirbaz hazırlanıyor…"}</p>
-        <Link href="/builder">CV’lerime dön</Link>
+        <Link href="/resumes">CV’lerime dön</Link>
       </main>
     );
   }
@@ -82,7 +82,7 @@ export function ResumeWizard({ id }: { id: string }) {
     setError("");
     try {
       await flush();
-      router.push("/builder");
+      router.push("/resumes");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Taslak kaydedilemedi.");
       setMoving(false);

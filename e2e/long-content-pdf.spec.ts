@@ -11,7 +11,7 @@ const longParagraph = [
 test("uzun tek paragrafı eksiksiz olarak çok sayfalı PDF'e taşır", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
 
-  await page.goto("/builder");
+  await page.goto("/resumes");
   await page.waitForFunction(async () =>
     (await indexedDB.databases()).some((database) => database.name === "local-cv-builder"),
   );

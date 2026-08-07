@@ -56,7 +56,7 @@ export function ResumeEditor({ id }: { id: string }) {
     return (
       <main className="loading-screen">
         <p>{saveState === "missing" ? text.documentMissing : text.loading}</p>
-        <Link href="/builder">{text.backToResumes}</Link>
+        <Link href="/resumes">{text.backToResumes}</Link>
       </main>
     );
   }
@@ -323,7 +323,7 @@ function EditorShell({
 
       <header className="editor-topbar">
         <div className="editor-title">
-          <Link href="/builder" aria-label={text.backToResumes}>
+          <Link href="/resumes" aria-label={text.backToResumes}>
             ←
           </Link>
           <div>

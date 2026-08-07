@@ -4,7 +4,7 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 test("tarayıcı baskısında editörü gizleyip yalnızca CV sayfalarını basar", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 760, height: 900 });
-  await page.goto("/builder");
+  await page.goto("/resumes");
   await page.waitForFunction(async () =>
     (await indexedDB.databases()).some((database) => database.name === "local-cv-builder"),
   );

@@ -116,7 +116,7 @@ export default function Home() {
           <span>{text.footerNote}</span>
         </div>
         <nav aria-label={text.footerNavigation}>
-          <Link href="/builder">{text.myResumes}</Link>
+          <Link href="/resumes">{text.myResumes}</Link>
           <a href="https://github.com/dnzilkay/local-cv-builder" rel="noreferrer" target="_blank">GitHub</a>
         </nav>
       </footer>

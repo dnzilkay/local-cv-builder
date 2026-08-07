@@ -17,7 +17,7 @@ export function AppHeader({
         <span className="brand-name"><span className="brand-local">Local </span>CV Builder</span>
       </Link>
       <nav>
-        {!compact && <Link href="/builder">{locale === "tr" ? "CV’lerim" : "My resumes"}</Link>}
+        {!compact && <Link href="/resumes">{locale === "tr" ? "CV’lerim" : "My resumes"}</Link>}
         <a className="header-github" href="https://github.com/dnzilkay/local-cv-builder" rel="noreferrer" target="_blank">GitHub</a>
         {onLocaleChange && (
           <div className="header-locale-toggle" role="group" aria-label={locale === "tr" ? "Dil seçimi" : "Language selection"}>
