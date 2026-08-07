@@ -64,8 +64,8 @@ describe("AI import template", () => {
   it("builds a prompt that embeds the template and a CV placeholder", () => {
     const prompt = buildAiImportPrompt("tr");
     expect(prompt).toContain('"$schema"');
-    expect(prompt).toContain("Çevireceğin CV metni:");
+    expect(prompt).toContain("Çevireceğin CV");
     // İngilizce istem de İngilizce yönergeyle üretilmeli.
-    expect(buildAiImportPrompt("en")).toContain("The CV text to convert:");
+    expect(buildAiImportPrompt("en")).toContain("The CV to convert");
   });
 });

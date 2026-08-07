@@ -100,7 +100,7 @@ export const AI_IMPORT_TEMPLATE = {
 } as const;
 
 const INSTRUCTIONS: Record<Locale, string> = {
-  tr: `Sana bir özgeçmişin (CV) metnini vereceğim. Görevin bu metni, aşağıda örneği verilen JSON Resume biçimine birebir çevirmek.
+  tr: `Sana bir özgeçmiş (CV) vereceğim — aşağıya metin olarak yapıştırabilir ya da dosya (PDF/Word) olarak ekleyebilirim. Görevin onu, aşağıda örneği verilen JSON Resume biçimine birebir çevirmek.
 
 Kurallar:
 - Yalnızca metinde AÇIKÇA yazan bilgileri kullan. Bilgi uydurma, tahmin etme.
@@ -111,7 +111,7 @@ Kurallar:
 - Çıktı olarak SADECE geçerli tek bir JSON nesnesi ver. Açıklama, başlık, markdown veya çit (\`\`\`) EKLEME.
 
 Doldurulacak yapının örneği (alanları benim CV bilgilerimle değiştir, olmayanları çıkar):`,
-  en: `I will give you the text of a résumé (CV). Your task is to convert it exactly into the JSON Resume format shown below.
+  en: `I will give you a résumé (CV) — either pasted as text below or attached as a file (PDF/Word). Your task is to convert it exactly into the JSON Resume format shown below.
 
 Rules:
 - Use ONLY information explicitly present in the text. Do not invent or guess.
@@ -125,8 +125,8 @@ Example of the structure to fill (replace fields with my CV data, drop the ones 
 };
 
 const CV_PLACEHOLDER: Record<Locale, string> = {
-  tr: "\n\nÇevireceğin CV metni:\n",
-  en: "\n\nThe CV text to convert:\n",
+  tr: "\n\nÇevireceğin CV (aşağıda metin olarak ya da eklediğim dosyada):\n",
+  en: "\n\nThe CV to convert (below as text, or in the file I attached):\n",
 };
 
 /** AI aracına yapıştırılacak, talimat + şablonu birleştiren tam istem metni. */
