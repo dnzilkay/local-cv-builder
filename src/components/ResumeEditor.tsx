@@ -395,6 +395,8 @@ function EditorShell({
         ))}
       </div>
 
+      <p className="editor-tab-hint">{text.tabHints[tab]}</p>
+
       <div className="mobile-view-switch" role="group" aria-label={text.editorView}>
         <button
           type="button"
@@ -441,18 +443,26 @@ function EditorShell({
             ) : (
               <BlocksPanel
                 document={document}
-                mode={contentView === "block" ? "detail" : "list"}
                 activeBlockId={activeBlockId}
-                onSelect={(blockId) => {
-                  setActiveBlockId(blockId);
-                  setContentView("block");
-                }}
-                onBack={() => {
-                  setActiveBlockId(null);
+                editingBlockId={contentView === "block" ? activeBlockId : null}
+                onSelect={(rowId) => {
+                  // Aynı satıra ikinci tıklama önizlemeyi kapatır (accordion toggle).
+                  setActiveBlockId((current) => (current === rowId ? null : rowId));
                   setContentView("list");
                 }}
-                onSelectDocument={() => setContentView("document")}
-                onSelectHeader={() => setContentView("header")}
+                onBack={() => setContentView("list")}
+                onEdit={(rowId) => {
+                  if (rowId === "__document") return setContentView("document");
+                  if (rowId === "__header") return setContentView("header");
+                  setActiveBlockId(rowId);
+                  setContentView("block");
+                }}
+                onSelectDocument={() =>
+                  setActiveBlockId((current) => (current === "__document" ? null : "__document"))
+                }
+                onSelectHeader={() =>
+                  setActiveBlockId((current) => (current === "__header" ? null : "__header"))
+                }
                 onUpdateBlock={updateBlock}
                 onMoveBlock={moveBlock}
                 onAddBlock={addBlock}
@@ -710,6 +720,11 @@ const editorText = {
     pdfBlockedOverflow: "PDF oluşturulmadı: bir içerik tek sayfaya sığmadığı için metin kırpılabilir.", creatingPdf: "PDF oluşturuluyor…", verifyingPdfText: "PDF metin katmanı doğrulanıyor…", pdfResult: (action: PdfAction, pages: number, characters: number) => `${action === "download" ? "PDF indirildi" : "PDF doğrulandı"} · ${pages} sayfa · metin katmanından ${characters} karakter okundu.`, pdfTextUnreadable: "PDF indirildi ama metin katmanı okunamadı; ATS ayrıştırılabilirliği ölçülemiyor.", pdfFailed: "PDF oluşturulamadı.",
     saveState: { loading: "Yükleniyor…", missing: "Belge bulunamadı", saved: "Bu cihazda kaydedildi", saving: "Kaydediliyor…", error: "Kaydedilemedi" },
     undo: "Geri al", redo: "İleri al", fillWithWizard: "Sihirbazla doldur", atsScore: (score: number) => `ATS · ${score}/100`, documentLanguage: "Belge ve arayüz dili", noAutoTranslation: "Mevcut metinler otomatik çevrilmez", fixOverflowFirst: "Önce sayfa dışına taşan içeriği düzenle", creating: "Oluşturuluyor…", downloadPdf: "PDF indir", content: "İçerik", design: "Tasarım", editorView: "Editör görünümü", edit: "Düzenle", preview: "Önizleme", pages: (count: number) => `${count} sayfa`,
+    tabHints: {
+      content: "Bölümlerini, madde madde içeriğini ve kişisel bilgilerini burada düzenlersin.",
+      design: "Yazı tipi, renk, aralık ve hazır şablonlarla CV’nin görünümünü ayarlarsın.",
+      ats: "ATS, işverenlerin CV’leri otomatik tarayan başvuru sistemleridir; CV’nin ne kadar okunaklı olduğunu ve ilanla eşleşmesini buradan görürsün.",
+    } satisfies Record<Tab, string>,
     readyTemplates: "Hazır şablonlar", changeLookKeepContent: "Görünümü değiştir, içeriği koru", templateExplanation: "Şablon görünümü ve sütun yerleşimini değiştirir. Sonucu beğenmezsen ⌘Z ile geri alabilirsin.", apply: "Uygula", templateApplied: (name: string) => `“${name}” uygulandı; geri almak için ⌘Z.`, contentLower: "içerik",
     atsAssessment: "Açıklanabilir ATS değerlendirmesi", atsExplanation: "İçerik ve ilan eşleşmesi canlı hesaplanır. PDF ayrıştırılabilirliği ayrıca doğrulanır; bu puan işe kabul garantisi değildir.", pdfVerification: "PDF doğrulaması", characterCount: (count: number, max: number) => `${count} / ${max} karakter`,
     pdfVerificationLabel: { unverified: "Henüz doğrulanmadı", verified: "Güncel PDF doğrulandı", stale: "İçerik değişti" } satisfies Record<PdfVerificationStatus, string>,
@@ -722,6 +737,11 @@ const editorText = {
     pdfBlockedOverflow: "PDF not created: one item does not fit on a page and could be clipped.", creatingPdf: "Creating PDF…", verifyingPdfText: "Verifying the PDF text layer…", pdfResult: (action: PdfAction, pages: number, characters: number) => `${action === "download" ? "PDF downloaded" : "PDF verified"} · ${pages} page${pages === 1 ? "" : "s"} · ${characters} characters read from the text layer.`, pdfTextUnreadable: "The PDF was downloaded, but its text layer could not be read for ATS parsing.", pdfFailed: "The PDF could not be created.",
     saveState: { loading: "Loading…", missing: "Document not found", saved: "Saved on this device", saving: "Saving…", error: "Could not save" },
     undo: "Undo", redo: "Redo", fillWithWizard: "Fill with wizard", atsScore: (score: number) => `ATS · ${score}/100`, documentLanguage: "Document and interface language", noAutoTranslation: "Existing text is not translated automatically", fixOverflowFirst: "Edit the content that extends beyond the page first", creating: "Creating…", downloadPdf: "Download PDF", content: "Content", design: "Design", editorView: "Editor view", edit: "Edit", preview: "Preview", pages: (count: number) => `${count} page${count === 1 ? "" : "s"}`,
+    tabHints: {
+      content: "Edit your sections, their bullet-point content and your personal details here.",
+      design: "Set your resume's look with fonts, colors, spacing and ready-made templates.",
+      ats: "ATS are the applicant-tracking systems employers use to auto-scan resumes; see how readable your CV is and how well it matches the posting here.",
+    } satisfies Record<Tab, string>,
     readyTemplates: "Templates", changeLookKeepContent: "Change the look, keep the content", templateExplanation: "A template changes the appearance and column layout. Press ⌘Z if you do not like the result.", apply: "Apply", templateApplied: (name: string) => `Applied “${name}”; press ⌘Z to undo.`, contentLower: "content",
     atsAssessment: "Explainable ATS assessment", atsExplanation: "Content and job-posting match are calculated live. PDF parseability is verified separately; this score does not guarantee hiring.", pdfVerification: "PDF verification", characterCount: (count: number, max: number) => `${count} / ${max} characters`,
     pdfVerificationLabel: { unverified: "Not verified yet", verified: "Current PDF verified", stale: "Content changed" } satisfies Record<PdfVerificationStatus, string>,
