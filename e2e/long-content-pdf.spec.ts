@@ -28,7 +28,6 @@ test("uzun tek paragrafı eksiksiz olarak çok sayfalı PDF'e taşır", async ({
   await expect(page).toHaveURL(/\/builder\/[^/]+$/, { timeout: 15_000 });
 
   await page.getByRole("button", { name: /Profesyonel Özet/ }).click();
-  await page.locator(".block-item[data-active]").getByRole("button", { name: "Düzenle" }).click();
   await page.getByPlaceholder("Boş satır bırakarak yeni paragraf başlatabilirsin.").fill(longParagraph);
 
   await expect

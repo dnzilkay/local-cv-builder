@@ -333,9 +333,12 @@ function EditorShell({
         </div>
         <div className="topbar-actions">
           {onWizard && (
-            <button type="button" className="secondary-button" onClick={() => void onWizard()}>
-              {text.fillWithWizard}
-            </button>
+            <details className="editor-more-menu">
+              <summary aria-label={text.moreActions}>•••</summary>
+              <div>
+                <button type="button" onClick={() => void onWizard()}>{text.fillWithWizard}</button>
+              </div>
+            </details>
           )}
           <button type="button" className="icon-button" onClick={undo} disabled={!canUndo} aria-label={text.undo}>
             ↺
@@ -395,8 +398,6 @@ function EditorShell({
         ))}
       </div>
 
-      <p className="editor-tab-hint">{text.tabHints[tab]}</p>
-
       <div className="mobile-view-switch" role="group" aria-label={text.editorView}>
         <button
           type="button"
@@ -415,12 +416,6 @@ function EditorShell({
           {text.preview} · {text.pages(layout.pageCount)}
         </button>
       </div>
-
-      {onWizard && (
-        <button type="button" className="mobile-wizard-action" onClick={() => void onWizard()}>
-          ✦ {text.fillWithWizard}
-        </button>
-      )}
 
       <div className="editor-workspace" data-mobile-pane={mobilePane}>
         <section
@@ -443,26 +438,20 @@ function EditorShell({
             ) : (
               <BlocksPanel
                 document={document}
-                activeBlockId={activeBlockId}
                 editingBlockId={contentView === "block" ? activeBlockId : null}
-                onSelect={(rowId) => {
-                  // Aynı satıra ikinci tıklama önizlemeyi kapatır (accordion toggle).
-                  setActiveBlockId((current) => (current === rowId ? null : rowId));
-                  setContentView("list");
-                }}
                 onBack={() => setContentView("list")}
                 onEdit={(rowId) => {
-                  if (rowId === "__document") return setContentView("document");
-                  if (rowId === "__header") return setContentView("header");
+                  if (rowId === "__document") {
+                    setActiveBlockId(null);
+                    return setContentView("document");
+                  }
+                  if (rowId === "__header") {
+                    setActiveBlockId(null);
+                    return setContentView("header");
+                  }
                   setActiveBlockId(rowId);
                   setContentView("block");
                 }}
-                onSelectDocument={() =>
-                  setActiveBlockId((current) => (current === "__document" ? null : "__document"))
-                }
-                onSelectHeader={() =>
-                  setActiveBlockId((current) => (current === "__header" ? null : "__header"))
-                }
                 onUpdateBlock={updateBlock}
                 onMoveBlock={moveBlock}
                 onAddBlock={addBlock}
@@ -622,10 +611,16 @@ function EditorShell({
             </div>
           </div>
 
-          <label className="filename-field">
-            <span>{text.filename}</span>
-            <input value={filename} onChange={(event) => setCustomFilename(event.target.value)} />
-          </label>
+          <details className="filename-settings">
+            <summary>
+              <span>{text.filename}</span>
+              <strong>{filename}</strong>
+            </summary>
+            <label className="filename-field">
+              <span>{text.filename}</span>
+              <input value={filename} onChange={(event) => setCustomFilename(event.target.value)} />
+            </label>
+          </details>
 
           {status && (
             <p className={`status-banner ${status.tone}`} role={status.tone === "error" ? "alert" : "status"}>
@@ -719,12 +714,7 @@ const editorText = {
     cannotCompressMore: "Bu ayarlarla daha fazla sıkıştırma okunurluğu bozardı.", fittedToTarget: "Yerleşim hedef sayfa sayısına göre yeniden ölçeklendi.", reducedOneStep: "Bir adım küçültüldü; hâlâ taşıyorsa tekrar deneyebilir veya içerik kısaltabilirsin.", distributedColumns: "Bölümler sütunlara dağıtıldı; geri almak için ⌘Z.",
     pdfBlockedOverflow: "PDF oluşturulmadı: bir içerik tek sayfaya sığmadığı için metin kırpılabilir.", creatingPdf: "PDF oluşturuluyor…", verifyingPdfText: "PDF metin katmanı doğrulanıyor…", pdfResult: (action: PdfAction, pages: number, characters: number) => `${action === "download" ? "PDF indirildi" : "PDF doğrulandı"} · ${pages} sayfa · metin katmanından ${characters} karakter okundu.`, pdfTextUnreadable: "PDF indirildi ama metin katmanı okunamadı; ATS ayrıştırılabilirliği ölçülemiyor.", pdfFailed: "PDF oluşturulamadı.",
     saveState: { loading: "Yükleniyor…", missing: "Belge bulunamadı", saved: "Bu cihazda kaydedildi", saving: "Kaydediliyor…", error: "Kaydedilemedi" },
-    undo: "Geri al", redo: "İleri al", fillWithWizard: "Sihirbazla doldur", atsScore: (score: number) => `ATS · ${score}/100`, documentLanguage: "Belge ve arayüz dili", noAutoTranslation: "Mevcut metinler otomatik çevrilmez", fixOverflowFirst: "Önce sayfa dışına taşan içeriği düzenle", creating: "Oluşturuluyor…", downloadPdf: "PDF indir", content: "İçerik", design: "Tasarım", editorView: "Editör görünümü", edit: "Düzenle", preview: "Önizleme", pages: (count: number) => `${count} sayfa`,
-    tabHints: {
-      content: "Bölümlerini, madde madde içeriğini ve kişisel bilgilerini burada düzenlersin.",
-      design: "Yazı tipi, renk, aralık ve hazır şablonlarla CV’nin görünümünü ayarlarsın.",
-      ats: "ATS, işverenlerin CV’leri otomatik tarayan başvuru sistemleridir; CV’nin ne kadar okunaklı olduğunu ve ilanla eşleşmesini buradan görürsün.",
-    } satisfies Record<Tab, string>,
+    undo: "Geri al", redo: "İleri al", moreActions: "Diğer işlemler", fillWithWizard: "Sihirbazla doldur", atsScore: (score: number) => `ATS · ${score}/100`, documentLanguage: "Belge ve arayüz dili", noAutoTranslation: "Mevcut metinler otomatik çevrilmez", fixOverflowFirst: "Önce sayfa dışına taşan içeriği düzenle", creating: "Oluşturuluyor…", downloadPdf: "PDF indir", content: "İçerik", design: "Tasarım", editorView: "Editör görünümü", edit: "Düzenle", preview: "Önizleme", pages: (count: number) => `${count} sayfa`,
     readyTemplates: "Hazır şablonlar", changeLookKeepContent: "Görünümü değiştir, içeriği koru", templateExplanation: "Şablon görünümü ve sütun yerleşimini değiştirir. Sonucu beğenmezsen ⌘Z ile geri alabilirsin.", apply: "Uygula", templateApplied: (name: string) => `“${name}” uygulandı; geri almak için ⌘Z.`, contentLower: "içerik",
     atsAssessment: "Açıklanabilir ATS değerlendirmesi", atsExplanation: "İçerik ve ilan eşleşmesi canlı hesaplanır. PDF ayrıştırılabilirliği ayrıca doğrulanır; bu puan işe kabul garantisi değildir.", pdfVerification: "PDF doğrulaması", characterCount: (count: number, max: number) => `${count} / ${max} karakter`,
     pdfVerificationLabel: { unverified: "Henüz doğrulanmadı", verified: "Güncel PDF doğrulandı", stale: "İçerik değişti" } satisfies Record<PdfVerificationStatus, string>,
@@ -736,12 +726,7 @@ const editorText = {
     cannotCompressMore: "Further compression with these settings would hurt readability.", fittedToTarget: "The layout was scaled to the target page count.", reducedOneStep: "Reduced by one step. Try again or shorten the content if it still overflows.", distributedColumns: "Sections were distributed across columns; press ⌘Z to undo.",
     pdfBlockedOverflow: "PDF not created: one item does not fit on a page and could be clipped.", creatingPdf: "Creating PDF…", verifyingPdfText: "Verifying the PDF text layer…", pdfResult: (action: PdfAction, pages: number, characters: number) => `${action === "download" ? "PDF downloaded" : "PDF verified"} · ${pages} page${pages === 1 ? "" : "s"} · ${characters} characters read from the text layer.`, pdfTextUnreadable: "The PDF was downloaded, but its text layer could not be read for ATS parsing.", pdfFailed: "The PDF could not be created.",
     saveState: { loading: "Loading…", missing: "Document not found", saved: "Saved on this device", saving: "Saving…", error: "Could not save" },
-    undo: "Undo", redo: "Redo", fillWithWizard: "Fill with wizard", atsScore: (score: number) => `ATS · ${score}/100`, documentLanguage: "Document and interface language", noAutoTranslation: "Existing text is not translated automatically", fixOverflowFirst: "Edit the content that extends beyond the page first", creating: "Creating…", downloadPdf: "Download PDF", content: "Content", design: "Design", editorView: "Editor view", edit: "Edit", preview: "Preview", pages: (count: number) => `${count} page${count === 1 ? "" : "s"}`,
-    tabHints: {
-      content: "Edit your sections, their bullet-point content and your personal details here.",
-      design: "Set your resume's look with fonts, colors, spacing and ready-made templates.",
-      ats: "ATS are the applicant-tracking systems employers use to auto-scan resumes; see how readable your CV is and how well it matches the posting here.",
-    } satisfies Record<Tab, string>,
+    undo: "Undo", redo: "Redo", moreActions: "More actions", fillWithWizard: "Fill with wizard", atsScore: (score: number) => `ATS · ${score}/100`, documentLanguage: "Document and interface language", noAutoTranslation: "Existing text is not translated automatically", fixOverflowFirst: "Edit the content that extends beyond the page first", creating: "Creating…", downloadPdf: "Download PDF", content: "Content", design: "Design", editorView: "Editor view", edit: "Edit", preview: "Preview", pages: (count: number) => `${count} page${count === 1 ? "" : "s"}`,
     readyTemplates: "Templates", changeLookKeepContent: "Change the look, keep the content", templateExplanation: "A template changes the appearance and column layout. Press ⌘Z if you do not like the result.", apply: "Apply", templateApplied: (name: string) => `Applied “${name}”; press ⌘Z to undo.`, contentLower: "content",
     atsAssessment: "Explainable ATS assessment", atsExplanation: "Content and job-posting match are calculated live. PDF parseability is verified separately; this score does not guarantee hiring.", pdfVerification: "PDF verification", characterCount: (count: number, max: number) => `${count} / ${max} characters`,
     pdfVerificationLabel: { unverified: "Not verified yet", verified: "Current PDF verified", stale: "Content changed" } satisfies Record<PdfVerificationStatus, string>,

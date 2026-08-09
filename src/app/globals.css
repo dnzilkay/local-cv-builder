@@ -270,14 +270,18 @@ a { color: inherit; text-decoration: none; }
 .editor-title span { color: var(--muted); font-size: 10px; margin-top: 3px; }
 .topbar-actions { gap: 8px; }
 .topbar-actions select { background: #f5f5f2; border: 1px solid var(--line); border-radius: 8px; height: 38px; padding: 0 9px; }
+.editor-more-menu { position: relative; }
+.editor-more-menu > summary { align-items: center; background: white; border: 1px solid var(--line); border-radius: 7px; cursor: pointer; display: flex; height: 34px; justify-content: center; list-style: none; width: 36px; }
+.editor-more-menu > summary::-webkit-details-marker { display: none; }
+.editor-more-menu > div { background: white; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 28px rgb(20 30 26 / 16%); display: grid; min-width: 180px; padding: 5px; position: absolute; right: 0; top: 40px; z-index: 24; }
+.editor-more-menu:not([open]) > div { display: none; }
+.editor-more-menu button { background: none; border: 0; border-radius: 6px; font-size: 12px; font-weight: 700; padding: 10px; text-align: left; }
+.editor-more-menu button:hover { background: #f4f5f1; }
 .editor-tabs { background: white; border-bottom: 1px solid var(--line); display: flex; gap: 24px; padding: 0 24px; position: sticky; top: 66px; z-index: 19; }
 .editor-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font-size: 12px; font-weight: 750; padding: 15px 2px 13px; }
 .editor-tabs button.active { border-color: var(--orange); color: var(--ink); }
-/* Aktif sekmenin ne işe yaradığını tek satırda anlatır; "İçerik/Tasarım/ATS" etiketleri kısa kalır. */
-.editor-tab-hint { background: white; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12.5px; line-height: 1.45; margin: 0; padding: 9px 24px; }
 .mobile-view-switch { display: none; }
-.mobile-wizard-action { display: none; }
-.editor-workspace { display: grid; grid-template-columns: minmax(500px, .92fr) minmax(520px, 1.08fr); height: calc(100vh - 151px); }
+.editor-workspace { display: grid; grid-template-columns: minmax(500px, .92fr) minmax(520px, 1.08fr); height: calc(100vh - 111px); }
 .editor-form-pane { overflow-y: auto; padding: 25px; }
 .panel-stack { display: flex; flex-direction: column; gap: 16px; margin: 0 auto; max-width: 760px; }
 .editor-card { background: white; border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
@@ -311,10 +315,8 @@ a { color: inherit; text-decoration: none; }
 
 /* Bölüm listesi: sürükle-bırak sıralama */
 .block-list { display: grid; gap: 6px; margin-bottom: 14px; }
-/* Accordion sarmalayıcısı: çerçeve/durum bilgisi burada; başlık satırı (.block-row)
-   ile açık gövde (.block-inline-detail) tek bir öğe olarak davranır ve birlikte sürüklenir. */
+/* Bölüm satırı tek tıkla tam düzenleme görünümünü açar. */
 .block-item { border: 1px solid transparent; border-radius: 8px; }
-.block-item[data-active] { background: white; border-color: var(--green-2); }
 .block-item[data-hidden] { opacity: .55; }
 .block-item[data-overflow] { border-color: var(--orange); }
 .block-item[data-dragging] { opacity: .4; }
@@ -328,15 +330,8 @@ a { color: inherit; text-decoration: none; }
   grid-template-columns: 18px 1fr auto;
   padding: 6px 10px;
 }
-.block-item[data-active] .block-row { background: white; border-radius: 8px 8px 0 0; }
-.block-inline-detail { display: grid; gap: 10px; padding: 4px 12px 12px; }
-.block-detail-body { display: grid; gap: 14px; }
-.inline-detail-hint { color: var(--muted); font-size: 11px; line-height: 1.4; margin: 0; }
-
 /* 00/01 satırlarının sol sütunundaki numara; grip yerine geçip hizayı korur. */
 .meta-index { align-items: center; color: var(--orange); display: inline-flex; font-size: 9px; font-weight: 900; justify-content: center; letter-spacing: .06em; }
-/* Önizlemeden düzenleme ekranına götüren buton; solda durur. */
-.preview-edit { gap: 6px; justify-self: start; }
 
 /* Salt-okunur blok önizlemesi. */
 .block-preview-text { color: var(--ink); font-size: 12.5px; line-height: 1.55; margin: 0; white-space: pre-wrap; }
@@ -361,12 +356,11 @@ a { color: inherit; text-decoration: none; }
 .entry-preview-body p { margin: 0; }
 .entry-preview-body ul { display: grid; gap: 4px; margin: 0; padding-left: 16px; }
 .drag-handle { align-items: center; color: #a8afab; cursor: grab; display: inline-flex; line-height: 1; touch-action: none; user-select: none; }
-.block-open { align-items: center; background: none; border: 0; display: flex; gap: 8px; min-width: 0; padding: 6px 0; text-align: left; }
+.block-open { align-items: center; background: none; border: 0; display: flex; gap: 8px; justify-content: space-between; min-width: 0; padding: 6px 0; text-align: left; width: 100%; }
 .block-open-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .block-open strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .block-open small { color: var(--muted); font-size: 10px; }
-.block-caret { color: #9aa19d; flex-shrink: 0; transition: transform .15s ease; }
-.block-item[data-active] .block-caret { transform: rotate(90deg); }
+.block-nav-arrow { color: var(--green-2); flex-shrink: 0; }
 .block-row-actions, .sortable-actions { align-items: center; display: flex; gap: 3px; }
 .block-row-actions button, .sortable-actions button {
   align-items: center;
@@ -802,6 +796,12 @@ a { color: inherit; text-decoration: none; }
 .zoom-controls button.active { background: var(--green); border-color: var(--green); color: white; }
 .filename-field { align-items: center; display: flex; gap: 10px; margin-bottom: 10px; }
 .filename-field input { background: rgb(255 255 255 / 68%); min-height: 34px; padding: 6px 9px; }
+.filename-settings { margin-bottom: 10px; }
+.filename-settings > summary { align-items: center; background: rgb(255 255 255 / 58%); border: 1px solid #c8cac5; border-radius: 7px; cursor: pointer; display: flex; gap: 9px; list-style: none; padding: 7px 9px; }
+.filename-settings > summary::-webkit-details-marker { display: none; }
+.filename-settings > summary span { color: var(--muted); flex: 0 0 auto; font-size: 9px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.filename-settings > summary strong { font-size: 10px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filename-settings .filename-field { margin: 8px 0 0; }
 .status-banner { border-radius: 7px; font-size: 11px; line-height: 1.5; margin: 0 0 10px; padding: 8px 10px; }
 .status-banner.info { background: rgb(255 255 255 / 62%); color: var(--ink); }
 .status-banner.error { background: #fcf2ef; color: #8f3a2a; }
@@ -1043,7 +1043,6 @@ a { color: inherit; text-decoration: none; }
   .editor-title span, .topbar-actions .secondary-button, .topbar-actions select { display: none; }
   .editor-tabs { gap: 12px; overflow-x: auto; padding: 0 12px; top: 58px; }
   .mobile-view-switch { top: 105px; }
-  .mobile-wizard-action { align-items: center; background: #e7eeeb; border: 0; color: var(--green); display: flex; font-size: 11px; font-weight: 750; justify-content: center; padding: 9px 12px; width: 100%; }
   .editor-form-pane { padding: 12px; }
   .editor-card { padding: 16px; }
   .two-col, .score-grid, .design-quick-grid { grid-template-columns: 1fr; }
@@ -1172,12 +1171,11 @@ a { color: inherit; text-decoration: none; }
 
   .editor-topbar,
   .editor-tabs,
-  .editor-tab-hint,
   .mobile-view-switch,
-  .mobile-wizard-action,
+  .editor-more-menu,
   .editor-form-pane,
   .preview-toolbar,
-  .filename-field,
+  .filename-settings,
   .status-banner,
   .overflow-hint,
   .cv-measure-layer,

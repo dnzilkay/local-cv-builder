@@ -27,7 +27,6 @@ test("İngilizce tercihini ana sayfadan editöre kadar korur", async ({ page }) 
 
   await page.getByRole("tab", { name: "Content" }).click();
   await page.getByRole("button", { name: /Personal and contact details/ }).click();
-  await page.locator(".meta-item[data-active]").getByRole("button", { name: "Edit" }).click();
   await expect(page.getByRole("heading", { name: "Contact details" })).toBeVisible();
 
   await page.getByLabel("Document and interface language").selectOption("tr");
