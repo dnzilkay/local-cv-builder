@@ -46,25 +46,65 @@ export async function extractPdfText(bytes: Uint8Array) {
  * boşluk yeterliydi; yerel CV aktarımında ise bölüm başlıklarının ayrı satırda
  * kalması gerekir. `hasEOL` yoksa dikey koordinat değişimini satır sınırı sayarız.
  */
-function textItemsToLines(items: TextContent["items"]) {
-  const lines: string[] = [];
-  let line: string[] = [];
-  let previousY: number | null = null;
+export function textItemsToLines(items: TextContent["items"]) {
+  const positioned = items.flatMap((item) => {
+    if (!("str" in item) || !item.str.trim()) return [];
+    return [{
+      str: item.str.trim(),
+      x: item.transform[4],
+      y: item.transform[5],
+      width: item.width,
+      height: Math.max(item.height, Math.abs(item.transform[3]), 1),
+    }];
+  }).sort((left, right) => right.y - left.y || left.x - right.x);
 
-  function flush() {
-    const value = line.join(" ").replace(/\s+/g, " ").trim();
-    if (value) lines.push(value);
-    line = [];
+  const visualLines: typeof positioned[] = [];
+  for (const item of positioned) {
+    const line = visualLines.find((candidate) => {
+      const baseline = candidate.reduce((total, current) => total + current.y, 0) / candidate.length;
+      const tolerance = Math.max(2, Math.min(item.height, candidate[0].height) * 0.35);
+      return Math.abs(baseline - item.y) <= tolerance;
+    });
+    if (line) line.push(item);
+    else visualLines.push([item]);
   }
 
-  for (const item of items) {
-    if (!("str" in item) || !item.str.trim()) continue;
-    const y = item.transform[5];
-    if (previousY !== null && Math.abs(y - previousY) > 2) flush();
-    line.push(item.str);
-    previousY = y;
-    if (item.hasEOL) flush();
+  const output: string[] = [];
+  let previousBaseline: number | null = null;
+  let previousHeight = 0;
+  for (const visualLine of visualLines) {
+    visualLine.sort((left, right) => left.x - right.x);
+    const baseline = visualLine.reduce((total, item) => total + item.y, 0) / visualLine.length;
+    const height = Math.max(...visualLine.map((item) => item.height));
+    if (previousBaseline !== null && previousBaseline - baseline > Math.max(previousHeight, height) * 1.7) {
+      output.push("");
+    }
+
+    const segments: string[] = [];
+    let segment = "";
+    let previousEnd: number | null = null;
+    for (const item of visualLine) {
+      const gap = previousEnd === null ? 0 : item.x - previousEnd;
+      // Bir sözcük aralığı çoğu fontta 2-6 PDF birimidir. Daha büyük boşluklar
+      // tablo hücresi veya yan sütun sınırıdır; bunu sekme olarak korumak sonraki
+      // aşamada tarih / ünvan / kurum sütunlarının yeniden kurulmasını sağlar.
+      const columnBreak = previousEnd !== null && gap > Math.max(12, item.height * 1.25);
+      if (columnBreak && segment.trim()) {
+        segments.push(segment.replace(/\s+/g, " ").trim());
+        segment = "";
+        previousEnd = null;
+      }
+
+      const innerGap = previousEnd === null ? 0 : item.x - previousEnd;
+      const separator = previousEnd === null || innerGap <= Math.max(1, item.height * 0.12) ? "" : " ";
+      segment += `${separator}${item.str}`;
+      previousEnd = item.x + item.width;
+    }
+    if (segment.trim()) segments.push(segment.replace(/\s+/g, " ").trim());
+    if (segments.length) output.push(segments.join("\t"));
+    previousBaseline = baseline;
+    previousHeight = height;
   }
-  flush();
-  return lines.join("\n");
+
+  return output.join("\n");
 }

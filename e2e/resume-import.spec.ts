@@ -19,26 +19,56 @@ YETKİNLİKLER
 Web: TypeScript, React, Next.js`;
 
 test("CV metnini dış servise göndermeden inceleyip düzenlenebilir belgeye dönüştürür", async ({ page }) => {
-  await page.goto("/resumes");
-  await page.getByRole("button", { name: "CV’yi getir" }).click();
+  await page.goto("/");
+  await page.getByRole("button", { name: "Mevcut CV’yi getir" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Mevcut CV’ni getir" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("textbox", { name: "CV metnini yapıştır" }).fill(resumeText);
   await dialog.getByRole("button", { name: "İçeriği incele" }).click();
 
-  await expect(dialog.getByText("Ada Yılmaz", { exact: true })).toBeVisible();
+  await expect(dialog.getByLabel("Ad soyad")).toHaveValue("Ada Yılmaz");
+  await expect(dialog.getByLabel("Mesleki unvan")).toHaveValue("Kıdemli Yazılım Mühendisi");
   await expect(dialog.getByText("Profesyonel Özet", { exact: true })).toBeVisible();
   await expect(dialog.getByText("Deneyim", { exact: true })).toBeVisible();
   await expect(dialog.getByText("Yetkinlikler", { exact: true })).toBeVisible();
 
+  await dialog.getByLabel("Ad soyad").fill("Ada Yılmaz Demir");
+  const experienceSection = dialog.locator(".resume-import-section-card").filter({ hasText: "Deneyim" });
+  await experienceSection.getByText("Alanları kontrol et ve düzenle").click();
+  await experienceSection.getByLabel("Kurum").fill("Northstar Teknoloji");
+  await dialog.getByRole("checkbox", { name: /Yetkinlikler/ }).uncheck();
+
   await dialog.getByRole("button", { name: "CV’yi oluştur" }).click();
   await expect(page).toHaveURL(/\/builder\/[^/]+$/);
-  await expect(page.locator(".editor-title strong")).toHaveText("Ada Yılmaz CV");
-  await expect(page.getByRole("button", { name: /Kişisel bilgiler ve iletişim/ })).toContainText("3 alan");
-  await expect(page.getByRole("button", { name: /Deneyim Zaman çizelgesi/ })).toBeVisible();
+  await expect(page.locator(".editor-title strong")).toHaveText("Ada Yılmaz Demir CV");
+  await expect(page.getByRole("button", { name: /Kişisel bilgiler ve iletişim/ })).toContainText("Ada Yılmaz Demir");
+  await page.getByRole("button", { name: /Deneyim Zaman çizelgesi/ }).click();
+  await expect(page.getByLabel("Kurum")).toHaveValue("Northstar Teknoloji");
+  await expect(page.getByRole("button", { name: /Yetkinlikler/ })).toHaveCount(0);
 
   await page.getByRole("link", { name: "CV’lerime dön" }).click();
   await expect(page.getByText("1 profil", { exact: true })).toBeVisible();
-  await expect(page.getByText("Ada Yılmaz", { exact: true }).last()).toBeVisible();
+  await expect(page.getByText("Ada Yılmaz Demir", { exact: true }).last()).toBeVisible();
+});
+
+test("yalnızca eksik aktarım alanlarını gösterir ve düzeltildikçe hazır durumuna geçirir", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Mevcut CV’yi getir" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Mevcut CV’ni getir" });
+  await dialog.getByRole("textbox", { name: "CV metnini yapıştır" }).fill(`Ada Yılmaz\n\nEĞİTİM\nLisans`);
+  await dialog.getByRole("button", { name: "İçeriği incele" }).click();
+
+  const educationSection = dialog.locator(".resume-import-section-card").filter({ hasText: "Eğitim" });
+  await expect(educationSection.getByText("Kayıt 1: kurum bulunamadı.")).toBeVisible();
+  await expect(educationSection.getByText("Kayıt 1: tarih bulunamadı.")).toBeVisible();
+  await expect(educationSection.locator('[data-review="needed"]')).toHaveText("2 alanı kontrol et");
+
+  await educationSection.getByText("Alanları kontrol et ve düzenle").click();
+  await educationSection.getByLabel("Kurum").fill("Ankara Üniversitesi");
+  await educationSection.getByLabel("Başlangıç").fill("2020");
+
+  await expect(educationSection.locator(".resume-import-section-issues")).toHaveCount(0);
+  await expect(educationSection.locator('[data-review="ready"]')).toHaveText("Hazır");
 });

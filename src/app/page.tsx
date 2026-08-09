@@ -4,17 +4,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
+import { ResumeImportDialog } from "@/components/ResumeImportDialog";
 import { createBlankDocument } from "@/lib/defaults";
 import { loadAllDocuments, saveDocument } from "@/lib/db";
 import { findReusableDraft } from "@/lib/drafts";
+import { startFromContent } from "@/lib/onboarding";
 import { getLocalePreference, setLocalePreference } from "@/lib/preferences";
 import { startWizard } from "@/lib/wizard";
-import type { Locale } from "@/types/resume";
+import type { Locale, ResumeDocument } from "@/types/resume";
 
 export default function Home() {
   const router = useRouter();
   const [locale, setLocale] = useState<Locale>("tr");
   const [creating, setCreating] = useState(false);
+  const [resumeImportOpen, setResumeImportOpen] = useState(false);
   const [status, setStatus] = useState("");
   const text = landingText[locale];
 
@@ -47,6 +50,12 @@ export default function Home() {
     }
   }
 
+  async function importLocalResume(source: ResumeDocument) {
+    const { cv } = await startFromContent(source, source.header.fullName || source.title);
+    setResumeImportOpen(false);
+    router.push(`/builder/${cv.id}`);
+  }
+
   return (
     <main className="landing-shell">
       <AppHeader locale={locale} onLocaleChange={changeLocale} />
@@ -59,9 +68,14 @@ export default function Home() {
             <button className="primary-button large" type="button" onClick={() => void createWithWizard()} disabled={creating}>
               {creating ? text.starting : text.start}
             </button>
-            <Link className="secondary-button large" href="/resumes">{text.myResumes}</Link>
+            <button className="secondary-button large" type="button" onClick={() => setResumeImportOpen(true)}>
+              {text.importExisting}
+            </button>
           </div>
-          <a className="text-link" href="#how">{text.how} ↓</a>
+          <div className="hero-sub-links">
+            <Link className="text-link" href="/resumes">{text.myResumes}</Link>
+            <a className="text-link" href="#how">{text.how} ↓</a>
+          </div>
           {status && <p className="hero-status" role="alert">{status}</p>}
           <div className="trust-row">
             <span>✓ {text.noAccount}</span>
@@ -104,6 +118,9 @@ export default function Home() {
           <a href="https://github.com/dnzilkay/local-cv-builder" rel="noreferrer" target="_blank">GitHub</a>
         </nav>
       </footer>
+      {resumeImportOpen && (
+        <ResumeImportDialog locale={locale} onClose={() => setResumeImportOpen(false)} onImport={importLocalResume} />
+      )}
     </main>
   );
 }
@@ -116,6 +133,7 @@ const landingText = {
     titleAfter: " sende kalsın.",
     lead: "İçeriğini adım adım oluştur, tasarımını gerçek zamanlı gör ve ATS tarafından okunabilen PDF’ini indir. Hesap yok; uygulamadaki kayıtların bu cihazda kalır.",
     start: "Yeni CV oluştur",
+    importExisting: "Mevcut CV’yi getir",
     starting: "Hazırlanıyor…",
     startFailed: "CV taslağı oluşturulamadı. Lütfen tekrar dene.",
     how: "Nasıl çalışır?",
@@ -147,6 +165,7 @@ const landingText = {
     titleAfter: " of it.",
     lead: "Shape your content step by step, see the design as you work, and download an ATS-readable PDF. No account; records saved in the app stay on this device.",
     start: "Create a new resume",
+    importExisting: "Bring in an existing resume",
     starting: "Preparing…",
     startFailed: "The resume draft could not be created. Please try again.",
     how: "How does it work?",
@@ -178,6 +197,7 @@ const landingText = {
   titleAfter: string;
   lead: string;
   start: string;
+  importExisting: string;
   starting: string;
   startFailed: string;
   how: string;

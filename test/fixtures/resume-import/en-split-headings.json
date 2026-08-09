@@ -1,0 +1,25 @@
+{
+  "id": "en-split-headings",
+  "description": "Section headings split across lines by a PDF text layer",
+  "researchSource": {
+    "name": "Santa Clara University resume toolkit",
+    "url": "https://www.scu.edu/careercenter/toolkit/resumes/"
+  },
+  "locale": "en",
+  "input": "Morgan Chen\nData Analyst\nmorgan@example.com\nSeattle, WA\n\nWORK\nEXPERIENCE\nData Analyst | Harbor Analytics | 2023 – Present\n• Automated the weekly quality report.\n\nCOMPUTER\nSKILLS\nAnalysis: Python, SQL, Tableau\n\nEDUCATION\nExample State University\nB.S. Information Systems\n2018 – 2022",
+  "expected": {
+    "fullName": "Morgan Chen",
+    "headline": "Data Analyst",
+    "contactValues": ["morgan@example.com", "Seattle, WA"],
+    "sectionTitles": ["Experience", "Skills", "Education"],
+    "timeline": {
+      "section": "Experience",
+      "title": "Data Analyst",
+      "organization": "Harbor Analytics",
+      "startDate": "2023",
+      "endDate": "Present",
+      "highlight": "Automated the weekly quality report."
+    },
+    "tags": ["Python", "SQL", "Tableau"]
+  }
+}
