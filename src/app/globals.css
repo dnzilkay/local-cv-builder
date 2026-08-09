@@ -132,6 +132,7 @@ a { color: inherit; text-decoration: none; }
 .dashboard-hero { align-items: end; display: flex; justify-content: space-between; padding: 65px 0 38px; }
 .dashboard-hero h1 { font-family: Georgia, serif; font-size: 52px; font-weight: 400; letter-spacing: -.045em; margin: 0 0 8px; }
 .dashboard-hero p:last-child { color: var(--muted); margin: 0; }
+.dashboard-hero > .primary-button { flex: 0 0 auto; }
 .locale-toggle { background: #e6e5de; border-radius: 9px; display: flex; padding: 3px; }
 .locale-toggle button { background: transparent; border: 0; border-radius: 7px; color: var(--muted); font-size: 12px; font-weight: 800; padding: 8px 12px; }
 .locale-toggle button.active { background: white; box-shadow: 0 2px 8px rgb(0 0 0 / 8%); color: var(--green); }
@@ -179,12 +180,32 @@ a { color: inherit; text-decoration: none; }
 .start-options .switch-label { font-size: 12px; font-weight: 650; }
 .template-section-toggle { min-width: 132px; }
 .documents-section { margin-top: 48px; }
+.dashboard-primary-section { margin-top: 0; }
 .section-title-row { align-items: baseline; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin-bottom: 13px; }
 .section-title-row h2 { font-family: Georgia, serif; font-size: 25px; font-weight: 400; margin: 0; }
 .section-title-row span { color: var(--muted); font-size: 12px; }
 .section-hint { color: var(--muted); font-size: 13px; margin: -6px 0 14px; max-width: 62ch; }
 .empty-state { border: 1px dashed #bbbfb8; border-radius: 13px; color: var(--muted); padding: 42px; text-align: center; }
 .empty-state strong { color: var(--ink); }
+.empty-state.compact { padding: 24px; }
+.empty-state.compact p { margin-bottom: 0; }
+.dashboard-tools-menu { position: relative; }
+.dashboard-tools-menu > summary { border: 1px solid var(--line); border-radius: 8px; color: var(--ink); cursor: pointer; font-size: 12px; font-weight: 750; list-style: none; padding: 8px 11px; }
+.dashboard-tools-menu > summary::-webkit-details-marker { display: none; }
+.dashboard-tools-menu > summary::after { content: " ···"; color: var(--muted); }
+.dashboard-tools-popover { background: white; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 14px 34px rgb(20 30 26 / 18%); display: grid; min-width: 210px; padding: 6px; position: absolute; right: 0; top: 42px; z-index: 14; }
+.dashboard-tools-menu:not([open]) .dashboard-tools-popover { display: none; }
+.dashboard-tools-popover button { background: none; border: 0; border-radius: 6px; font-size: 12px; font-weight: 700; padding: 10px; text-align: left; }
+.dashboard-tools-popover button:hover { background: var(--cream); }
+.alternate-start-section { border-top: 1px solid var(--line); margin: 52px 0 0; padding-top: 38px; }
+.alternate-start-section .eyebrow { margin: 0 0 8px; }
+.alternate-start-grid { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.alternate-start-grid article { align-items: center; background: white; border: 1px solid var(--line); border-radius: 13px; display: flex; gap: 24px; justify-content: space-between; padding: 20px; }
+.alternate-start-grid strong { display: block; font-family: Georgia, serif; font-size: 20px; font-weight: 400; margin-bottom: 5px; }
+.alternate-start-grid p { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0; max-width: 42ch; }
+.alternate-start-grid .secondary-button { flex: 0 0 auto; }
+.dashboard-template-drawer { background: white; border: 1px solid var(--line); border-radius: 13px; margin-top: 14px; padding: 18px; }
+.dashboard-template-drawer > .switch-label { display: flex; font-size: 12px; font-weight: 650; gap: 8px; margin-bottom: 16px; }
 /* overflow görünür bırakılır: aksi hâlde satırların açılır işlem menüsü liste
    kutusunun içinde kırpılıp kaybolur. Köşe yuvarlaklığı yalnızca kenarlıkta
    olduğundan, satırların ayrı arka planı olmadığı için görünüm bozulmaz. */
@@ -1009,11 +1030,13 @@ a { color: inherit; text-decoration: none; }
   .feature-strip > div { border-bottom: 1px solid rgb(255 255 255 / 16%); border-right: 0; padding: 24px 4px; }
   .landing-footer { align-items: flex-start; flex-direction: column; gap: 20px; padding: 28px 22px; }
   .dashboard-shell { padding: 0 16px 50px; }
-  .dashboard-hero { align-items: flex-start; gap: 20px; padding-top: 42px; }
+  .dashboard-hero { align-items: flex-start; flex-direction: column; gap: 20px; padding-top: 42px; }
   .dashboard-hero h1 { font-size: 40px; }
+  .dashboard-hero > .primary-button { min-width: 0; width: 100%; }
   .start-bar { align-items: flex-start; flex-direction: column; }
   .wizard-start-card { align-items: flex-start; flex-direction: column; padding: 23px; }
   .wizard-start-card .primary-button { width: 100%; }
+  .alternate-start-grid { grid-template-columns: 1fr; }
   .document-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; }
   .document-row time { display: none; }
   .editor-topbar { height: auto; padding: 10px; }

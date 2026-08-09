@@ -4,11 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
-import { AiImportDialog } from "@/components/AiImportDialog";
 import { createBlankDocument } from "@/lib/defaults";
 import { loadAllDocuments, saveDocument } from "@/lib/db";
 import { findReusableDraft } from "@/lib/drafts";
-import { startFromAiImport } from "@/lib/onboarding";
 import { getLocalePreference, setLocalePreference } from "@/lib/preferences";
 import { startWizard } from "@/lib/wizard";
 import type { Locale } from "@/types/resume";
@@ -18,7 +16,6 @@ export default function Home() {
   const [locale, setLocale] = useState<Locale>("tr");
   const [creating, setCreating] = useState(false);
   const [status, setStatus] = useState("");
-  const [aiOpen, setAiOpen] = useState(false);
   const text = landingText[locale];
 
   useEffect(() => {
@@ -50,16 +47,6 @@ export default function Home() {
     }
   }
 
-  /**
-   * Landing'in üçüncü kapısı: "hazır CV'n mi var?". AI çıktısı içe aktarılır, önce
-   * profil oluşur, ondan ilk CV türetilir ve doğrudan editöre geçilir — dashboard'la
-   * aynı `startFromAiImport` yolundan. Hata pencerede gösterilsin diye burada yutulmaz.
-   */
-  async function importFromAi(pasted: string) {
-    const { cv } = await startFromAiImport(pasted, locale);
-    router.push(`/builder/${cv.id}`);
-  }
-
   return (
     <main className="landing-shell">
       <AppHeader locale={locale} onLocaleChange={changeLocale} />
@@ -72,10 +59,7 @@ export default function Home() {
             <button className="primary-button large" type="button" onClick={() => void createWithWizard()} disabled={creating}>
               {creating ? text.starting : text.start}
             </button>
-            {/* Hazır CV'si olan için ikinci kapı: dışarıdaki bir AI aracının çıktısını içe aktar. */}
-            <button className="secondary-button large" type="button" onClick={() => setAiOpen(true)}>
-              {text.aiImport}
-            </button>
+            <Link className="secondary-button large" href="/resumes">{text.myResumes}</Link>
           </div>
           <a className="text-link" href="#how">{text.how} ↓</a>
           {status && <p className="hero-status" role="alert">{status}</p>}
@@ -120,9 +104,6 @@ export default function Home() {
           <a href="https://github.com/dnzilkay/local-cv-builder" rel="noreferrer" target="_blank">GitHub</a>
         </nav>
       </footer>
-      {aiOpen && (
-        <AiImportDialog locale={locale} onClose={() => setAiOpen(false)} onImport={importFromAi} />
-      )}
     </main>
   );
 }
@@ -130,12 +111,11 @@ export default function Home() {
 const landingText = {
   tr: {
     eyebrow: "Açık kaynak · hesapsız · cihazında",
-    titleBefore: "CV’nin kontrolü",
-    titleAccent: "sende",
-    titleAfter: " kalsın.",
-    lead: "İster sihirbazın sorularını yanıtlayarak sıfırdan başla, ister elindeki CV’yi ChatGPT ya da Claude gibi bir araçla içe aktar — bilgilerin bir profilde toplanır, her başvuruya ayrı CV türetirsin. Önizleme birebir PDF; uygulamadaki kayıtların bu cihazda tutulur.",
-    start: "Sihirbazla CV oluştur",
-    aiImport: "Hazır CV’ni içe aktar",
+    titleBefore: "İyi bir CV hazırla.",
+    titleAccent: "Kontrol",
+    titleAfter: " sende kalsın.",
+    lead: "İçeriğini adım adım oluştur, tasarımını gerçek zamanlı gör ve ATS tarafından okunabilen PDF’ini indir. Hesap yok; uygulamadaki kayıtların bu cihazda kalır.",
+    start: "Yeni CV oluştur",
     starting: "Hazırlanıyor…",
     startFailed: "CV taslağı oluşturulamadı. Lütfen tekrar dene.",
     how: "Nasıl çalışır?",
@@ -155,19 +135,18 @@ const landingText = {
     footerNavigation: "Alt gezinme",
     myResumes: "CV’lerim",
     features: [
-      { title: "Bilgini bir kez topla", body: "Sihirbazın sorularını yanıtlayarak sıfırdan yaz ya da elindeki CV’yi ChatGPT/Claude gibi bir araçla içe aktar; hepsi tek profilde toplanır, hiçbir alan zorunlu değil." },
-      { title: "Şablonunu seç ve düzenle", body: "Editörde tasarımlar arasında geçiş yap, içeriğini kendi gözünle görerek son haline getir." },
+      { title: "İçeriğini oluştur", body: "Sihirbazın kısa sorularıyla yalnızca ihtiyacın olan bölümleri doldur; hiçbir alan zorunlu değil." },
+      { title: "Görerek düzenle", body: "İçeriğini ve tasarımını PDF önizlemesi yanında düzenle; sonucu sürpriz yaşamadan gör." },
       { title: "PDF’ini indir", body: "PDF’i ve ATS kontrolünü tarayıcında oluştur; uygulama bunları kendi sunucusuna göndermez." },
     ],
   },
   en: {
     eyebrow: "Open source · no account · on your device",
-    titleBefore: "Keep control of your resume",
-    titleAccent: "in your hands",
-    titleAfter: ".",
-    lead: "Start from scratch by answering the wizard's questions, or import your existing resume with a tool like ChatGPT or Claude — your information gathers into a profile, and you derive a separate CV for each application. The preview matches the PDF, and records saved in the app stay on this device.",
-    start: "Build with the wizard",
-    aiImport: "Import your existing resume",
+    titleBefore: "Build a strong resume.",
+    titleAccent: "Keep control",
+    titleAfter: " of it.",
+    lead: "Shape your content step by step, see the design as you work, and download an ATS-readable PDF. No account; records saved in the app stay on this device.",
+    start: "Create a new resume",
     starting: "Preparing…",
     startFailed: "The resume draft could not be created. Please try again.",
     how: "How does it work?",
@@ -187,8 +166,8 @@ const landingText = {
     footerNavigation: "Footer navigation",
     myResumes: "My resumes",
     features: [
-      { title: "Gather your details once", body: "Answer the wizard's questions from scratch or import your resume with a tool like ChatGPT/Claude; it all gathers into one profile, and no field is required." },
-      { title: "Pick a template and edit", body: "Switch between designs in the editor and finish your content while seeing it with your own eyes." },
+      { title: "Shape your content", body: "Answer short guided questions and fill only the sections you need; no field is required." },
+      { title: "Edit while you preview", body: "Work on content and design beside the PDF preview, so the final result is never a surprise." },
       { title: "Download your PDF", body: "Create the PDF and run the ATS check in your browser; the app does not send them to its own servers." },
     ],
   },
@@ -199,7 +178,6 @@ const landingText = {
   titleAfter: string;
   lead: string;
   start: string;
-  aiImport: string;
   starting: string;
   startFailed: string;
   how: string;

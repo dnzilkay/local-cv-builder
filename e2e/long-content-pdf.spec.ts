@@ -15,6 +15,7 @@ test("uzun tek paragrafı eksiksiz olarak çok sayfalı PDF'e taşır", async ({
   await page.waitForFunction(async () =>
     (await indexedDB.databases()).some((database) => database.name === "local-cv-builder"),
   );
+  await page.getByRole("button", { name: "Şablonları göster" }).click();
   await page.getByLabel("Örnek içerikle doldur").uncheck();
 
   const atsTemplate = page.locator("article.template-card").filter({ hasText: "ATS Sade" });
