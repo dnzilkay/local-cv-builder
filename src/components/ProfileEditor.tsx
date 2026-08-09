@@ -57,7 +57,7 @@ export function ProfileEditor({ id }: { id: string }) {
     return (
       <main className="loading-screen">
         <p>{saveState === "missing" ? t.missing : t.loading}</p>
-        <Link href="/builder">{t.back}</Link>
+        <Link href="/resumes">{t.back}</Link>
       </main>
     );
   }
@@ -126,7 +126,7 @@ export function ProfileEditor({ id }: { id: string }) {
   return (
     <main className="profile-editor">
       <header className="profile-bar">
-        <Link href="/builder" className="profile-bar-back">
+        <Link href="/resumes" className="profile-bar-back">
           ← {t.allProfiles}
         </Link>
         <label className="profile-name-field" aria-label={t.profileName}>

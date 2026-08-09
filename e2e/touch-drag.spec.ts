@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
 test("bölümleri dokunmatik sürükleme tutamacıyla sıralar", async ({ page }) => {
-  await page.goto("/builder");
+  await page.goto("/resumes");
   await page.waitForFunction(async () =>
     (await indexedDB.databases()).some((database) => database.name === "local-cv-builder"),
   );

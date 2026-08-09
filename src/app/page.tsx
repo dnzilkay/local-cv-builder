@@ -72,12 +72,10 @@ export default function Home() {
             <button className="primary-button large" type="button" onClick={() => void createWithWizard()} disabled={creating}>
               {creating ? text.starting : text.start}
             </button>
-            {/* Hazır CV'si olan için üçüncü kapı: AI ile içe aktar. */}
+            {/* Hazır CV'si olan için ikinci kapı: dışarıdaki bir AI aracının çıktısını içe aktar. */}
             <button className="secondary-button large" type="button" onClick={() => setAiOpen(true)}>
               {text.aiImport}
             </button>
-            {/* Sihirbaza girmeden tasarımlara bakmak isteyen için ikinci yol. */}
-            <Link className="secondary-button large" href="/templates">{text.browseTemplates}</Link>
           </div>
           <a className="text-link" href="#how">{text.how} ↓</a>
           {status && <p className="hero-status" role="alert">{status}</p>}
@@ -100,10 +98,17 @@ export default function Home() {
           <span className="ats-badge"><strong>✓</strong> {text.localCheck}</span>
         </div>
       </section>
-      <section className="feature-strip" id="how">
-        {text.features.map((feature, index) => (
-          <div key={feature.title}><span>0{index + 1}</span><strong>{feature.title}</strong><p>{feature.body}</p></div>
-        ))}
+      <section className="how-section" id="how">
+        <div className="how-head">
+          <p className="eyebrow">{text.howEyebrow}</p>
+          <h2>{text.howTitle}</h2>
+          <p className="how-lead">{text.howLead}</p>
+        </div>
+        <div className="feature-strip">
+          {text.features.map((feature, index) => (
+            <div key={feature.title}><span>0{index + 1}</span><strong>{feature.title}</strong><p>{feature.body}</p></div>
+          ))}
+        </div>
       </section>
       <footer className="landing-footer">
         <div>
@@ -111,8 +116,7 @@ export default function Home() {
           <span>{text.footerNote}</span>
         </div>
         <nav aria-label={text.footerNavigation}>
-          <Link href="/templates">{text.browseTemplates}</Link>
-          <Link href="/builder">{text.myResumes}</Link>
+          <Link href="/resumes">{text.myResumes}</Link>
           <a href="https://github.com/dnzilkay/local-cv-builder" rel="noreferrer" target="_blank">GitHub</a>
         </nav>
       </footer>
@@ -129,13 +133,15 @@ const landingText = {
     titleBefore: "CV’nin kontrolü",
     titleAccent: "sende",
     titleAfter: " kalsın.",
-    lead: "İster soruları yanıtlayarak sıfırdan başla, ister hazır CV’ni AI ile aktar — bilgilerin bir profilde toplanır, her başvuruya ayrı CV türetirsin. Önizleme birebir PDF; verilerin yalnızca bu cihazda kalır.",
+    lead: "İster sihirbazın sorularını yanıtlayarak sıfırdan başla, ister elindeki CV’yi ChatGPT ya da Claude gibi bir araçla içe aktar — bilgilerin bir profilde toplanır, her başvuruya ayrı CV türetirsin. Önizleme birebir PDF; verilerin yalnızca bu cihazda kalır.",
     start: "Sihirbazla CV oluştur",
-    aiImport: "Hazır CV’ni AI ile aktar",
-    browseTemplates: "Şablonlara göz at",
+    aiImport: "Hazır CV’ni içe aktar",
     starting: "Hazırlanıyor…",
     startFailed: "CV taslağı oluşturulamadı. Lütfen tekrar dene.",
     how: "Nasıl çalışır?",
+    howEyebrow: "Üç adım",
+    howTitle: "Nasıl çalışır?",
+    howLead: "Hesap yok, kurulum yok. Bilgini bir kez topla, tasarımını seç, PDF’ini cihazında indir.",
     noAccount: "Hesap gerekmez",
     localData: "Veriler cihazında",
     sampleLabel: "CV örneği",
@@ -149,9 +155,9 @@ const landingText = {
     footerNavigation: "Alt gezinme",
     myResumes: "CV’lerim",
     features: [
-      { title: "Başla: yaz ya da aktar", body: "Soruları yanıtlayarak sıfırdan yaz ya da hazır CV’ni AI ile aktar; bilgilerin bir profilde toplanır, hiçbir alan zorunlu değil." },
-      { title: "Tasarımını seç", body: "Şablonları kendi içeriğinle karşılaştır; sayfa sayısını seçmeden önce gör." },
-      { title: "Kontrol et ve indir", body: "Editörde son dokunuşları yap; PDF’i cihazında oluşturup ATS okunabilirliğini doğrula." },
+      { title: "Bilgini bir kez topla", body: "Sihirbazın sorularını yanıtlayarak sıfırdan yaz ya da elindeki CV’yi ChatGPT/Claude gibi bir araçla içe aktar; hepsi tek profilde toplanır, hiçbir alan zorunlu değil." },
+      { title: "Şablonunu seç ve düzenle", body: "Editörde tasarımlar arasında geçiş yap, içeriğini kendi gözünle görerek son haline getir." },
+      { title: "PDF’ini indir", body: "PDF’i cihazında oluştur; tek satır bile sunucuya gitmeden ATS okunabilirliğini doğrula." },
     ],
   },
   en: {
@@ -159,13 +165,15 @@ const landingText = {
     titleBefore: "Keep control of your resume",
     titleAccent: "in your hands",
     titleAfter: ".",
-    lead: "Start from scratch by answering guided questions, or import your existing resume with AI — your information gathers into a profile, and you derive a separate CV for each application. The preview matches the PDF, and your data stays on this device.",
+    lead: "Start from scratch by answering the wizard's questions, or import your existing resume with a tool like ChatGPT or Claude — your information gathers into a profile, and you derive a separate CV for each application. The preview matches the PDF, and your data stays on this device.",
     start: "Build with the wizard",
-    aiImport: "Import your resume with AI",
-    browseTemplates: "Browse templates",
+    aiImport: "Import your existing resume",
     starting: "Preparing…",
     startFailed: "The resume draft could not be created. Please try again.",
     how: "How does it work?",
+    howEyebrow: "Three steps",
+    howTitle: "How does it work?",
+    howLead: "No account, no setup. Gather your details once, pick your design, download the PDF on your device.",
     noAccount: "No account required",
     localData: "Data stays on your device",
     sampleLabel: "Resume example",
@@ -179,9 +187,9 @@ const landingText = {
     footerNavigation: "Footer navigation",
     myResumes: "My resumes",
     features: [
-      { title: "Start: write or import", body: "Answer guided questions from scratch or import your resume with AI; your information gathers into a profile, and no field is required." },
-      { title: "Choose your design", body: "Compare templates with your own content and see the page count before deciding." },
-      { title: "Check and download", body: "Make final edits, create the PDF on your device and verify its ATS readability." },
+      { title: "Gather your details once", body: "Answer the wizard's questions from scratch or import your resume with a tool like ChatGPT/Claude; it all gathers into one profile, and no field is required." },
+      { title: "Pick a template and edit", body: "Switch between designs in the editor and finish your content while seeing it with your own eyes." },
+      { title: "Download your PDF", body: "Create the PDF on your device and verify its ATS readability — without a single line leaving for a server." },
     ],
   },
 } satisfies Record<Locale, {
@@ -192,10 +200,12 @@ const landingText = {
   lead: string;
   start: string;
   aiImport: string;
-  browseTemplates: string;
   starting: string;
   startFailed: string;
   how: string;
+  howEyebrow: string;
+  howTitle: string;
+  howLead: string;
   noAccount: string;
   localData: string;
   sampleLabel: string;

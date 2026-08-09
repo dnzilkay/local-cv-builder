@@ -129,8 +129,12 @@ const CV_PLACEHOLDER: Record<Locale, string> = {
   en: "\n\nThe CV to convert (below as text, or in the file I attached):\n",
 };
 
-/** AI aracına yapıştırılacak, talimat + şablonu birleştiren tam istem metni. */
+/**
+ * AI aracına yapıştırılacak, talimat + şablonu birleştiren tam istem metni.
+ * Şablon girintisiz (compact) serileştirilir: AI için anlamı birebir aynıdır ama
+ * ~100 satırlık dev bir blok yerine tek satırda durur, kopyalanan metin çok kısalır.
+ */
 export function buildAiImportPrompt(locale: Locale): string {
-  const template = JSON.stringify(AI_IMPORT_TEMPLATE, null, 2);
+  const template = JSON.stringify(AI_IMPORT_TEMPLATE);
   return `${INSTRUCTIONS[locale]}\n\n${template}${CV_PLACEHOLDER[locale]}`;
 }

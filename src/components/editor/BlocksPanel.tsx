@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, ChevronRight, Copy, Eye, EyeOff, GripVertical, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { BlockContentEditor } from "@/components/editor/BlockContentEditor";
+import { BlockPreview } from "@/components/editor/BlockPreview";
 import { Choice, Field, Slider, Toggle } from "@/components/editor/fields";
 import { useDragSort } from "@/components/editor/useDragSort";
 import { blockKindHints, blockKindLabels, convertBlockContent, createBlock } from "@/lib/blocks";
@@ -10,10 +12,14 @@ import { BLOCK_KINDS, type BlockKind, type ResumeBlock, type ResumeDocument } fr
 
 type Props = {
   document: ResumeDocument;
-  mode: "list" | "detail";
+  /** Accordion'da önizlemesi açık satır: blok id'si ya da "__document" / "__header". */
   activeBlockId: string | null;
-  onSelect: (blockId: string) => void;
+  /** Dolu ise blok, ayrı tam-ekran düzenleme modunda gösterilir. */
+  editingBlockId: string | null;
+  onSelect: (rowId: string) => void;
   onBack: () => void;
+  /** Önizlemeden "Düzenle"ye basılınca ayrı düzenleme ekranına götürür. */
+  onEdit: (rowId: string) => void;
   onSelectDocument: () => void;
   onSelectHeader: () => void;
   onUpdateBlock: (blockId: string, updater: (block: ResumeBlock) => ResumeBlock) => void;
@@ -26,10 +32,11 @@ type Props = {
 
 export function BlocksPanel({
   document,
-  mode,
   activeBlockId,
+  editingBlockId,
   onSelect,
   onBack,
+  onEdit,
   onSelectDocument,
   onSelectHeader,
   onUpdateBlock,
@@ -41,17 +48,18 @@ export function BlocksPanel({
   const { itemProps, handleProps } = useDragSort(onMoveBlock);
   const [adding, setAdding] = useState(false);
   const twoColumns = document.page.columns === 2;
-  const activeBlock = document.blocks.find((block) => block.id === activeBlockId);
   const text = blocksText[document.locale];
 
-  if (mode === "detail" && activeBlock) {
+  // Ayrı tam-ekran düzenleme: "Düzenle"ye basılan blok formda açılır, liste gizlenir.
+  const editingBlock = editingBlockId ? document.blocks.find((block) => block.id === editingBlockId) : null;
+  if (editingBlock) {
     return (
       <div className="panel-stack">
         <BlockDetail
-          block={activeBlock}
+          block={editingBlock}
           document={document}
           onBack={onBack}
-          onUpdate={(updater) => onUpdateBlock(activeBlock.id, updater)}
+          onUpdate={(updater) => onUpdateBlock(editingBlock.id, updater)}
         />
       </div>
     );
@@ -68,66 +76,95 @@ export function BlocksPanel({
           <small>{text.dragAndName}</small>
         </div>
 
-        <div className="content-fixed-list">
-          <button type="button" className="content-nav-row" onClick={onSelectDocument}>
-            <span className="content-nav-index">00</span>
-            <span>
-              <strong>{text.documentAndTarget}</strong>
-              <small>{[document.title, document.targetRole].filter(Boolean).join(" · ") || text.documentInfo}</small>
-            </span>
-            <span aria-hidden="true">›</span>
-          </button>
-          <button type="button" className="content-nav-row" onClick={onSelectHeader}>
-            <span className="content-nav-index">01</span>
-            <span>
-              <strong>{text.personalAndContact}</strong>
-              <small>{document.header.fullName || text.fullName} · {text.fields(document.header.fields.length)}</small>
-            </span>
-            <span aria-hidden="true">›</span>
-          </button>
-        </div>
-
         <div className="block-list">
+          <MetaRow
+            index="00"
+            title={text.documentAndTarget}
+            summary={[document.title, document.targetRole].filter(Boolean).join(" · ") || text.documentInfo}
+            open={activeBlockId === "__document"}
+            editLabel={text.edit}
+            onToggle={onSelectDocument}
+            onEdit={() => onEdit("__document")}
+          >
+            <ul className="block-preview-list">
+              <li>
+                <strong>{document.title || text.documentInfo}</strong>
+                {document.targetRole && <span>{document.targetRole}</span>}
+              </li>
+            </ul>
+          </MetaRow>
+          <MetaRow
+            index="01"
+            title={text.personalAndContact}
+            summary={`${document.header.fullName || text.fullName} · ${text.fields(document.header.fields.length)}`}
+            open={activeBlockId === "__header"}
+            editLabel={text.edit}
+            onToggle={onSelectHeader}
+            onEdit={() => onEdit("__header")}
+          >
+            {document.header.fields.length > 0 ? (
+              <ul className="block-preview-list">
+                <li><strong>{text.fullName}</strong><span>{document.header.fullName || "—"}</span></li>
+                {document.header.fields.map((field) => (
+                  <li key={field.id}><strong>{field.label || "—"}</strong><span>{field.value || "—"}</span></li>
+                ))}
+              </ul>
+            ) : (
+              <p className="block-preview-empty">{document.header.fullName || text.fullName}</p>
+            )}
+          </MetaRow>
+
           {document.blocks.map((block, index) => {
+            const open = block.id === activeBlockId;
             return (
               <div
                 key={block.id}
-                className="block-row"
+                className="block-item"
+                data-active={open || undefined}
                 data-hidden={!block.visible || undefined}
                 data-overflow={block.id === overflowBlockId || undefined}
                 {...itemProps(index)}
               >
+                <div className="block-row">
                 <span className="drag-handle" aria-hidden="true" {...handleProps(index)}>
-                  ⠿
+                  <GripVertical size={16} />
                 </span>
                 <button
                   type="button"
                   className="block-open"
+                  aria-expanded={open}
                   onClick={() => onSelect(block.id)}
                 >
-                  <strong>{block.title || text.untitledSection}</strong>
-                  <small>
-                    {blockKindLabels[document.locale][block.content.kind]}
-                    {twoColumns && ` · ${columnLabel(block.column, document.locale)}`}
-                  </small>
+                  <ChevronRight className="block-caret" size={15} aria-hidden="true" />
+                  <span className="block-open-text">
+                    <strong>{block.title || text.untitledSection}</strong>
+                    <small>
+                      {blockKindLabels[document.locale][block.content.kind]}
+                      {twoColumns && ` · ${columnLabel(block.column, document.locale)}`}
+                    </small>
+                  </span>
                 </button>
                 <div className="block-row-actions">
                   <button
                     type="button"
+                    className="block-visibility"
+                    title={block.visible ? text.hideSection : text.showSection}
                     aria-label={block.visible ? text.hideSection : text.showSection}
                     aria-pressed={!block.visible}
                     onClick={() => onUpdateBlock(block.id, (current) => ({ ...current, visible: !current.visible }))}
                   >
-                    {block.visible ? "◉" : "○"}
+                    {block.visible ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
                   </button>
                   <details className="block-menu">
-                    <summary aria-label={text.sectionActions(block.title || text.untitledSection)}>•••</summary>
+                    <summary aria-label={text.sectionActions(block.title || text.untitledSection)}>
+                      <MoreHorizontal size={16} aria-hidden="true" />
+                    </summary>
                     <div className="block-menu-popover">
                       <button type="button" disabled={index === 0} onClick={() => onMoveBlock(index, index - 1)}>
-                        ↑ {text.moveUp}
+                        <ArrowUp size={14} aria-hidden="true" /> {text.moveUp}
                       </button>
                       <button type="button" disabled={index === document.blocks.length - 1} onClick={() => onMoveBlock(index, index + 1)}>
-                        ↓ {text.moveDown}
+                        <ArrowDown size={14} aria-hidden="true" /> {text.moveDown}
                       </button>
                       <button
                         type="button"
@@ -142,7 +179,7 @@ export function BlocksPanel({
                           )
                         }
                       >
-                        ⧉ {text.duplicate}
+                        <Copy size={14} aria-hidden="true" /> {text.duplicate}
                       </button>
                       <button
                         type="button"
@@ -151,11 +188,20 @@ export function BlocksPanel({
                           onRemoveBlock(block.id);
                         }}
                       >
-                        ✕ {text.delete}
+                        <Trash2 size={14} aria-hidden="true" /> {text.delete}
                       </button>
                     </div>
                   </details>
                 </div>
+                </div>
+                {open && (
+                  <div className="block-inline-detail">
+                    <BlockPreview content={block.content} locale={document.locale} />
+                    <button type="button" className="secondary-button preview-edit" onClick={() => onEdit(block.id)}>
+                      <Pencil size={14} aria-hidden="true" /> {text.edit}
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -203,6 +249,54 @@ export function BlocksPanel({
   );
 }
 
+/**
+ * "00 Belge" ve "01 Kişisel bilgiler" satırları. Blok satırlarıyla aynı accordion
+ * formatını kullanır (sol sütunda numara, aynı caret ve açılır önizleme); farkı,
+ * sürüklenip silinememeleri ve "Düzenle"nin HeaderPanel ekranına götürmesidir.
+ */
+function MetaRow({
+  index,
+  title,
+  summary,
+  open,
+  editLabel,
+  onToggle,
+  onEdit,
+  children,
+}: {
+  index: string;
+  title: string;
+  summary: string;
+  open: boolean;
+  editLabel: string;
+  onToggle: () => void;
+  onEdit: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="block-item meta-item" data-active={open || undefined}>
+      <div className="block-row">
+        <span className="meta-index" aria-hidden="true">{index}</span>
+        <button type="button" className="block-open" aria-expanded={open} onClick={onToggle}>
+          <ChevronRight className="block-caret" size={15} aria-hidden="true" />
+          <span className="block-open-text">
+            <strong>{title}</strong>
+            <small>{summary}</small>
+          </span>
+        </button>
+      </div>
+      {open && (
+        <div className="block-inline-detail">
+          {children}
+          <button type="button" className="secondary-button preview-edit" onClick={onEdit}>
+            <Pencil size={14} aria-hidden="true" /> {editLabel}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function columnLabel(column: ResumeBlock["column"], locale: ResumeDocument["locale"]) {
   const text = blocksText[locale];
   return column === "side" ? text.sideColumn : column === "main" ? text.mainColumn : text.fullWidth;
@@ -213,27 +307,34 @@ function BlockDetail({
   document,
   onBack,
   onUpdate,
+  inline = false,
 }: {
   block: ResumeBlock;
   document: ResumeDocument;
   onBack: () => void;
   onUpdate: (updater: (block: ResumeBlock) => ResumeBlock) => void;
+  /** Accordion içinde açıldığında satır başlığı zaten görünür; tekrar başlık/geri butonu çizmeyiz. */
+  inline?: boolean;
 }) {
   const [showStyle, setShowStyle] = useState(false);
   const twoColumns = document.page.columns === 2;
   const text = blocksText[document.locale];
 
   return (
-    <section className="editor-card block-detail content-detail-card">
-      <div className="detail-heading">
-        <button type="button" className="detail-back" onClick={onBack}>
-          ← {text.allSections}
-        </button>
-        <div>
-          <h2>{block.title || text.untitledSection}</h2>
-          <small>{blockKindHints[document.locale][block.content.kind]}</small>
+    <section className={inline ? "block-detail-body" : "editor-card block-detail content-detail-card"}>
+      {inline ? (
+        <p className="inline-detail-hint">{blockKindHints[document.locale][block.content.kind]}</p>
+      ) : (
+        <div className="detail-heading">
+          <button type="button" className="detail-back" onClick={onBack}>
+            ← {text.allSections}
+          </button>
+          <div>
+            <h2>{block.title || text.untitledSection}</h2>
+            <small>{blockKindHints[document.locale][block.content.kind]}</small>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="two-col">
         <Field
@@ -346,9 +447,9 @@ function BlockDetail({
 
 const blocksText = {
   tr: {
-    sections: "Bölümler", dragAndName: "Sürükleyerek sırala · adı sen belirle", documentAndTarget: "Belge ve hedef", documentInfo: "Belge bilgileri", personalAndContact: "Kişisel bilgiler ve iletişim", fullName: "Ad soyad", fields: (count: number) => `${count} alan`, untitledSection: "Adsız bölüm", hideSection: "Bölümü gizle", showSection: "Bölümü göster", sectionActions: (title: string) => `${title} işlemleri`, moveUp: "Yukarı taşı", moveDown: "Aşağı taşı", duplicate: "Çoğalt", copySuffix: "(kopya)", delete: "Sil", blankSection: "Boş bölüm", chooseTitleAndType: "Başlığı ve tipini sen seç", addSection: "Bölüm ekle", sideColumn: "Yan sütun", mainColumn: "Ana sütun", fullWidth: "Tam genişlik", allSections: "Tüm bölümler", sectionTitle: "Bölüm başlığı", sectionTitlePlaceholder: "Örn. Gönüllü Çalışmalar", contentType: "İçerik tipi", typeChangeHint: "Tip değişince mevcut metin en yakın alana taşınır.", placement: "Yerleşim", hideSectionSettings: "Bölüm ayarlarını gizle", sectionSettings: "Bu bölüme özel ayarlar", fontSizeDifference: "Yazı boyutu farkı", spaceAbove: "Üst boşluk", itemSpacing: "Öğe aralığı", other: "Diğer", showHeading: "Başlığı göster", startOnNewPage: "Yeni sayfada başlat",
+    sections: "Bölümler", dragAndName: "Sürükleyerek sırala · adı sen belirle", edit: "Düzenle", documentAndTarget: "Belge ve hedef", documentInfo: "Belge bilgileri", personalAndContact: "Kişisel bilgiler ve iletişim", fullName: "Ad soyad", fields: (count: number) => `${count} alan`, untitledSection: "Adsız bölüm", hideSection: "Bölümü gizle", showSection: "Bölümü göster", sectionActions: (title: string) => `${title} işlemleri`, moveUp: "Yukarı taşı", moveDown: "Aşağı taşı", duplicate: "Çoğalt", copySuffix: "(kopya)", delete: "Sil", blankSection: "Boş bölüm", chooseTitleAndType: "Başlığı ve tipini sen seç", addSection: "Bölüm ekle", sideColumn: "Yan sütun", mainColumn: "Ana sütun", fullWidth: "Tam genişlik", allSections: "Tüm bölümler", sectionTitle: "Bölüm başlığı", sectionTitlePlaceholder: "Örn. Gönüllü Çalışmalar", contentType: "İçerik tipi", typeChangeHint: "Tip değişince mevcut metin en yakın alana taşınır.", placement: "Yerleşim", hideSectionSettings: "Bölüm ayarlarını gizle", sectionSettings: "Bu bölüme özel ayarlar", fontSizeDifference: "Yazı boyutu farkı", spaceAbove: "Üst boşluk", itemSpacing: "Öğe aralığı", other: "Diğer", showHeading: "Başlığı göster", startOnNewPage: "Yeni sayfada başlat",
   },
   en: {
-    sections: "Sections", dragAndName: "Drag to reorder · choose every name", documentAndTarget: "Document and target", documentInfo: "Document details", personalAndContact: "Personal and contact details", fullName: "Full name", fields: (count: number) => `${count} field${count === 1 ? "" : "s"}`, untitledSection: "Untitled section", hideSection: "Hide section", showSection: "Show section", sectionActions: (title: string) => `${title} actions`, moveUp: "Move up", moveDown: "Move down", duplicate: "Duplicate", copySuffix: "(copy)", delete: "Delete", blankSection: "Blank section", chooseTitleAndType: "Choose the title and type", addSection: "Add section", sideColumn: "Side column", mainColumn: "Main column", fullWidth: "Full width", allSections: "All sections", sectionTitle: "Section title", sectionTitlePlaceholder: "e.g. Volunteering", contentType: "Content type", typeChangeHint: "Existing text moves to the closest matching field when the type changes.", placement: "Placement", hideSectionSettings: "Hide section settings", sectionSettings: "Settings for this section", fontSizeDifference: "Font-size difference", spaceAbove: "Space above", itemSpacing: "Item spacing", other: "Other", showHeading: "Show heading", startOnNewPage: "Start on a new page",
+    sections: "Sections", dragAndName: "Drag to reorder · choose every name", edit: "Edit", documentAndTarget: "Document and target", documentInfo: "Document details", personalAndContact: "Personal and contact details", fullName: "Full name", fields: (count: number) => `${count} field${count === 1 ? "" : "s"}`, untitledSection: "Untitled section", hideSection: "Hide section", showSection: "Show section", sectionActions: (title: string) => `${title} actions`, moveUp: "Move up", moveDown: "Move down", duplicate: "Duplicate", copySuffix: "(copy)", delete: "Delete", blankSection: "Blank section", chooseTitleAndType: "Choose the title and type", addSection: "Add section", sideColumn: "Side column", mainColumn: "Main column", fullWidth: "Full width", allSections: "All sections", sectionTitle: "Section title", sectionTitlePlaceholder: "e.g. Volunteering", contentType: "Content type", typeChangeHint: "Existing text moves to the closest matching field when the type changes.", placement: "Placement", hideSectionSettings: "Hide section settings", sectionSettings: "Settings for this section", fontSizeDifference: "Font-size difference", spaceAbove: "Space above", itemSpacing: "Item spacing", other: "Other", showHeading: "Show heading", startOnNewPage: "Start on a new page",
   },
 } as const;

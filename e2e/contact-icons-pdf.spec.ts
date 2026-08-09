@@ -4,7 +4,7 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 test("iletişim ikonlarını önizleme ve PDF'e metin katmanını bozmadan taşır", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
-  await page.goto("/builder");
+  await page.goto("/resumes");
   await page.waitForFunction(async () =>
     (await indexedDB.databases()).some((database) => database.name === "local-cv-builder"),
   );
