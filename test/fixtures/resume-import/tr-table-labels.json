@@ -1,0 +1,25 @@
+{
+  "id": "tr-table-labels",
+  "description": "Türkçe tablo etiketleri ve tarih başında eğitim kayıtları",
+  "researchSource": {
+    "name": "TED Üniversitesi kamuya açık akademik özgeçmiş düzeni",
+    "url": "https://www.tedu.edu.tr/sites/default/files/people/cv/cv_ilknur_tr_akademik_0.pdf"
+  },
+  "locale": "tr",
+  "input": "ÖZGEÇMİŞ\n\nKİŞİSEL BİLGİLER\n\nİsim-Soyadı İLKNUR AKA\n\nİŞ DENEYİMİ\n\nTarihler Eylül 2015 –\n\nİşverenin Adı TED ÜNİVERSİTESİ\nÇalışılan Pozisyon Almanca Okutmanı\nAlınan Görevler ve Sorumluluklar • Ders materyali hazırlama\n\nÖĞRENİM DURUMU\n1978 – 1982 Alman Dili ve Edebiyatı, Lisans, Hacettepe Üniversitesi, Ankara\n1977 – 1978 Yarımca Lisesi, İzmit-Kocaeli\n\nYABANCI DİLLER\nALMANCA",
+  "expected": {
+    "fullName": "İLKNUR AKA",
+    "headline": "",
+    "contactValues": [],
+    "sectionTitles": ["Deneyim", "Eğitim", "Diller"],
+    "timeline": {
+      "section": "Eğitim",
+      "title": "Alman Dili ve Edebiyatı, Lisans",
+      "organization": "Hacettepe Üniversitesi, Ankara",
+      "startDate": "1978",
+      "endDate": "1982",
+      "highlight": "",
+      "count": 2
+    }
+  }
+}

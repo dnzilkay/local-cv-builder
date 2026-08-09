@@ -8,6 +8,7 @@ test("iletişim ikonlarını önizleme ve PDF'e metin katmanını bozmadan taş�
   await page.waitForFunction(async () =>
     (await indexedDB.databases()).some((database) => database.name === "local-cv-builder"),
   );
+  await page.getByRole("button", { name: "Şablonları göster" }).click();
 
   const atsTemplate = page.locator("article.template-card").filter({ hasText: "ATS Sade" });
   await atsTemplate.getByRole("button", { name: "Bu şablonla başla" }).click();

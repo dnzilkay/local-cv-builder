@@ -9,7 +9,12 @@ import { WizardStepContent, wizardPanelCount } from "@/components/wizard/WizardS
 import { calculateAts } from "@/lib/ats";
 import { fitToPages } from "@/lib/layout/fit";
 import { useWizardDocument } from "@/lib/use-wizard-document";
-import { advanceWizard, retreatWizard, setWizardPosition } from "@/lib/wizard";
+import {
+  advanceWizard,
+  retreatWizard,
+  setWizardPosition,
+  WIZARD_COMPLETION_STEP,
+} from "@/lib/wizard";
 import { saveProfile } from "@/lib/db";
 import { documentToProfile } from "@/lib/defaults";
 import type { PageSetup, ResumeDocument, Theme } from "@/types/resume";
@@ -22,7 +27,6 @@ const steps = [
   { title: "Yetkinlikler", hint: "İlanla örtüşen araç ve yöntemleri seç." },
   { title: "Ek bölümler", hint: "Yalnızca sana değer katan bölümleri ekle." },
   { title: "Özet", hint: "Yukarıdaki bilgilerin özünü birkaç cümlede anlat." },
-  { title: "Tasarım", hint: "Kendi içeriğini en iyi gösteren şablonu seç." },
 ] as const;
 
 export function ResumeWizard({ id }: { id: string }) {
@@ -33,7 +37,9 @@ export function ResumeWizard({ id }: { id: string }) {
   const [profileNote, setProfileNote] = useState("");
   const step = document?.wizard?.step ?? 0;
   const panel = document?.wizard?.panel ?? 0;
-  const completed = step === 8;
+  // Eski taslaklarda tamamlanmış adım 8 olarak saklanmış olabilir. Yeni akışta
+  // tasarım seçimi editöre taşındığı için 7 ve üzeri tamamlanmış kabul edilir.
+  const completed = step >= WIZARD_COMPLETION_STEP;
 
   useEffect(() => {
     if (document) window.document.documentElement.lang = document.locale;
@@ -112,7 +118,7 @@ export function ResumeWizard({ id }: { id: string }) {
     if (moving) return;
     setMoving(true);
     try {
-      await flush((current) => setWizardPosition(current, 8));
+      await flush((current) => setWizardPosition(current, WIZARD_COMPLETION_STEP));
       router.push(`/builder/${id}`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Taslak kaydedilemedi.");
@@ -183,7 +189,7 @@ export function ResumeWizard({ id }: { id: string }) {
               <span>Adım {step + 1}</span>
               <h1>{steps[step].title}</h1>
               <p>{steps[step].hint}</p>
-              {panelCount > 1 && <small>Bu adım · {panel + 1} / {panelCount}</small>}
+              {panelCount > 1 && <small>{steps[step].title} · {panel + 1} / {panelCount}</small>}
             </div>
             {/* Başlık sabit; yalnızca gövde kaydırılır, uzun formlar kırpılmasın. */}
             <div className="wizard-card-body">
@@ -207,7 +213,7 @@ export function ResumeWizard({ id }: { id: string }) {
             Geri
           </button>
           <button type="button" className="wizard-skip" onClick={() => void move("next", true)} disabled={moving}>
-            Bu adımı atla
+            Bu bölümü atla
           </button>
           <button type="button" className="primary-button" onClick={() => void move("next")} disabled={moving}>
             {step === steps.length - 1 ? "CV’yi hazırla" : "Devam et"}

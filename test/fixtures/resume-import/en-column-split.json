@@ -1,0 +1,26 @@
+{
+  "id": "en-column-split",
+  "description": "Two-column PDF extraction interleaves compound section headings with content",
+  "researchSource": {
+    "name": "Embry-Riddle computing resume sample",
+    "url": "https://careerservices.erau.edu/-/media/files/career-services/resume-samples/computingresume---sample.pdf"
+  },
+  "locale": "en",
+  "input": "Elisabeth Enricks\n(386) 555-5555; enricks@example.com\n\nOBJECTIVE To obtain a full-time position as a Software Engineer\n\nEDUCATION Example Aeronautical University\nDaytona Beach, FL\nMaster of Science, Software Engineering\nMay 2022\n\nPROJECT\nSoftware Project, Development Manager, 4-person team\nEXPERIENCE Developed a flight scheduling application.\n\nWORK\nCenter for Aviation Research\nDaytona Beach, FL\nEXPERIENCE Software Engineer\nJanuary 2018-Present\n• Designed real-time simulation tools.\n\nCOMPUTER Programming Languages: Java, Python\nSKILLS\nData Technologies: XML, SQL",
+  "expected": {
+    "fullName": "Elisabeth Enricks",
+    "headline": "",
+    "contactValues": ["enricks@example.com", "(386) 555-5555"],
+    "sectionTitles": ["Professional Summary", "Education", "Projects", "Experience", "Skills"],
+    "timeline": {
+      "section": "Experience",
+      "title": "Software Engineer",
+      "organization": "Center for Aviation Research",
+      "startDate": "January 2018",
+      "endDate": "Present",
+      "highlight": "Designed real-time simulation tools.",
+      "count": 1
+    },
+    "tags": ["Java", "Python", "XML", "SQL"]
+  }
+}

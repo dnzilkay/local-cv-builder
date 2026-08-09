@@ -1,0 +1,25 @@
+{
+  "id": "en-ucla-technical",
+  "description": "Technical-skills-first software engineering resume with a specific experience heading",
+  "researchSource": {
+    "name": "UCLA Master's Resume Book",
+    "url": "https://career.ucla.edu/resources/masters-resume-book/"
+  },
+  "locale": "en",
+  "input": "Jordan Lee\nSoftware Engineer\njordan.lee@example.com\nLos Angeles, CA\ngithub.com/jordanlee\n\nTECHNICAL SKILLS\nLanguages: TypeScript, Python, SQL\nTools: React, Node.js, PostgreSQL\n\nSOFTWARE ENGINEERING EXPERIENCE\nBackend Engineer | Northstar Labs | Jan 2021 – Present\n• Reduced API latency by 35 percent.\n\nPROJECT EXPERIENCE\nTransit Data Explorer | Personal Project | 2020 – 2021\n• Built an accessible map for public transit data.\n\nEDUCATION\nExample University\nM.S. Computer Science\n2019 – 2021",
+  "expected": {
+    "fullName": "Jordan Lee",
+    "headline": "Software Engineer",
+    "contactValues": ["jordan.lee@example.com", "Los Angeles, CA", "github.com/jordanlee"],
+    "sectionTitles": ["Skills", "Experience", "Projects", "Education"],
+    "timeline": {
+      "section": "Experience",
+      "title": "Backend Engineer",
+      "organization": "Northstar Labs",
+      "startDate": "Jan 2021",
+      "endDate": "Present",
+      "highlight": "Reduced API latency by 35 percent."
+    },
+    "tags": ["TypeScript", "Python", "SQL", "React", "Node.js", "PostgreSQL"]
+  }
+}

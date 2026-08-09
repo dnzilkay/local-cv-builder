@@ -15,6 +15,7 @@ test("uzun tek paragrafı eksiksiz olarak çok sayfalı PDF'e taşır", async ({
   await page.waitForFunction(async () =>
     (await indexedDB.databases()).some((database) => database.name === "local-cv-builder"),
   );
+  await page.getByRole("button", { name: "Şablonları göster" }).click();
   await page.getByLabel("Örnek içerikle doldur").uncheck();
 
   const atsTemplate = page.locator("article.template-card").filter({ hasText: "ATS Sade" });
@@ -81,7 +82,7 @@ async function readDocumentIds(page: import("@playwright/test").Page) {
   return page.evaluate(
     () =>
       new Promise<string[]>((resolve, reject) => {
-        const request = indexedDB.open("local-cv-builder", 1);
+        const request = indexedDB.open("local-cv-builder");
         request.onerror = () => reject(request.error);
         request.onsuccess = () => {
           const database = request.result;

@@ -5,11 +5,12 @@ test("İngilizce tercihini ana sayfadan editöre kadar korur", async ({ page }) 
 
   await page.getByRole("button", { name: "EN", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Keep control of your resume in your hands.");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Build a strong resume. Keep control of it.");
 
   await page.locator("header").getByRole("link", { name: "My resumes" }).click();
-  await expect(page).toHaveURL(/\/builder$/);
+  await expect(page).toHaveURL(/\/resumes$/);
   await expect(page.getByRole("heading", { name: "Your resumes" })).toBeVisible();
+  await page.getByRole("button", { name: "Show templates" }).click();
   await expect(page.getByLabel("Fill with sample content")).toBeChecked();
 
   const atsTemplate = page.locator("article.template-card").filter({ hasText: "ATS Simple" });

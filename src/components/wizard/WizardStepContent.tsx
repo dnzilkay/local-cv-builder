@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 import { Field, MonthYearField, TagsField, TextArea, Toggle } from "@/components/editor/fields";
-import { TemplateGallery } from "@/components/editor/TemplateGallery";
 import { ACTION_VERBS } from "@/lib/bullet-assistant";
-import { applyTemplate } from "@/lib/packages";
 import { loadPortrait } from "@/lib/photo";
 import { findBrokenSentence, resplitHighlights } from "@/lib/sentences";
 import { extractSkillSuggestions } from "@/lib/skills";
@@ -60,8 +58,6 @@ export function WizardStepContent(props: Props) {
       return <ExtrasStep {...props} />;
     case 6:
       return <SummaryStep {...props} />;
-    case 7:
-      return <DesignStep {...props} />;
     default:
       return null;
   }
@@ -160,11 +156,11 @@ function IdentityStep({ document, panel, update }: Props) {
         />
       </div>
       <div className="wizard-choice-block">
-        <span>Fotoğraflı bir tasarım görmek ister misin?</span>
+        <span>CV’ne fotoğraf eklemek ister misin?</span>
         <div className="wizard-choice-row">
           {([
             ["without", "Fotoğrafsız"],
-            ["with", "Fotoğraflı"],
+            ["with", "Fotoğraf ekle"],
             ["undecided", "Henüz karar vermedim"],
           ] as const).map(([value, label]) => (
             <button
@@ -179,7 +175,7 @@ function IdentityStep({ document, panel, update }: Props) {
             </button>
           ))}
         </div>
-        <small>Türkiye ve kıta Avrupası’nda yaygın · ABD, Kanada ve İngiltere’de önerilmez.</small>
+        <small>Türkiye ve kıta Avrupası’nda yaygın · Fotoğrafı kullanan tasarımı editörde seçebilirsin.</small>
       </div>
 
       {preference === "with" && (
@@ -274,6 +270,7 @@ function WizardPhotoField({
 const ONGOING: Record<ResumeDocument["locale"], string> = { tr: "Devam", en: "Present" };
 
 function ExperienceStep({ document, panel, update, setPanel }: Props) {
+  const [optionalDetails, setOptionalDetails] = useState<Record<string, boolean>>({});
   const locale = document.locale;
   const noExperience = document.wizard?.noExperience ?? false;
   const items = getTimelineItems(document, "experience");
@@ -347,21 +344,7 @@ function ExperienceStep({ document, panel, update, setPanel }: Props) {
       <div className="wizard-form-grid">
         <Field label="Pozisyon" value={item.title} onChange={(title) => patch({ title })} />
         <Field label="Kurum" value={item.organization} onChange={(organization) => patch({ organization })} />
-        <Field label="Konum" value={item.location} onChange={(location) => patch({ location })} />
-        <Field label="Bağlantı" value={item.url} placeholder="İsteğe bağlı" onChange={(url) => patch({ url })} />
       </div>
-
-      <div className="wizard-form-grid">
-        <MonthYearField label="Başlangıç" value={item.startDate} locale={locale} onChange={(startDate) => patch({ startDate })} />
-        {!isOngoing && (
-          <MonthYearField label="Bitiş" value={item.endDate} locale={locale} onChange={(endDate) => patch({ endDate })} />
-        )}
-      </div>
-      <Toggle
-        label="Hâlâ bu işte çalışıyorum"
-        checked={isOngoing}
-        onChange={(checked) => patch({ endDate: checked ? ongoingToken : "" })}
-      />
 
       <TextArea
         label="Neler yaptın?"
@@ -371,6 +354,37 @@ function ExperienceStep({ document, panel, update, setPanel }: Props) {
         hint="Her satır bir madde olur. Uzun bir metin yazdıysan aşağıdaki düğmeyle cümlelere ayırabilirsin."
         onChange={(value) => setHighlights(value.split("\n"))}
       />
+
+      <details
+        className="wizard-optional-fields"
+        open={optionalDetails[item.id] ?? Boolean(item.startDate || item.endDate || item.location || item.url)}
+        onToggle={(event) => setOptionalDetails((current) => ({
+          ...current,
+          [item.id]: event.currentTarget.open,
+        }))}
+      >
+        <summary>
+          <span>Tarih, konum ve bağlantı</span>
+          <small>Sonra da ekleyebilirsin</small>
+        </summary>
+        <div className="wizard-optional-fields-body">
+          <div className="wizard-form-grid">
+            <MonthYearField label="Başlangıç" value={item.startDate} locale={locale} onChange={(startDate) => patch({ startDate })} />
+            {!isOngoing && (
+              <MonthYearField label="Bitiş" value={item.endDate} locale={locale} onChange={(endDate) => patch({ endDate })} />
+            )}
+          </div>
+          <Toggle
+            label="Hâlâ bu işte çalışıyorum"
+            checked={isOngoing}
+            onChange={(checked) => patch({ endDate: checked ? ongoingToken : "" })}
+          />
+          <div className="wizard-form-grid">
+            <Field label="Konum" value={item.location} onChange={(location) => patch({ location })} />
+            <Field label="Bağlantı" value={item.url} placeholder="https://…" onChange={(url) => patch({ url })} />
+          </div>
+        </div>
+      </details>
 
       <div className="wizard-bullet-tools">
         <button
@@ -594,21 +608,5 @@ function SummaryStep({ document, update }: Props) {
         onChange={(text) => update((current) => setSummary(current, text))}
       />
     </div>
-  );
-}
-
-function DesignStep({ document, update }: Props) {
-  const preference = document.wizard?.photoPreference ?? "undecided";
-  return (
-    <TemplateGallery
-      locale={document.locale}
-      actionLabel="Bu tasarımı seç"
-      onApply={(template) => update((current) => applyTemplate(current, template))}
-      previewWidth={112}
-      sourceDocument={document}
-      showPageCount
-      initialPhotoFilter={preference === "with" ? "with" : "without"}
-      compact
-    />
   );
 }

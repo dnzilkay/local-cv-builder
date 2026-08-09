@@ -1,0 +1,25 @@
+{
+  "id": "en-europass",
+  "description": "Common Europass section names for work, education, language, and digital skills",
+  "researchSource": {
+    "name": "Europass CV",
+    "url": "https://europass.europa.eu/en/create-europass-cv"
+  },
+  "locale": "en",
+  "input": "Elena Rossi\nProduct Designer\nelena.rossi@example.com\nMilan, Italy\n\nWORK EXPERIENCE\nProduct Designer\nCivic Studio\nMar 2022 – Present\n• Designed accessible public-service flows.\n\nEDUCATION AND TRAINING\nPolitecnico Example\nM.Sc. Digital Design\n2018 – 2020\n\nLANGUAGE SKILLS\nItalian | Native\nEnglish | C1\n\nDIGITAL SKILLS\nDesign: Figma, FigJam\nResearch: Maze, Dovetail",
+  "expected": {
+    "fullName": "Elena Rossi",
+    "headline": "Product Designer",
+    "contactValues": ["elena.rossi@example.com", "Milan, Italy"],
+    "sectionTitles": ["Experience", "Education", "Languages", "Skills"],
+    "timeline": {
+      "section": "Experience",
+      "title": "Product Designer",
+      "organization": "Civic Studio",
+      "startDate": "Mar 2022",
+      "endDate": "Present",
+      "highlight": "Designed accessible public-service flows."
+    },
+    "tags": ["Figma", "FigJam", "Maze", "Dovetail"]
+  }
+}
