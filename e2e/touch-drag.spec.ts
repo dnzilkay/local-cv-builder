@@ -12,11 +12,11 @@ test("bölümleri dokunmatik sürükleme tutamacıyla sıralar", async ({ page }
   await atsTemplate.getByRole("button", { name: "Bu şablonla başla" }).click();
   await expect(page).toHaveURL(/\/builder\/[^/]+$/);
 
-  const rows = page.locator(".block-row");
+  const rows = page.locator(".block-item[data-sort-list]");
   // Sıra testi bölüm sayısına bağlanmamalı: örnek belgeye bölüm eklendiğinde
   // sürükleme davranışı değişmediği hâlde test kırılıyordu.
   await expect(rows.nth(2)).toBeVisible();
-  const titlesBefore = await page.locator(".block-row .block-open strong").allInnerTexts();
+  const titlesBefore = await rows.locator(".block-open strong").allInnerTexts();
   expect(titlesBefore.length).toBeGreaterThan(2);
   await rows.nth(2).scrollIntoViewIfNeeded();
   const sourceHandle = rows.nth(0).locator(".drag-handle");

@@ -8,7 +8,7 @@ test("İngilizce tercihini ana sayfadan editöre kadar korur", async ({ page }) 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Keep control of your resume in your hands.");
 
   await page.locator("header").getByRole("link", { name: "My resumes" }).click();
-  await expect(page).toHaveURL(/\/builder$/);
+  await expect(page).toHaveURL(/\/resumes$/);
   await expect(page.getByRole("heading", { name: "Your resumes" })).toBeVisible();
   await expect(page.getByLabel("Fill with sample content")).toBeChecked();
 
@@ -26,6 +26,7 @@ test("İngilizce tercihini ana sayfadan editöre kadar korur", async ({ page }) 
 
   await page.getByRole("tab", { name: "Content" }).click();
   await page.getByRole("button", { name: /Personal and contact details/ }).click();
+  await page.locator(".meta-item[data-active]").getByRole("button", { name: "Edit" }).click();
   await expect(page.getByRole("heading", { name: "Contact details" })).toBeVisible();
 
   await page.getByLabel("Document and interface language").selectOption("tr");

@@ -1149,7 +1149,9 @@ a { color: inherit; text-decoration: none; }
 
   .editor-topbar,
   .editor-tabs,
+  .editor-tab-hint,
   .mobile-view-switch,
+  .mobile-wizard-action,
   .editor-form-pane,
   .preview-toolbar,
   .filename-field,

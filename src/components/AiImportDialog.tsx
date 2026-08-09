@@ -8,8 +8,9 @@ import type { Locale } from "@/types/resume";
  * "Hazır CV'ni içe aktar" penceresi. İki aşamalıdır: (1) hazır metni panoya
  * kopyala ve kendi kullandığın bir AI aracına (ChatGPT, Claude…) yapıştır,
  * (2) aracın verdiği cevabı buraya yapıştırıp içe aktar. AI'ı biz çağırmayız —
- * veri tarayıcıdan çıkmaz, ücret yoktur. Adımların ayrı ekranlarda olması,
- * her ekranda tek bir işe odaklanmayı ve metinlerin okunur kalmasını sağlar.
+ * uygulama CV'yi kendi sunucusuna göndermez; seçilen üçüncü tarafın gizlilik
+ * koşulları geçerlidir. Adımların ayrı ekranlarda olması, her ekranda tek bir işe
+ * odaklanmayı ve metinlerin okunur kalmasını sağlar.
  */
 export function AiImportDialog({
   locale,
@@ -26,6 +27,7 @@ export function AiImportDialog({
   const [step, setStep] = useState<1 | 2>(1);
   const [result, setResult] = useState("");
   const [copied, setCopied] = useState(false);
+  const [showPromptFallback, setShowPromptFallback] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -42,10 +44,12 @@ export function AiImportDialog({
     try {
       await navigator.clipboard.writeText(prompt);
       setCopied(true);
+      setShowPromptFallback(false);
       setError("");
       window.setTimeout(() => setCopied(false), 4000);
     } catch {
-      // Pano erişimi engelliyse kullanıcı metni elle seçip kopyalayabilir.
+      // Pano erişimi engelliyse istemi görünür kılıp elle kopyalanabilir bırakırız.
+      setShowPromptFallback(true);
       setError(text.copyFailed);
     }
   }
@@ -110,6 +114,18 @@ export function AiImportDialog({
                 {text.openClaude} ↗
               </a>
             </div>
+            {showPromptFallback && (
+              <label className="field">
+                <span>{text.promptFallback}</span>
+                <textarea
+                  className="ai-result-input"
+                  rows={8}
+                  readOnly
+                  value={prompt}
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+              </label>
+            )}
             {copied && <p className="ai-step-ok">{text.copyHintAfter}</p>}
             {error && <p className="variant-dialog-error" role="alert">{error}</p>}
             <p className="variant-dialog-note">{text.privacy}</p>
@@ -175,7 +191,8 @@ const aiImportText = {
     import: "İçe aktar",
     importing: "İçe aktarılıyor…",
     importFailed: "İçe aktarılamadı. Aracın verdiği cevabın tamamını yapıştırdığından emin ol.",
-    copyFailed: "Panoya kopyalanamadı. Metni elle seçip kopyalayabilirsin.",
+    copyFailed: "Panoya kopyalanamadı. Aşağıdaki metni seçip elle kopyalayabilirsin.",
+    promptFallback: "Kopyalanacak metin",
   },
   en: {
     eyebrow: "AI-assisted import",
@@ -199,6 +216,7 @@ const aiImportText = {
     import: "Import",
     importing: "Importing…",
     importFailed: "Could not import. Make sure you pasted the tool's full answer.",
-    copyFailed: "Could not copy to clipboard. You can select and copy the text manually.",
+    copyFailed: "Could not copy to the clipboard. Select and copy the text below manually.",
+    promptFallback: "Text to copy",
   },
 } satisfies Record<Locale, Record<string, string>>;

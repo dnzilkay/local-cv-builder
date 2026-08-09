@@ -16,6 +16,7 @@ test("iletişim ikonlarını önizleme ve PDF'e metin katmanını bozmadan taş�
   const previewIcons = page.locator(".cv-page .cv-contact-icon");
   await expect(previewIcons).toHaveCount(5);
   await page.getByRole("button", { name: /Kişisel bilgiler ve iletişim/ }).click();
+  await page.locator(".meta-item[data-active]").getByRole("button", { name: "Düzenle" }).click();
   await page.locator("details.header-settings").evaluate((element) => {
     (element as HTMLDetailsElement).open = true;
   });
