@@ -33,7 +33,7 @@ import {
   type DocumentSummary,
 } from "@/lib/db";
 import { emptyDraftIds, findReusableDraft } from "@/lib/drafts";
-import { startFromAiImport } from "@/lib/onboarding";
+import { startFromContent } from "@/lib/onboarding";
 import { applyTemplate, downloadBytes } from "@/lib/packages";
 import { getLocalePreference, setLocalePreference } from "@/lib/preferences";
 import { startWizard } from "@/lib/wizard";
@@ -43,7 +43,7 @@ import {
   importJsonResume,
   MAX_JSON_RESUME_BYTES,
 } from "@/lib/json-resume";
-import { AiImportDialog } from "@/components/AiImportDialog";
+import { ResumeImportDialog } from "@/components/ResumeImportDialog";
 import type { Locale, ProfileRecord, ResumeDocument, TemplatePackage } from "@/types/resume";
 
 export function BuilderDashboard() {
@@ -54,7 +54,7 @@ export function BuilderDashboard() {
   const [creatingWizard, setCreatingWizard] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [profiles, setProfiles] = useState<ProfileRecord[]>([]);
-  const [aiImportOpen, setAiImportOpen] = useState(false);
+  const [resumeImportOpen, setResumeImportOpen] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
   const jsonResumeInputRef = useRef<HTMLInputElement>(null);
   const profileImportInputRef = useRef<HTMLInputElement>(null);
@@ -230,16 +230,10 @@ export function BuilderDashboard() {
     }
   }
 
-  /**
-   * AI aracından yapıştırılan JSON'u içe aktarır. Hata mesajını pencerede
-   * gösterebilmek için burada yutulmaz; `AiImportDialog` yakalayıp gösterir.
-   * Başarılıysa pencere kapatılır.
-   */
-  async function importFromAi(pasted: string) {
-    // "Her yol profile akar": içerik önce kanonik profile yazılır, ilk CV ondan
-    // türetilir ve kullanıcı doğrudan gerçek bir CV ile editöre iner.
-    const { cv } = await startFromAiImport(pasted, locale);
-    setAiImportOpen(false);
+  /** Yerelde ayrıştırılan içerik önce profile, ardından düzenlenebilir CV'ye dönüşür. */
+  async function importLocalResume(source: ResumeDocument) {
+    const { cv } = await startFromContent(source, source.header.fullName || source.title);
+    setResumeImportOpen(false);
     router.push(`/builder/${cv.id}`);
   }
 
@@ -510,10 +504,10 @@ export function BuilderDashboard() {
         <div className="alternate-start-grid">
           <article>
             <div>
-              <strong>{text.aiImportCardTitle}</strong>
-              <p>{text.aiImportCardHint}</p>
+              <strong>{text.resumeImportCardTitle}</strong>
+              <p>{text.resumeImportCardHint}</p>
             </div>
-            <button type="button" className="secondary-button" onClick={() => setAiImportOpen(true)}>{text.importExisting}</button>
+            <button type="button" className="secondary-button" onClick={() => setResumeImportOpen(true)}>{text.importExisting}</button>
           </article>
           <article>
             <div>
@@ -628,8 +622,8 @@ export function BuilderDashboard() {
         />
       )}
 
-      {aiImportOpen && (
-        <AiImportDialog locale={locale} onClose={() => setAiImportOpen(false)} onImport={importFromAi} />
+      {resumeImportOpen && (
+        <ResumeImportDialog locale={locale} onClose={() => setResumeImportOpen(false)} onImport={importLocalResume} />
       )}
     </main>
   );
@@ -645,12 +639,12 @@ const dashboardText = {
     localOnly: "Yalnızca bu cihazda", resumes: "CV’lerin", localDescription: "Hesap yok, sunucu yok. Belgelerin yalnızca bu tarayıcıda kalır.", languageSelection: "Dil seçimi", createNew: "Yeni CV oluştur",
     wizardCreating: "Hazırlanıyor…", wizardCreateFailed: "Sihirbaz taslağı oluşturulamadı.", wizardDraft: (step: number) => `Sihirbaz taslağı · Adım ${step}`, wizardContinue: "Sihirbaza devam et",
     otherWaysEyebrow: "İsteğe bağlı", otherWays: "Başka bir yoldan başla", otherWaysHint: "Mevcut içeriğini aktarabilir veya doğrudan bir tasarım seçebilirsin.",
-    aiImportCardTitle: "Mevcut CV’den başla", aiImportCardHint: "Hazır CV’ndeki içeriği düzenlenebilir bir belgeye dönüştür.", importExisting: "CV’yi aktar",
+    resumeImportCardTitle: "Mevcut CV’den başla", resumeImportCardHint: "PDF veya metin içeriğini bu cihazda okuyup düzenlenebilir bir CV’ye dönüştür.", importExisting: "CV’yi getir",
     chooseTemplate: "Şablonla başla", templateHint: "İçerikten önce tasarımı seçerek doğrudan editöre geç.", useSample: "Örnek içerikle doldur", showTemplates: "Şablonları göster", hideTemplates: "Şablonları gizle", startWithTemplate: "Bu şablonla başla",
     localDocuments: "Yerel belgeler", documentCount: (count: number) => `${count} belge`,
     clearDrafts: (count: number) => `${count} boş taslağı temizle`,
     confirmClearDrafts: (count: number) => `Hiç doldurulmamış ${count} taslak silinecek. Devam edilsin mi?`,
-    draftsCleared: (count: number) => `${count} boş taslak silindi.`, documentTools: "İçe / dışa aktar", restoreBackup: "Yedeği yükle", importJsonResume: "JSON Resume içe aktar", importWithAi: "AI ile içe aktar", backupAll: "Tümünü yedekle", deleteAll: "Tümünü sil",
+    draftsCleared: (count: number) => `${count} boş taslak silindi.`, documentTools: "İçe / dışa aktar", restoreBackup: "Yedeği yükle", importJsonResume: "JSON Resume içe aktar", backupAll: "Tümünü yedekle", deleteAll: "Tümünü sil",
     noResumes: "Henüz CV yok.", noResumesHint: "Sihirbazla ilk CV’ni oluşturabilir veya alternatif olarak bir şablon seçebilirsin.", enlargePreview: (title: string) => `${title} önizlemesini büyüt`, documentActions: (title: string) => `${title} belge işlemleri`, brokenDocument: "Bu belge güncel biçime taşınamadı", noTargetRole: "Hedef pozisyon belirtilmedi", blockCount: (count: number) => `${count} bölüm`, unreadableCannotBackup: "Okunamayan belge yedeklenemez", unreadableCannotExport: "Okunamayan belge dışa aktarılamaz", exportJsonResumeHint: "Standart JSON Resume dosyasını indir", backup: "Yedekle", jsonResume: "JSON Resume", duplicate: "Çoğalt", tailorToJob: "İlana uyarla", delete: "Sil", edit: "Düzenle", saveAsProfile: "Profile kaydet",
     profilesTitle: "Profiller", profilesHint: "Bilgilerini bir kez kaydet; düzenle, dışa aktar ve sonraki CV'lerini tekrar girmeden bu profillerden başlat.", profileCount: (count: number) => `${count} profil`, importProfile: "Profil içe aktar", noProfiles: "Henüz profil yok.", noProfilesHint: "Bir CV’yi “•••” menüsünden veya sihirbazın sonunda profile kaydedebilirsin.", profileActions: (name: string) => `${name} profil işlemleri`, createResume: "CV oluştur", rename: "Yeniden adlandır", unreadableProfile: "Bu belge okunamadı, profil olarak kaydedilemedi.", profileNamePrompt: "Profil adı:", profileSaved: (name: string) => `“${name}” profili kaydedildi.`, profileRenamed: (name: string) => `Profil “${name}” olarak yeniden adlandırıldı.`, confirmDeleteProfile: (name: string) => `“${name}” profili silinsin mi? Bu işlem geri alınamaz.`, profileExported: (name: string) => `“${name}” profili JSON olarak indirildi.`, profileExportFailed: "Profil dışa aktarılamadı.", profileImported: (name: string) => `“${name}” profili içe aktarıldı.`, profileImportFailed: "Profil içe aktarılamadı.",
   },
@@ -663,12 +657,12 @@ const dashboardText = {
     localOnly: "Only on this device", resumes: "Your resumes", localDescription: "No account, no server. Documents stay in your browser's IndexedDB.", languageSelection: "Language selection", createNew: "Create a new resume",
     wizardCreating: "Preparing…", wizardCreateFailed: "The wizard draft could not be created.", wizardDraft: (step: number) => `Wizard draft · Step ${step}`, wizardContinue: "Continue wizard",
     otherWaysEyebrow: "Optional", otherWays: "Start another way", otherWaysHint: "Bring in existing content or choose a design before you write.",
-    aiImportCardTitle: "Start from an existing resume", aiImportCardHint: "Turn the content in your current resume into an editable document.", importExisting: "Import resume",
+    resumeImportCardTitle: "Start from an existing resume", resumeImportCardHint: "Read a PDF or text file on this device and turn it into an editable resume.", importExisting: "Bring in resume",
     chooseTemplate: "Start with a template", templateHint: "Choose the design first and go straight to the editor.", useSample: "Fill with sample content", showTemplates: "Show templates", hideTemplates: "Hide templates", startWithTemplate: "Start with this template",
     localDocuments: "Local documents", documentCount: (count: number) => `${count} document${count === 1 ? "" : "s"}`,
     clearDrafts: (count: number) => `Clear ${count} empty draft${count === 1 ? "" : "s"}`,
     confirmClearDrafts: (count: number) => `${count} draft${count === 1 ? "" : "s"} you never filled in will be deleted. Continue?`,
-    draftsCleared: (count: number) => `Deleted ${count} empty draft${count === 1 ? "" : "s"}.`, documentTools: "Import / export", restoreBackup: "Restore backup", importJsonResume: "Import JSON Resume", importWithAi: "Import with AI", backupAll: "Back up all", deleteAll: "Delete all",
+    draftsCleared: (count: number) => `Deleted ${count} empty draft${count === 1 ? "" : "s"}.`, documentTools: "Import / export", restoreBackup: "Restore backup", importJsonResume: "Import JSON Resume", backupAll: "Back up all", deleteAll: "Delete all",
     noResumes: "No resumes yet.", noResumesHint: "Build your first resume with the wizard or choose a template as an alternative.", enlargePreview: (title: string) => `Enlarge preview of ${title}`, documentActions: (title: string) => `Actions for ${title}`, brokenDocument: "This document could not be migrated", noTargetRole: "No target role", blockCount: (count: number) => `${count} section${count === 1 ? "" : "s"}`, unreadableCannotBackup: "An unreadable document cannot be backed up", unreadableCannotExport: "An unreadable document cannot be exported", exportJsonResumeHint: "Download the standard JSON Resume file", backup: "Back up", jsonResume: "JSON Resume", duplicate: "Duplicate", tailorToJob: "Tailor to job", delete: "Delete", edit: "Edit", saveAsProfile: "Save as profile",
     profilesTitle: "Profiles", profilesHint: "Save your information once, then edit, export, and start future resumes from a profile without retyping.", profileCount: (count: number) => `${count} profile${count === 1 ? "" : "s"}`, importProfile: "Import profile", noProfiles: "No profiles yet.", noProfilesHint: "Save a resume as a profile from its “•••” menu or at the end of the wizard.", profileActions: (name: string) => `Actions for ${name}`, createResume: "Create resume", rename: "Rename", unreadableProfile: "This document could not be read or saved as a profile.", profileNamePrompt: "Profile name:", profileSaved: (name: string) => `Saved the “${name}” profile.`, profileRenamed: (name: string) => `Renamed the profile to “${name}”.`, confirmDeleteProfile: (name: string) => `Delete the “${name}” profile? This cannot be undone.`, profileExported: (name: string) => `Downloaded the “${name}” profile as JSON.`, profileExportFailed: "The profile could not be exported.", profileImported: (name: string) => `Imported the “${name}” profile.`, profileImportFailed: "The profile could not be imported.",
   },
