@@ -1,6 +1,6 @@
 import type { ResumeDocument, WizardState } from "@/types/resume";
 
-export const WIZARD_CONTENT_STEP_COUNT = 8;
+export const WIZARD_CONTENT_STEP_COUNT = 7;
 export const WIZARD_COMPLETION_STEP = WIZARD_CONTENT_STEP_COUNT;
 
 export function createWizardState(overrides: Partial<WizardState> = {}): WizardState {
@@ -50,4 +50,3 @@ export function retreatWizard(document: ResumeDocument): ResumeDocument {
   const step = document.wizard?.step ?? 0;
   return setWizardPosition(document, step - 1);
 }
-

@@ -22,7 +22,7 @@ describe("CV sihirbazı iskeleti", () => {
       document = advanceWizard(document);
     }
 
-    expect(document.wizard).toMatchObject({ step: 8, completed: true });
+    expect(document.wizard).toMatchObject({ step: 7, completed: true });
     expect(resumeDocumentSchema.safeParse(document).success).toBe(true);
   });
 

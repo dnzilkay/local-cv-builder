@@ -912,6 +912,14 @@ a { color: inherit; text-decoration: none; }
 .wizard-form-grid { display: grid; gap: 13px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .month-year-field .month-year-inputs { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
 .wizard-form-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.wizard-optional-fields { background: #f7f6f1; border: 1px solid var(--line); border-radius: 10px; }
+.wizard-optional-fields > summary { align-items: center; cursor: pointer; display: flex; justify-content: space-between; list-style: none; padding: 10px 12px; }
+.wizard-optional-fields > summary::-webkit-details-marker { display: none; }
+.wizard-optional-fields > summary span { font-size: 10px; font-weight: 750; }
+.wizard-optional-fields > summary small { color: var(--muted); font-size: 9px; }
+.wizard-optional-fields > summary::after { color: var(--green-2); content: "+"; font-size: 15px; margin-left: 8px; }
+.wizard-optional-fields[open] > summary::after { content: "−"; }
+.wizard-optional-fields-body { border-top: 1px solid var(--line); display: grid; gap: 12px; padding: 12px; }
 .wizard-note { background: #f4f1ea; border-left: 3px solid var(--orange); color: var(--muted); font-size: 11px; line-height: 1.5; margin: 0; padding: 10px 12px; }
 .wizard-choice-block { background: #f5f3ed; border-radius: 10px; display: grid; gap: 8px; padding: 12px; }
 .wizard-choice-block > span { font-size: 11px; font-weight: 750; }
