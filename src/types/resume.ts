@@ -15,6 +15,7 @@ export type TimelineItem = {
   title: string;
   organization: string;
   location: string;
+  locationAlign?: "left" | "right";
   startDate: string;
   endDate: string;
   url: string;
@@ -100,7 +101,15 @@ export type BlockStyle = {
   spaceBefore?: number;
   itemGap?: number;
   headingVisible?: boolean;
-  columns?: 1 | 2;
+  columns?: 1 | 2 | 3;
+  /** Etiket bloklarında temanın genel görünümünü bölüm bazında geçersiz kılar. */
+  tagStyle?: "inline" | "pill" | "outline" | "grid" | "list" | "stacked";
+  /** Dil ve sertifika gibi çift bloklarının görünümünü bölüm bazında belirler. */
+  pairStyle?: "text" | "meter" | "dots" | "list" | "stacked" | "colon" | "plain" | "pill";
+  /** Bölüm başlığının önünde gösterilecek semantik ikon. */
+  headingIcon?: "profile" | "experience" | "skills" | "languages" | "certificate" | "education";
+  /** Zaman çizelgesi başlık sırasını bölüm bazında geçersiz kılar. */
+  entryOrder?: "titleFirst" | "organizationFirst" | "titleOrganizationInline" | "organizationTitleInline";
   pageBreakBefore?: boolean;
 };
 
@@ -138,7 +147,7 @@ export type ContactField = {
  */
 export type HeaderPhoto = {
   dataUrl: string | null;
-  shape: "square" | "rounded" | "circle";
+  shape: "square" | "rounded" | "circle" | "portrait" | "portrait-rounded";
   /** Kenar uzunluğu, mm. */
   size: number;
   /**
@@ -161,6 +170,8 @@ export type HeaderSettings = {
   align: "left" | "center";
   nameSizeDelta: number;
   showHeadline: boolean;
+  /** Mesleki unvan adın altında mı, aynı satırda mı gösterilir. */
+  headlineLayout: "below" | "inline";
   showContactIcons: boolean;
   separator: string;
   photo: HeaderPhoto | null;
@@ -169,13 +180,20 @@ export type HeaderSettings = {
    * kendi altından başlamaya zorlar; `main` başlığı geniş sütuna alarak şeridin
    * kâğıdın tepesinden inmesine izin verir. Tek sütunlu düzende yok sayılır.
    */
-  column: "full" | "main";
+  column: "full" | "main" | "side";
 };
 
 export const FONT_IDS = ["inter", "carlito", "source-serif-4"] as const;
 export type FontId = (typeof FONT_IDS)[number];
 
-export type HeadingStyle = "plain" | "caps" | "rule" | "underline";
+export type HeadingStyle =
+  | "plain"
+  | "caps"
+  | "caps-rule"
+  | "rule"
+  | "underline"
+  | "short-rule"
+  | "caps-short-rule";
 
 export type Theme = {
   fontId: FontId;
@@ -184,6 +202,10 @@ export type Theme = {
   lineHeight: number;
   /** Gövde boyutuna göre başlık ölçeği. */
   headingScale: number;
+  /** Gövde boyutuna göre mesleki unvan ölçeği. */
+  headlineScale: number;
+  /** Mesleki unvanı italik göster. */
+  headlineItalic: boolean;
   /** Bloklar arası boşluk, pt. */
   sectionGap: number;
   /** Blok içi öğeler arası boşluk, pt. */
@@ -194,7 +216,7 @@ export type Theme = {
   headingStyle: HeadingStyle;
   headingColored: boolean;
   bulletChar: string;
-  dateAlign: "right" | "inline";
+  dateAlign: "left" | "right" | "inline" | "below";
   linkUnderline: boolean;
 
   /*
@@ -212,25 +234,39 @@ export type Theme = {
   headingAlign: "left" | "center";
   /** Doğruysa bölüm başlıkları vurgu renginde bir şerit üzerine yazılır. */
   headingBackground: boolean;
+  /** Bölüm şeridi için vurgu renginden bağımsız, isteğe bağlı zemin rengi. */
+  headingBackgroundColor: string | null;
+  /** Açık renkli bölüm şeritlerinde kullanılacak isteğe bağlı metin rengi. */
+  headingBackgroundTextColor: string | null;
   /** Bölüm başlığının solunda vurgu renginde kısa bir çubuk. */
   headingAccentBar: boolean;
   nameCase: "normal" | "upper";
-  contactLayout: "inline" | "stacked";
+  /** Ad ve mesleki unvanı vurgu renginde göster. */
+  headerColored: boolean;
+  contactLayout: "inline" | "stacked" | "grid" | "grid3";
+  /** İletişim ikonlarını vurgu renginde göster. */
+  contactIconsColored: boolean;
   /** Başlık alanının arkasında kâğıdın kenarına kadar uzanan renkli bant. */
   headerBand: string | null;
   /** Bant üzerindeki metin rengi. */
   headerBandTextColor: string | null;
+  /** Başlık bandına eklenen, PDF'de de vektörel üretilen dekoratif doku. */
+  headerPattern: "none" | "diagonal";
   /** Zaman çizelgesi kayıtlarının solunda çizgi ve nokta gösterimi. */
   timelineMarker: "none" | "line";
+  /** Kayıt konumunu öğe tercihine bırakır veya şablon genelinde sabitler. */
+  timelineLocationAlign: "item" | "left" | "right";
 
   /** Yetkinlikler: virgülle ayrılmış düz metin ya da dolgulu çipler. */
-  tagStyle: "inline" | "pill" | "outline";
+  tagStyle: "inline" | "pill" | "outline" | "grid" | "list" | "stacked";
   /** Dil gibi çiftlerde seviyeyi metin yerine beş kademeli çubukla göster. */
-  pairStyle: "text" | "meter";
+  pairStyle: "text" | "meter" | "dots" | "list" | "stacked" | "colon" | "plain" | "pill";
   /** Kurum adını konumdan ayırıp vurgu renginde yaz. */
   organizationColored: boolean;
+  /** Kurum adını klasik özgeçmişlerde italik göster. */
+  organizationItalic: boolean;
   /** Kayıt başlığında kurum adı unvanın üstünde mi altında mı. */
-  entryOrder: "titleFirst" | "organizationFirst";
+  entryOrder: "titleFirst" | "organizationFirst" | "titleOrganizationInline" | "organizationTitleInline";
 };
 
 export type PageSize = "a4" | "letter";

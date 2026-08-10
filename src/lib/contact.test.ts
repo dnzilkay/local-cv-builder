@@ -35,4 +35,10 @@ describe("contact links", () => {
     expect(contactIconKind(field({ label: "Kod", href: "https://github.com/ada" }))).toBe("github");
     expect(contactIconKind(field({ label: "Portfolyo", value: "ada.dev" }))).toBe("web");
   });
+
+  it("keeps an explicitly selected field type ahead of value inference", () => {
+    expect(contactIconKind(field({ label: "Web sitesi", value: "ada@example.com" }))).toBe("web");
+    expect(contactIconKind(field({ label: "Telefon", value: "ada@example.com" }))).toBe("phone");
+    expect(resolveContactHref(field({ label: "Web sitesi", value: "ada@example.com" }))).toBeNull();
+  });
 });

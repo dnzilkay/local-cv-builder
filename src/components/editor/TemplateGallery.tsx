@@ -32,7 +32,7 @@ export function TemplateGallery({
   previewWidth = 300,
   sourceDocument,
   showPageCount = false,
-  initialPhotoFilter = "without",
+  initialPhotoFilter,
   compact = false,
   templates: providedTemplates,
 }: {
@@ -59,7 +59,11 @@ export function TemplateGallery({
     () => providedTemplates ?? allTemplates(locale),
     [locale, providedTemplates],
   );
-  const [photoFilter, setPhotoFilter] = useState<PhotoFilter>(initialPhotoFilter);
+  const withoutPhotoCount = available.filter((template) => !template.header.photo).length;
+  const withPhotoCount = available.length - withoutPhotoCount;
+  const [photoFilter, setPhotoFilter] = useState<PhotoFilter>(
+    () => initialPhotoFilter ?? (withoutPhotoCount > 0 ? "without" : "with"),
+  );
   // Fotoğraf gereksinimi şablonun kendisinden okunur; ayrı bir liste tutulmaz.
   const templates = useMemo(
     () => available.filter((template) => Boolean(template.header.photo) === (photoFilter === "with")),
@@ -68,8 +72,6 @@ export function TemplateGallery({
   const [zoomed, setZoomed] = useState<TemplatePackage | null>(null);
   const [measurementKey, setMeasurementKey] = useState("");
   const [pageCounts, setPageCounts] = useState<Record<string, number>>({});
-  const withoutPhotoCount = available.filter((template) => !template.header.photo).length;
-  const withPhotoCount = available.length - withoutPhotoCount;
   const usesUserDocument = Boolean(sourceDocument && shouldUseDocumentForTemplatePreview(sourceDocument));
   const documentKey = useMemo(
     () => sourceDocument ? templatePreviewDocumentKey(sourceDocument) : `persona:${locale}`,
@@ -88,6 +90,19 @@ export function TemplateGallery({
     const frame = window.requestAnimationFrame(() => setMeasurementKey(currentMeasurementKey));
     return () => window.cancelAnimationFrame(frame);
   }, [currentMeasurementKey]);
+
+  if (available.length === 0) {
+    return (
+      <div className={compact ? "empty-state compact" : "empty-state"} role="status">
+        <strong>{tr ? "Yeni CV şablonları hazırlanıyor" : "New resume templates are in progress"}</strong>
+        <p>
+          {tr
+            ? "Eski şablonlar kaldırıldı. Yeni tasarımlar eklendikçe burada görünecek."
+            : "The previous templates were removed. New designs will appear here as they are added."}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className={compact ? "template-gallery-shell compact" : "template-gallery-shell"}>

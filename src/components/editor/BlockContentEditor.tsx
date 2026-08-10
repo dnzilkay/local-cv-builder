@@ -1,10 +1,9 @@
 "use client";
 
-import { Field, SortableCardHeader, TextArea } from "@/components/editor/fields";
+import { Choice, Field, SortableCardHeader, TextArea } from "@/components/editor/fields";
 import { useDragSort } from "@/components/editor/useDragSort";
 import { achievementIconLabel, ACHIEVEMENT_ICON_IDS } from "@/lib/achievement-icons";
 import { createTimelineItem, moveItem, uid } from "@/lib/blocks";
-import { ACTION_VERBS, appendBulletStarter } from "@/lib/bullet-assistant";
 import { SAFE_TEXT_MAX_LENGTH } from "@/lib/limits";
 import type {
   AchievementItem,
@@ -122,6 +121,15 @@ function TimelineEditor({
               value={item.location}
               onChange={(location) => patch(index, { location })}
             />
+            <Choice
+              label={text.locationPlacement}
+              value={item.locationAlign ?? "left"}
+              options={[
+                { value: "left", label: text.onLeft },
+                { value: "right", label: text.onRight },
+              ]}
+              onChange={(locationAlign) => patch(index, { locationAlign })}
+            />
             <Field label={text.link} value={item.url} onChange={(url) => patch(index, { url })} />
           </div>
           <TextArea
@@ -130,10 +138,6 @@ function TimelineEditor({
             value={item.highlights.join("\n")}
             hint={bulletHint(item.highlights, locale)}
             onChange={(value) => patch(index, { highlights: value.split("\n") })}
-          />
-          <BulletAssistant
-            locale={locale}
-            onSelect={(verb) => patch(index, { highlights: appendBulletStarter(item.highlights, verb) })}
           />
         </article>
       ))}
@@ -145,33 +149,6 @@ function TimelineEditor({
         + {text.addEntry}
       </button>
     </div>
-  );
-}
-
-function BulletAssistant({ locale, onSelect }: { locale: Locale; onSelect: (verb: string) => void }) {
-  const text = contentText[locale];
-  return (
-    <details className="bullet-assistant">
-      <summary>
-        <span>{text.bulletAssistant}</span>
-        <small>{text.bulletFormula}</small>
-      </summary>
-      <div className="bullet-assistant-content">
-        <p>{text.bulletAssistantHint}</p>
-        <div className="bullet-verb-list">
-          {ACTION_VERBS[locale].map((verb) => (
-            <button
-              key={verb}
-              type="button"
-              onClick={() => onSelect(verb)}
-              aria-label={text.startWithVerb(verb)}
-            >
-              + {verb}
-            </button>
-          ))}
-        </div>
-      </div>
-    </details>
   );
 }
 
@@ -415,14 +392,14 @@ function AchievementsEditor({
 
 const contentText = {
   tr: {
-    text: "Metin", textPlaceholder: "Boş satır bırakarak yeni paragraf başlatabilirsin.", characterHint: (count: number) => `${count} / ${SAFE_TEXT_MAX_LENGTH} karakter · boş satır yeni paragraf açar`, untitledEntry: "Adsız kayıt", title: "Başlık", organization: "Kurum", start: "Başlangıç", startPlaceholder: "Oca 2024", end: "Bitiş", present: "Devam", location: "Konum", link: "Bağlantı", bulletsPerLine: "Maddeler · her satır bir madde", addEntry: "Kayıt ekle", bulletRecommendation: "Sonuç odaklı 2–4 madde önerilir.", bulletStats: (count: number, longest: number, shorten: boolean) => `${count} madde · en uzunu ${longest} karakter${shorten ? ", kısaltmayı düşün." : ""}`, bulletAssistant: "Madde yardımcısı", bulletFormula: "Fiil + katkı + ölçülebilir sonuç", bulletAssistantHint: "Bir fiil seç; yeni maddeye yalnızca başlangıcı eklenir. Devamını kendi deneyimine göre yaz.", startWithVerb: (verb: string) => `${verb} ile madde başlat`, untitledGroup: "Adsız grup", groupName: "Grup adı", groupNamePlaceholder: "Diller", tagsCommaSeparated: "Etiketler · virgülle ayır", tags: (count: number) => `${count} etiket`, addGroup: "Grup ekle", name: "Ad", detail: "Detay", rightSideInfo: "Sağdaki bilgi", bullets: (count: number) => `${count} madde`,
+    text: "Metin", textPlaceholder: "Boş satır bırakarak yeni paragraf başlatabilirsin.", characterHint: (count: number) => `${count} / ${SAFE_TEXT_MAX_LENGTH} karakter · boş satır yeni paragraf açar`, untitledEntry: "Adsız kayıt", title: "Başlık", organization: "Kurum", start: "Başlangıç", startPlaceholder: "Oca 2024", end: "Bitiş", present: "Devam", location: "Konum", locationPlacement: "Konum yerleşimi", onLeft: "Solda", onRight: "Sağda", link: "Bağlantı", bulletsPerLine: "Maddeler · her satır bir madde", addEntry: "Kayıt ekle", bulletRecommendation: "Sonuç odaklı 2–4 madde önerilir.", bulletStats: (count: number, longest: number, shorten: boolean) => `${count} madde · en uzunu ${longest} karakter${shorten ? ", kısaltmayı düşün." : ""}`, untitledGroup: "Adsız grup", groupName: "Grup adı", groupNamePlaceholder: "Diller", tagsCommaSeparated: "Etiketler · virgülle ayır", tags: (count: number) => `${count} etiket`, addGroup: "Grup ekle", name: "Ad", detail: "Detay", rightSideInfo: "Sağdaki bilgi", bullets: (count: number) => `${count} madde`,
     perRow: "Satır başına kart", untitledAchievement: "Adsız başarı", achievementTitle: "Başlık",
     achievementTitlePlaceholder: "Gelir artışı", achievementText: "Açıklama",
     achievementTextPlaceholder: "Ne yaptın ve sonucu ne oldu? Bir iki cümle yeter.",
     addAchievement: "Kart ekle", achievementIcon: "İkon", noIcon: "İkon yok",
   },
   en: {
-    text: "Text", textPlaceholder: "Leave a blank line to start a new paragraph.", characterHint: (count: number) => `${count} / ${SAFE_TEXT_MAX_LENGTH} characters · a blank line starts a new paragraph`, untitledEntry: "Untitled entry", title: "Title", organization: "Organization", start: "Start", startPlaceholder: "Jan 2024", end: "End", present: "Present", location: "Location", link: "Link", bulletsPerLine: "Bullets · one per line", addEntry: "Add entry", bulletRecommendation: "Two to four outcome-focused bullets are recommended.", bulletStats: (count: number, longest: number, shorten: boolean) => `${count} bullet${count === 1 ? "" : "s"} · longest is ${longest} characters${shorten ? "; consider shortening it." : ""}`, bulletAssistant: "Bullet helper", bulletFormula: "Verb + contribution + measurable result", bulletAssistantHint: "Choose a verb to add only the start of a new bullet, then complete it with your own experience.", startWithVerb: (verb: string) => `Start a bullet with ${verb}`, untitledGroup: "Untitled group", groupName: "Group name", groupNamePlaceholder: "Languages", tagsCommaSeparated: "Tags · comma separated", tags: (count: number) => `${count} tag${count === 1 ? "" : "s"}`, addGroup: "Add group", name: "Name", detail: "Detail", rightSideInfo: "Right-side info", bullets: (count: number) => `${count} bullet${count === 1 ? "" : "s"}`,
+    text: "Text", textPlaceholder: "Leave a blank line to start a new paragraph.", characterHint: (count: number) => `${count} / ${SAFE_TEXT_MAX_LENGTH} characters · a blank line starts a new paragraph`, untitledEntry: "Untitled entry", title: "Title", organization: "Organization", start: "Start", startPlaceholder: "Jan 2024", end: "End", present: "Present", location: "Location", locationPlacement: "Location placement", onLeft: "Left", onRight: "Right", link: "Link", bulletsPerLine: "Bullets · one per line", addEntry: "Add entry", bulletRecommendation: "Two to four outcome-focused bullets are recommended.", bulletStats: (count: number, longest: number, shorten: boolean) => `${count} bullet${count === 1 ? "" : "s"} · longest is ${longest} characters${shorten ? "; consider shortening it." : ""}`, untitledGroup: "Untitled group", groupName: "Group name", groupNamePlaceholder: "Languages", tagsCommaSeparated: "Tags · comma separated", tags: (count: number) => `${count} tag${count === 1 ? "" : "s"}`, addGroup: "Add group", name: "Name", detail: "Detail", rightSideInfo: "Right-side info", bullets: (count: number) => `${count} bullet${count === 1 ? "" : "s"}`,
     perRow: "Cards per row", untitledAchievement: "Untitled achievement", achievementTitle: "Title",
     achievementTitlePlaceholder: "Revenue growth", achievementText: "Description",
     achievementTextPlaceholder: "What did you do and what came of it? A sentence or two is enough.",

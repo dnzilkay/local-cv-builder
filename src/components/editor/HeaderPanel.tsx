@@ -562,13 +562,19 @@ export function HeaderPanel({
                     { value: "circle", label: text.circle },
                     { value: "rounded", label: text.rounded },
                     { value: "square", label: text.square },
+                    { value: "portrait", label: text.portrait },
+                    { value: "portrait-rounded", label: text.portraitRounded },
                   ]}
                   onChange={(shape) => onHeader({ photo: { ...portrait, shape } })}
                 />
                 <Choice
                   label={text.photoPosition}
                   value={portrait.position}
-                  options={[{ value: "left", label: text.onLeft }, { value: "right", label: text.onRight }]}
+                  options={[
+                    { value: "left", label: text.onLeft },
+                    { value: "right", label: text.onRight },
+                    { value: "side", label: text.inSidebar },
+                  ]}
                   onChange={(position) => onHeader({ photo: { ...portrait, position } })}
                 />
                 <Slider
@@ -592,8 +598,14 @@ export function HeaderPanel({
 const headerText = {
   tr: {
     adjustPhoto: "Fotoğrafı ayarla", chooseCrop: "CV’de görünecek kare alanı belirle.", closeWindow: "Pencereyi kapat", cropAreaLabel: "Fotoğraf kırpma alanı. Fotoğrafı sürükleyin, tekerlekle yakınlaştırın.", cropHelp: "Sürükleyerek konumlandır · Tekerlekle veya iki parmakla yakınlaştır", reset: "Sıfırla", cancel: "Vazgeç", processing: "İşleniyor…", usePhoto: "Fotoğrafı kullan", imageFailed: "Görsel yüklenemedi.", uploadedPortrait: "Yüklenen portre", changePhoto: "Fotoğrafı değiştir", addPhoto: "Fotoğraf ekle", remove: "Kaldır", uploadHint: "Yüklerken kadrajı ve yakınlığı seçebilirsin.", documentAndTarget: "Belge ve hedef", appOnly: "Yalnızca uygulama içinde görünür", allSections: "Tüm bölümler", documentName: "Belge adı", targetRole: "Hedef pozisyon", targetRolePlaceholder: "Yazılım Mühendisi", targetRoleHint: "ATS eşleşmesinde ve dosya adında kullanılır.", personalDetails: "Kişisel bilgiler", headerPhotoContact: "Başlık, fotoğraf ve iletişim", fullName: "Ad soyad", headline: "Ünvan", headlinePlaceholder: "Full Stack Yazılım Mühendisi", contactDetails: "İletişim bilgileri", contactHint: "E-posta, telefon ve web bağlantıları otomatik tanınır.", addField: "Alan ekle", untitledField: "Adsız alan", noValue: "Henüz değer girilmedi", hideField: "Alanı gizle", showField: "Alanı göster", fieldActions: (name: string) => `${name} işlemleri`, moveUp: "Yukarı taşı", moveDown: "Aşağı taşı", delete: "Sil", fieldName: "Alan adı", value: "Değer", clickableLink: "Tıklanabilir bağlantı", automatic: "Otomatik", disabled: "Kapalı", custom: "Özel", customLink: "Özel bağlantı", customLinkHint: "mailto: veya https:// yazmak zorunda değilsin.", headerAppearance: "Başlık görünümü", headerAppearanceHint: "Hizalama, ayraç ve fotoğraf yerleşimi", alignment: "Hizalama", left: "Sola", center: "Ortaya", nameSize: "Ad boyutu", contactLayout: "İletişim düzeni", inline: "Yan yana", stacked: "Alt alta", fieldSeparator: "Alan ayracı", none: "Yok", options: "Seçenekler", showHeadline: "Ünvanı göster", showContactIcons: "İletişim ikonlarını göster", photoShape: "Fotoğraf şekli", circle: "Daire", rounded: "Yuvarlak", square: "Kare", photoPosition: "Fotoğraf konumu", onLeft: "Solda", onRight: "Sağda", photoSize: "Fotoğraf boyutu",
+    portrait: "Dikey portre",
+    portraitRounded: "Yuvarlatılmış portre",
+    inSidebar: "Yan sütunda",
   },
   en: {
     adjustPhoto: "Adjust photo", chooseCrop: "Choose the square area shown on the resume.", closeWindow: "Close window", cropAreaLabel: "Photo crop area. Drag the photo and use the wheel to zoom.", cropHelp: "Drag to position · Use the wheel or pinch to zoom", reset: "Reset", cancel: "Cancel", processing: "Processing…", usePhoto: "Use photo", imageFailed: "The image could not be loaded.", uploadedPortrait: "Uploaded portrait", changePhoto: "Change photo", addPhoto: "Add photo", remove: "Remove", uploadHint: "Choose the crop and zoom while uploading.", documentAndTarget: "Document and target", appOnly: "Only visible inside the app", allSections: "All sections", documentName: "Document name", targetRole: "Target role", targetRolePlaceholder: "Software Engineer", targetRoleHint: "Used for ATS matching and the filename.", personalDetails: "Personal details", headerPhotoContact: "Heading, photo and contact information", fullName: "Full name", headline: "Headline", headlinePlaceholder: "Full Stack Software Engineer", contactDetails: "Contact details", contactHint: "Email, phone and web addresses are detected automatically.", addField: "Add field", untitledField: "Untitled field", noValue: "No value entered yet", hideField: "Hide field", showField: "Show field", fieldActions: (name: string) => `${name} actions`, moveUp: "Move up", moveDown: "Move down", delete: "Delete", fieldName: "Field name", value: "Value", clickableLink: "Clickable link", automatic: "Automatic", disabled: "Disabled", custom: "Custom", customLink: "Custom link", customLinkHint: "You do not need to type mailto: or https://.", headerAppearance: "Header appearance", headerAppearanceHint: "Alignment, separator and photo placement", alignment: "Alignment", left: "Left", center: "Center", nameSize: "Name size", contactLayout: "Contact layout", inline: "Inline", stacked: "Stacked", fieldSeparator: "Field separator", none: "None", options: "Options", showHeadline: "Show headline", showContactIcons: "Show contact icons", photoShape: "Photo shape", circle: "Circle", rounded: "Rounded", square: "Square", photoPosition: "Photo position", onLeft: "Left", onRight: "Right", photoSize: "Photo size",
+    portrait: "Portrait",
+    portraitRounded: "Rounded portrait",
+    inSidebar: "In sidebar",
   },
 } as const;

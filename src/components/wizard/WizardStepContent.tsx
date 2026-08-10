@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Field, MonthYearField, TagsField, TextArea, Toggle } from "@/components/editor/fields";
-import { ACTION_VERBS } from "@/lib/bullet-assistant";
+import { Choice, Field, MonthYearField, TagsField, TextArea, Toggle } from "@/components/editor/fields";
 import { loadPortrait } from "@/lib/photo";
 import { findBrokenSentence, resplitHighlights } from "@/lib/sentences";
 import { extractSkillSuggestions } from "@/lib/skills";
@@ -381,6 +380,15 @@ function ExperienceStep({ document, panel, update, setPanel }: Props) {
           />
           <div className="wizard-form-grid">
             <Field label="Konum" value={item.location} onChange={(location) => patch({ location })} />
+            <Choice
+              label="Konum yerleşimi"
+              value={item.locationAlign ?? "left"}
+              options={[
+                { value: "left", label: "Solda" },
+                { value: "right", label: "Sağda" },
+              ]}
+              onChange={(locationAlign) => patch({ locationAlign })}
+            />
             <Field label="Bağlantı" value={item.url} placeholder="https://…" onChange={(url) => patch({ url })} />
           </div>
         </div>
@@ -414,11 +422,6 @@ function ExperienceStep({ document, panel, update, setPanel }: Props) {
         </div>
       )}
 
-      <div className="wizard-guidance-inline">
-        <span>Güçlü fiil örnekleri:</span>
-        {ACTION_VERBS.tr.map((verb) => <em key={verb}>{verb}</em>)}
-        <strong>Bir sayı veya oran ekleyebilir misin?</strong>
-      </div>
       {itemIndex === items.length - 1 && (
         <button type="button" className="secondary-button wizard-add-record" onClick={() => {
           update((current) => addTimelineItem(current, "experience"));

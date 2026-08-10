@@ -12,23 +12,29 @@ PROFESYONEL ÖZET
 İŞ DENEYİMİ
 Kıdemli Yazılım Mühendisi
 Northstar Labs
+Denizli
 2022 - Devam
 • Sayfa açılış süresini %28 azalttım.
 
 YETKİNLİKLER
 Web: TypeScript, React, Next.js`;
 
-test("CV metnini dış servise göndermeden inceleyip düzenlenebilir belgeye dönüştürür", async ({ page }) => {
+test("CV dosyasını dış servise göndermeden inceleyip düzenlenebilir belgeye dönüştürür", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Mevcut CV’yi getir" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Mevcut CV’ni getir" });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("textbox", { name: "CV metnini yapıştır" }).fill(resumeText);
-  await dialog.getByRole("button", { name: "İçeriği incele" }).click();
+  await expect(dialog.getByRole("textbox", { name: "CV metnini yapıştır" })).toHaveCount(0);
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: "ada-yilmaz-cv.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from(resumeText),
+  });
 
   await expect(dialog.getByLabel("Ad soyad")).toHaveValue("Ada Yılmaz");
   await expect(dialog.getByLabel("Mesleki unvan")).toHaveValue("Kıdemli Yazılım Mühendisi");
+  await expect(dialog.getByLabel("Alan türü 1")).toHaveValue("email");
   await expect(dialog.getByText("Profesyonel Özet", { exact: true })).toBeVisible();
   await expect(dialog.getByText("Deneyim", { exact: true })).toBeVisible();
   await expect(dialog.getByText("Yetkinlikler", { exact: true })).toBeVisible();
@@ -36,9 +42,13 @@ test("CV metnini dış servise göndermeden inceleyip düzenlenebilir belgeye d�
   await dialog.getByLabel("Ad soyad").fill("Ada Yılmaz Demir");
   const experienceSection = dialog.locator(".resume-import-section-card").filter({ hasText: "Deneyim" });
   await experienceSection.getByText("Alanları kontrol et ve düzenle").click();
+  await expect(experienceSection.getByRole("textbox", { name: "Konum", exact: true })).toHaveValue("Denizli");
+  await expect(experienceSection.getByLabel("Konum yerleşimi")).toHaveValue("left");
   await experienceSection.getByLabel("Kurum").fill("Northstar Teknoloji");
   await dialog.getByRole("checkbox", { name: /Yetkinlikler/ }).uncheck();
 
+  await dialog.getByRole("button", { name: "Şablon seç →" }).click();
+  await expect(dialog.getByText("Gri Portre", { exact: true }).last()).toBeVisible();
   await dialog.getByRole("button", { name: "CV’yi oluştur" }).click();
   await expect(page).toHaveURL(/\/builder\/[^/]+$/);
   await expect(page.locator(".editor-title strong")).toHaveText("Ada Yılmaz Demir CV");
@@ -57,8 +67,11 @@ test("yalnızca eksik aktarım alanlarını gösterir ve düzeltildikçe hazır 
   await page.getByRole("button", { name: "Mevcut CV’yi getir" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Mevcut CV’ni getir" });
-  await dialog.getByRole("textbox", { name: "CV metnini yapıştır" }).fill(`Ada Yılmaz\n\nEĞİTİM\nLisans`);
-  await dialog.getByRole("button", { name: "İçeriği incele" }).click();
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: "eksik-egitim-cv.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from(`Ada Yılmaz\n\nEĞİTİM\nLisans`),
+  });
 
   const educationSection = dialog.locator(".resume-import-section-card").filter({ hasText: "Eğitim" });
   await expect(educationSection.getByText("Kayıt 1: kurum bulunamadı.")).toBeVisible();

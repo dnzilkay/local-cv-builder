@@ -19,10 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Bundled font families are not covered by the MIT license above. Inter, Carlito
-and Source Serif 4 are distributed under the SIL Open Font License 1.1; their
-license texts are generated into `public/fonts/*.LICENSE.txt` by
-`scripts/build-fonts.mjs`.

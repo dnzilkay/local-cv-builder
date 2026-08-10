@@ -4,17 +4,28 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WEB_ADDRESS = /^(?:https?:\/\/)?(?:[\p{L}\d-]+\.)+[\p{L}]{2,}(?:[/?#][^\s]*)?$/iu;
 const PHONE_LABEL = /telefon|phone|mobile|gsm|cep/i;
 const LOCATION_LABEL = /konum|location|adres|address|şehir|city/i;
+const EMAIL_LABEL = /e-?posta|e-?mail/i;
+const WEB_LABEL = /web|website|internet sitesi|portfolyo|portfolio/i;
 
 export type ContactIconKind = "email" | "phone" | "location" | "linkedin" | "github" | "web";
 
 /** Alan adı, değeri ve bağlantısından iletişim satırında kullanılacak simgeyi seçer. */
 export function contactIconKind(field: ContactField): ContactIconKind {
+  const label = field.label.toLocaleLowerCase("tr");
   const haystack = `${field.label} ${field.value} ${field.href}`.toLocaleLowerCase("tr");
+  // Açıkça seçilen alan türü, geçici olarak uyumsuz bir değer yazılsa bile
+  // dropdown ve CV ikonunun sabit kalması için otomatik değer tespitinden önceliklidir.
+  if (label.includes("linkedin")) return "linkedin";
+  if (label.includes("github")) return "github";
+  if (EMAIL_LABEL.test(label)) return "email";
+  if (PHONE_LABEL.test(label)) return "phone";
+  if (LOCATION_LABEL.test(label)) return "location";
+  if (WEB_LABEL.test(label)) return "web";
+
   if (haystack.includes("linkedin")) return "linkedin";
   if (haystack.includes("github")) return "github";
-  if (EMAIL.test(field.value.trim()) || /e-?posta|e-?mail/.test(haystack)) return "email";
-  if (PHONE_LABEL.test(field.label) || /^tel:/i.test(field.href)) return "phone";
-  if (LOCATION_LABEL.test(field.label)) return "location";
+  if (EMAIL.test(field.value.trim())) return "email";
+  if (/^tel:/i.test(field.href)) return "phone";
   return "web";
 }
 
@@ -30,12 +41,12 @@ export function resolveContactHref(field: ContactField): string | null {
 
   const value = field.value.trim();
   if (!value) return null;
-  if (EMAIL.test(value)) return `mailto:${value}`;
+  const kind = contactIconKind(field);
+  if (kind === "email") return EMAIL.test(value) ? `mailto:${value}` : null;
 
   const digits = value.replace(/\D/g, "");
-  if (PHONE_LABEL.test(field.label) && digits.length >= 7) {
-    return `tel:${value.replace(/[^+\d]/g, "")}`;
-  }
+  if (kind === "phone") return digits.length >= 7 ? `tel:${value.replace(/[^+\d]/g, "")}` : null;
+  if (kind === "location") return null;
 
   if (/^https?:\/\//i.test(value)) return value;
   if (WEB_ADDRESS.test(value)) return `https://${value}`;

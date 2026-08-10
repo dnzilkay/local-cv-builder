@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Code, Globe2, Link, Mail, MapPin, Phone, type LucideIcon } from "lucide-react";
+import { TemplateGallery } from "@/components/editor/TemplateGallery";
 import {
   analyzeResumeText,
   extractResumeFileText,
@@ -10,10 +12,13 @@ import {
   type ResumeImportWarning,
 } from "@/lib/resume-import";
 import { uid } from "@/lib/blocks";
-import type { Locale, ResumeBlock, ResumeDocument } from "@/types/resume";
+import { contactIconKind, type ContactIconKind } from "@/lib/contact";
+import { applyTemplate } from "@/lib/packages";
+import { builtInTemplates } from "@/lib/templates/presets";
+import type { Locale, ResumeBlock, ResumeDocument, TimelineItem } from "@/types/resume";
 
 /**
- * Sunucusuz CV aktarımı: PDF/düz metin tarayıcıda okunur, kurallı ayrıştırma
+ * Sunucusuz CV aktarımı: seçilen PDF/düz metin dosyası tarayıcıda okunur, kurallı ayrıştırma
  * sonucu kullanıcıya gösterilir ve ancak onaydan sonra profil + CV oluşturulur.
  * Dış servis, istem kopyalama veya model çıktısı yoktur.
  */
@@ -29,8 +34,8 @@ export function ResumeImportDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const text = importText[locale];
-  const [step, setStep] = useState<"source" | "review">("source");
-  const [source, setSource] = useState("");
+  const templates = useMemo(() => builtInTemplates(locale), [locale]);
+  const [step, setStep] = useState<"source" | "review" | "template">("source");
   const [sourceLabel, setSourceLabel] = useState("");
   const [reading, setReading] = useState(false);
   const [pending, setPending] = useState(false);
@@ -38,7 +43,9 @@ export function ResumeImportDialog({
   const [analysis, setAnalysis] = useState<ResumeImportAnalysis | null>(null);
   const [draft, setDraft] = useState<ResumeDocument | null>(null);
   const [selectedBlocks, setSelectedBlocks] = useState<Set<string>>(new Set());
-  const [sourceDirty, setSourceDirty] = useState(false);
+  const [selectedTemplateId, setSelectedTemplateId] = useState(templates[0]?.id ?? "");
+  const selectedTemplate = templates.find((template) => template.id === selectedTemplateId) ?? templates[0] ?? null;
+  const previewDocument = draft ? prepareImportedDocument(draft, selectedBlocks, locale) : undefined;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -63,23 +70,14 @@ export function ResumeImportDialog({
     }
   }
 
-  function review() {
-    if (!source.trim()) {
-      setError(text.empty);
-      return;
-    }
-    prepareReview(source, text.pastedText);
-  }
-
   function prepareReview(nextSource: string, label: string) {
     try {
       const next = analyzeResumeText(nextSource, locale);
-      setSource(nextSource);
       setSourceLabel(label);
       setAnalysis(next);
       setDraft(next.document);
       setSelectedBlocks(new Set(next.document.blocks.map((block) => block.id)));
-      setSourceDirty(false);
+      setSelectedTemplateId(templates[0]?.id ?? "");
       setError("");
       setStep("review");
     } catch (caught) {
@@ -88,18 +86,12 @@ export function ResumeImportDialog({
   }
 
   async function submit() {
-    if (!draft || sourceDirty || pending || selectedBlocks.size === 0) return;
+    if (!draft || pending || selectedBlocks.size === 0) return;
     setPending(true);
     setError("");
     try {
-      const document: ResumeDocument = {
-        ...draft,
-        title: draft.header.fullName.trim()
-          ? `${draft.header.fullName.trim()} ${locale === "tr" ? "CV" : "Resume"}`
-          : draft.title,
-        targetRole: draft.header.headline.trim(),
-        blocks: draft.blocks.filter((block) => selectedBlocks.has(block.id)),
-      };
+      const importedDocument = prepareImportedDocument(draft, selectedBlocks, locale);
+      const document = selectedTemplate ? applyTemplate(importedDocument, selectedTemplate) : importedDocument;
       await onImport(document);
     } catch (caught) {
       setError(locale === "tr" && caught instanceof Error ? caught.message : text.importFailed);
@@ -111,6 +103,7 @@ export function ResumeImportDialog({
     <dialog
       ref={dialogRef}
       className="variant-dialog resume-import-dialog"
+      data-step={step}
       aria-labelledby="resume-import-title"
       aria-describedby="resume-import-description"
       onCancel={(event) => {
@@ -134,10 +127,16 @@ export function ResumeImportDialog({
             <b>{step === "source" ? "1" : "✓"}</b>
             {text.sourceStep}
           </li>
-          <li className={step === "review" ? "active" : ""}>
-            <b>2</b>
+          <li className={step === "review" ? "active" : step === "template" ? "done" : ""}>
+            <b>{step === "template" ? "✓" : "2"}</b>
             {text.reviewStep}
           </li>
+          {templates.length > 0 && (
+            <li className={step === "template" ? "active" : ""}>
+              <b>3</b>
+              {text.templateStep}
+            </li>
+          )}
         </ol>
 
         {step === "source" ? (
@@ -158,28 +157,13 @@ export function ResumeImportDialog({
               <span>{text.fileTypes}</span>
             </button>
 
-            <div className="resume-import-divider"><span>{text.or}</span></div>
-
-            <label className="field">
-              <span>{text.pasteLabel}</span>
-              <textarea
-                rows={8}
-                value={source}
-                placeholder={text.pastePlaceholder}
-                onChange={(event) => setSource(event.target.value)}
-              />
-            </label>
-
             {error && <p className="variant-dialog-error" role="alert">{error}</p>}
             <p className="variant-dialog-note">{text.privacy}</p>
             <div className="variant-dialog-actions">
               <button type="button" className="secondary-button" onClick={onClose}>{text.cancel}</button>
-              <button type="button" className="primary-button" onClick={review} disabled={!source.trim() || reading}>
-                {text.review}
-              </button>
             </div>
           </div>
-        ) : (
+        ) : step === "review" ? (
           <div className="resume-import-step">
             <p id="resume-import-description" className="resume-import-lead">
               {text.reviewBody} {sourceLabel && <strong>{sourceLabel}</strong>}
@@ -201,36 +185,56 @@ export function ResumeImportDialog({
               />
             )}
 
-            <details className="resume-import-raw">
-              <summary>{text.advancedText}</summary>
-              <div>
-                <label className="field">
-                  <textarea
-                    className="resume-import-source"
-                    rows={9}
-                    value={source}
-                    onChange={(event) => {
-                      setSource(event.target.value);
-                      setSourceDirty(true);
-                    }}
-                  />
-                  <small>{sourceDirty ? text.reanalyzeRequired : text.editHint}</small>
-                </label>
-                {sourceDirty && (
-                  <button type="button" className="secondary-button" onClick={() => prepareReview(source, sourceLabel)}>
-                    {text.reanalyze}
-                  </button>
-                )}
-              </div>
-            </details>
-
             {error && <p className="variant-dialog-error" role="alert">{error}</p>}
             <p className="variant-dialog-note">{text.reviewNote}</p>
             <div className="variant-dialog-actions">
               <button type="button" className="secondary-button" onClick={() => setStep("source")} disabled={pending}>
                 {text.back}
               </button>
-              <button type="button" className="primary-button" onClick={() => void submit()} disabled={!draft || sourceDirty || selectedBlocks.size === 0 || pending}>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => templates.length > 0 ? setStep("template") : void submit()}
+                disabled={!draft || selectedBlocks.size === 0 || pending}
+              >
+                {pending ? text.importing : templates.length > 0 ? text.continueToTemplate : text.import}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="resume-import-step resume-import-template-step">
+            <p id="resume-import-description" className="resume-import-lead">{text.templateBody}</p>
+
+            {previewDocument && (
+              <TemplateGallery
+                locale={locale}
+                activeName={selectedTemplate?.name}
+                actionLabel={text.selectTemplate}
+                onApply={(template) => setSelectedTemplateId(template.id)}
+                previewWidth={150}
+                sourceDocument={previewDocument}
+                initialPhotoFilter={selectedTemplate?.header.photo ? "with" : "without"}
+                compact
+                templates={templates}
+              />
+            )}
+
+            {selectedTemplate && (
+              <p className="resume-import-template-selection" aria-live="polite">
+                <span>{text.selectedTemplate}</span>
+                <strong>{selectedTemplate.name}</strong>
+              </p>
+            )}
+            {error && <p className="variant-dialog-error" role="alert">{error}</p>}
+            <p className="variant-dialog-note">{text.templateNote}</p>
+            <div className="variant-dialog-actions">
+              <button type="button" className="secondary-button" onClick={() => {
+                setError("");
+                setStep("review");
+              }} disabled={pending}>
+                {text.back}
+              </button>
+              <button type="button" className="primary-button" onClick={() => void submit()} disabled={!draft || !selectedTemplate || selectedBlocks.size === 0 || pending}>
                 {pending ? text.importing : text.import}
               </button>
             </div>
@@ -298,13 +302,25 @@ function ImportSummary({
           {document.header.fields.map((field, index) => (
             <div key={field.id} className="resume-import-contact-row">
               <label className="field">
-                <span>{text.contactLabel} {index + 1}</span>
-                <input
-                  value={field.label}
-                  onChange={(event) => updateHeader({
-                    fields: document.header.fields.map((current) => current.id === field.id ? { ...current, label: event.target.value } : current),
-                  })}
-                />
+                <span>{text.contactType} {index + 1}</span>
+                <span className="resume-import-contact-type">
+                  <ContactTypeIcon kind={contactIconKind(field)} />
+                  <select
+                    value={contactIconKind(field)}
+                    onChange={(event) => {
+                      const kind = event.target.value as ContactIconKind;
+                      updateHeader({
+                        fields: document.header.fields.map((current) => current.id === field.id
+                          ? { ...current, label: contactTypeLabel(kind, locale), href: "", linkMode: "auto" }
+                          : current),
+                      });
+                    }}
+                  >
+                    {contactTypeOptions(locale).map((option) => (
+                      <option key={option.kind} value={option.kind}>{option.label}</option>
+                    ))}
+                  </select>
+                </span>
               </label>
               <label className="field">
                 <span>{text.contactValue}</span>
@@ -327,7 +343,7 @@ function ImportSummary({
             type="button"
             className="resume-import-add-button"
             onClick={() => updateHeader({
-              fields: [...document.header.fields, { id: uid(), label: "", value: "", href: "", linkMode: "auto", visible: true }],
+              fields: [...document.header.fields, { id: uid(), label: contactTypeLabel("web", locale), value: "", href: "", linkMode: "auto", visible: true }],
             })}
           >+ {text.addContact}</button>
         </div>
@@ -388,6 +404,46 @@ function ImportSummary({
   );
 }
 
+const contactTypeIcons: Record<ContactIconKind, LucideIcon> = {
+  email: Mail,
+  phone: Phone,
+  location: MapPin,
+  linkedin: Link,
+  github: Code,
+  web: Globe2,
+};
+
+function ContactTypeIcon({ kind }: { kind: ContactIconKind }) {
+  const Icon = contactTypeIcons[kind];
+  return <Icon aria-hidden="true" />;
+}
+
+function contactTypeOptions(locale: Locale): Array<{ kind: ContactIconKind; label: string }> {
+  return (["email", "phone", "location", "linkedin", "github", "web"] as ContactIconKind[]).map((kind) => ({
+    kind,
+    label: contactTypeLabel(kind, locale),
+  }));
+}
+
+function contactTypeLabel(kind: ContactIconKind, locale: Locale) {
+  const labels: Record<Locale, Record<ContactIconKind, string>> = {
+    tr: { email: "E-posta", phone: "Telefon", location: "Konum", linkedin: "LinkedIn", github: "GitHub", web: "Web sitesi" },
+    en: { email: "Email", phone: "Phone", location: "Location", linkedin: "LinkedIn", github: "GitHub", web: "Website" },
+  };
+  return labels[locale][kind];
+}
+
+function prepareImportedDocument(document: ResumeDocument, selectedBlocks: Set<string>, locale: Locale): ResumeDocument {
+  return {
+    ...document,
+    title: document.header.fullName.trim()
+      ? `${document.header.fullName.trim()} ${locale === "tr" ? "CV" : "Resume"}`
+      : document.title,
+    targetRole: document.header.headline.trim(),
+    blocks: document.blocks.filter((block) => selectedBlocks.has(block.id)),
+  };
+}
+
 function BlockReviewFields({ block, locale, onChange }: { block: ResumeBlock; locale: Locale; onChange: (block: ResumeBlock) => void }) {
   const text = importText[locale];
   const content = block.content;
@@ -415,6 +471,17 @@ function BlockReviewFields({ block, locale, onChange }: { block: ResumeBlock; lo
             <label className="field"><span>{text.organization}</span><input value={item.organization} onChange={(event) => setContent({ ...content, items: content.items.map((current) => current.id === item.id ? { ...current, organization: event.target.value } : current) })} /></label>
             <label className="field"><span>{text.startDate}</span><input value={item.startDate} onChange={(event) => setContent({ ...content, items: content.items.map((current) => current.id === item.id ? { ...current, startDate: event.target.value } : current) })} /></label>
             <label className="field"><span>{text.endDate}</span><input value={item.endDate} onChange={(event) => setContent({ ...content, items: content.items.map((current) => current.id === item.id ? { ...current, endDate: event.target.value } : current) })} /></label>
+            <label className="field"><span>{text.location}</span><input value={item.location} onChange={(event) => setContent({ ...content, items: content.items.map((current) => current.id === item.id ? { ...current, location: event.target.value } : current) })} /></label>
+            <label className="field">
+              <span>{text.locationPlacement}</span>
+              <select value={item.locationAlign ?? "left"} onChange={(event) => {
+                const locationAlign: TimelineItem["locationAlign"] = event.target.value === "right" ? "right" : "left";
+                setContent({ ...content, items: content.items.map((current) => current.id === item.id ? { ...current, locationAlign } : current) });
+              }}>
+                <option value="left">{text.onLeft}</option>
+                <option value="right">{text.onRight}</option>
+              </select>
+            </label>
           </div>
           <label className="field"><span>{text.description}</span><textarea rows={2} value={item.description} onChange={(event) => setContent({ ...content, items: content.items.map((current) => current.id === item.id ? { ...current, description: event.target.value } : current) })} /></label>
           <ListTextarea
@@ -545,32 +612,27 @@ const importText = {
     title: "Mevcut CV’ni getir",
     close: "Pencereyi kapat",
     progress: "Aktarım ilerlemesi",
-    sourceStep: "İçeriği getir",
+    sourceStep: "Dosya seç",
     reviewStep: "Kontrol et",
-    sourceBody: "PDF veya düz metin seç. İçerik bu tarayıcıda okunur; başka bir servise gönderilmez.",
-    chooseFile: "PDF veya metin dosyası seç",
+    templateStep: "Şablon seç",
+    sourceBody: "Mevcut CV dosyanı seç. İçerik bu tarayıcıda okunur; başka bir servise gönderilmez.",
+    chooseFile: "CV dosyası seç",
     fileTypes: "PDF, TXT veya Markdown · en fazla 20 MB",
     reading: "Dosya okunuyor…",
-    or: "veya",
-    pasteLabel: "CV metnini yapıştır",
-    pastePlaceholder: "Ad soyad, iletişim bilgileri ve CV bölümlerini buraya yapıştır…",
     privacy: "Ayrıştırma tamamen bu cihazda, belirli kurallarla yapılır. Sistem bilgi üretmez veya içeriğini bir yapay zekâ servisine göndermez.",
-    review: "İçeriği incele",
     cancel: "Vazgeç",
     reviewBody: "Bulabildiğimiz bilgileri aşağıda özetledik.",
-    extractedText: "Okunan metin",
-    advancedText: "Gelişmiş: okunan ham metni yeniden analiz et",
-    editHint: "Ham metni yalnızca gerekli olduğunda düzenle.",
-    reanalyzeRequired: "Metin değişti. Bölüm eşleşmelerini güncellemek için yeniden analiz et.",
-    reanalyze: "Metni yeniden analiz et",
     reviewNote: "Yazı tipi ve sayfa tasarımı aktarılmaz. İçerik düzenlenebilir bir CV’ye dönüştürülür.",
+    continueToTemplate: "Şablon seç →",
+    templateBody: "CV’nin görünümünü seç. Kartlar, az önce kontrol ettiğin içeriği kullanır.",
+    selectTemplate: "Seç",
+    selectedTemplate: "Seçili şablon",
+    templateNote: "Şablon yalnızca tasarımı ve sütun düzenini belirler; kontrol ettiğin içerik korunur.",
     back: "← Geri",
     import: "CV’yi oluştur",
     importing: "Oluşturuluyor…",
     importFailed: "CV oluşturulamadı.",
     readFailed: "Dosya okunamadı.",
-    empty: "Önce bir dosya seç veya CV metnini yapıştır.",
-    pastedText: "Yapıştırılan metin",
     detectedName: "Ad soyad",
     detectedHeadline: "Mesleki unvan",
     sections: "Bölüm",
@@ -584,7 +646,7 @@ const importText = {
     identityHelp: "Yanlış veya eksik bilgiyi doğrudan kendi alanında düzelt.",
     sectionsStep: "Bölümleri ve kayıtları kontrol et",
     sectionsHelp: "Bir bölümü açarak tarih, kurum ve metinleri düzenle; istemediğinin seçimini kaldır.",
-    contactLabel: "Alan adı",
+    contactType: "Alan türü",
     contactValue: "Bilgi",
     removeContact: "İletişim alanını sil",
     addContact: "İletişim bilgisi ekle",
@@ -598,6 +660,10 @@ const importText = {
     organization: "Kurum",
     startDate: "Başlangıç",
     endDate: "Bitiş",
+    location: "Konum",
+    locationPlacement: "Konum yerleşimi",
+    onLeft: "Solda",
+    onRight: "Sağda",
     description: "Açıklama",
     highlights: "Maddeler (her satıra bir madde)",
     groupLabel: "Grup adı",
@@ -612,32 +678,27 @@ const importText = {
     title: "Bring in your existing resume",
     close: "Close dialog",
     progress: "Import progress",
-    sourceStep: "Add content",
+    sourceStep: "Choose file",
     reviewStep: "Review",
-    sourceBody: "Choose a PDF or plain-text file. It is read in this browser and is not sent to another service.",
-    chooseFile: "Choose a PDF or text file",
+    templateStep: "Choose template",
+    sourceBody: "Choose your existing resume file. It is read in this browser and is not sent to another service.",
+    chooseFile: "Choose resume file",
     fileTypes: "PDF, TXT, or Markdown · up to 20 MB",
     reading: "Reading file…",
-    or: "or",
-    pasteLabel: "Paste resume text",
-    pastePlaceholder: "Paste your name, contact details, and resume sections here…",
     privacy: "Parsing happens entirely on this device using explicit rules. The system does not generate information or send your content to an AI service.",
-    review: "Review content",
     cancel: "Cancel",
     reviewBody: "Here is what we could identify.",
-    extractedText: "Extracted text",
-    advancedText: "Advanced: edit and re-analyze the extracted text",
-    editHint: "Edit the raw text only when necessary.",
-    reanalyzeRequired: "The text changed. Analyze it again to update the section matches.",
-    reanalyze: "Analyze text again",
     reviewNote: "Fonts and page design are not imported. The content becomes an editable resume.",
+    continueToTemplate: "Choose template →",
+    templateBody: "Choose the look of your resume. The cards use the content you just reviewed.",
+    selectTemplate: "Select",
+    selectedTemplate: "Selected template",
+    templateNote: "The template only sets the design and column layout; the content you reviewed is preserved.",
     back: "← Back",
     import: "Create resume",
     importing: "Creating…",
     importFailed: "The resume could not be created.",
     readFailed: "The file could not be read.",
-    empty: "Choose a file or paste resume text first.",
-    pastedText: "Pasted text",
     detectedName: "Full name",
     detectedHeadline: "Professional title",
     sections: "Sections",
@@ -651,7 +712,7 @@ const importText = {
     identityHelp: "Correct missing or inaccurate information directly in its field.",
     sectionsStep: "Review sections and entries",
     sectionsHelp: "Open a section to edit dates, organizations, and text; deselect anything you do not need.",
-    contactLabel: "Field label",
+    contactType: "Field type",
     contactValue: "Value",
     removeContact: "Remove contact field",
     addContact: "Add contact detail",
@@ -665,6 +726,10 @@ const importText = {
     organization: "Organization",
     startDate: "Start date",
     endDate: "End date",
+    location: "Location",
+    locationPlacement: "Location placement",
+    onLeft: "Left",
+    onRight: "Right",
     description: "Description",
     highlights: "Highlights (one per line)",
     groupLabel: "Group label",

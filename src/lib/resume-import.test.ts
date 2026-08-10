@@ -196,4 +196,94 @@ EĞİTİM DURUMU
       { itemIndex: 0, field: "date" },
     ]);
   });
+
+  it("eğitimde uzun tireli maddeleri kurumla karıştırmadan derece ve konumu ayırır", () => {
+    const analysis = analyzeResumeText(`Ada Yılmaz
+
+EDUCATION
+Pamukkale University\tSep 2022 – Jan 2027
+B.Sc. in Computer Engineering\tDenizli, Turkey
+– Senior Thesis: Smart Automation from Supply to Sales in Market Chains with LLM Agents.
+– Award: Second Place at the Pamukkale University Poster Exhibition in the IoT category.`, "en");
+    const education = analysis.document.blocks.find((block) => block.title === "Education");
+    expect(education?.content.kind).toBe("timeline");
+    if (education?.content.kind !== "timeline") return;
+    expect(education.content.items[0]).toMatchObject({
+      title: "B.Sc. in Computer Engineering",
+      organization: "Pamukkale University",
+      location: "Denizli, Turkey",
+      startDate: "Sep 2022",
+      endDate: "Jan 2027",
+      highlights: [
+        "Senior Thesis: Smart Automation from Supply to Sales in Market Chains with LLM Agents.",
+        "Award: Second Place at the Pamukkale University Poster Exhibition in the IoT category.",
+      ],
+    });
+  });
+
+  it("sertifika adını, kurumu ve tarihi ayrı alanlara yerleştirir", () => {
+    const analysis = analyzeResumeText(`Ada Yılmaz
+
+CERTIFICATIONS
+• AWS Certified Cloud Practitioner — Amazon Web Services — May 2025
+• Scrum Fundamentals Certified\tSCRUMstudy\t2024`, "en");
+    const certifications = analysis.document.blocks.find((block) => block.title === "Certifications");
+    expect(certifications?.content.kind).toBe("pairs");
+    if (certifications?.content.kind !== "pairs") return;
+    expect(certifications.content.pairs.map(({ name, detail, meta }) => ({ name, detail, meta }))).toEqual([
+      { name: "AWS Certified Cloud Practitioner", detail: "Amazon Web Services", meta: "May 2025" },
+      { name: "Scrum Fundamentals Certified", detail: "SCRUMstudy", meta: "2024" },
+    ]);
+  });
+
+  it("deneyimde virgülsüz tek kelimelik konumu son kısa alandan alır", () => {
+    const analysis = analyzeResumeText(`Ada Yılmaz
+
+EXPERIENCE
+Sep 2022 – Present
+Software Engineer
+Northstar Labs
+Denizli
+• Built accessible product interfaces.`, "en");
+    const experience = analysis.document.blocks.find((block) => block.title === "Experience");
+    expect(experience?.content.kind).toBe("timeline");
+    if (experience?.content.kind !== "timeline") return;
+    expect(experience.content.items[0]).toMatchObject({
+      title: "Software Engineer",
+      organization: "Northstar Labs",
+      location: "Denizli",
+    });
+  });
+
+  it("teknik yetenekler ile certificates & training bölümlerini birbirine karıştırmaz", () => {
+    const analysis = analyzeResumeText(`Ada Yılmaz
+
+TECHNICAL SKILLS
+Languages: TypeScript, Python
+Tools: React, PostgreSQL
+
+CERTIFICATES & TRAINING
+• AWS Certified Cloud Practitioner — Amazon Web Services — May 2025
+• Scrum Fundamentals Certified — SCRUMstudy — 2024
+
+EDUCATION
+Pamukkale University
+B.Sc. in Computer Engineering
+Sep 2022 – Jan 2027`, "en");
+
+    expect(analysis.sectionTitles).toEqual(["Skills", "Certifications", "Education"]);
+    const skills = analysis.document.blocks.find((block) => block.title === "Skills");
+    const certifications = analysis.document.blocks.find((block) => block.title === "Certifications");
+    expect(skills?.content.kind).toBe("tags");
+    expect(certifications?.content.kind).toBe("pairs");
+    if (skills?.content.kind !== "tags" || certifications?.content.kind !== "pairs") return;
+
+    const skillValues = skills.content.groups.flatMap((group) => group.tags);
+    expect(skillValues).toEqual(expect.arrayContaining(["TypeScript", "Python", "React", "PostgreSQL"]));
+    expect(skillValues.join(" ")).not.toContain("AWS Certified");
+    expect(certifications.content.pairs.map(({ name, detail, meta }) => ({ name, detail, meta }))).toEqual([
+      { name: "AWS Certified Cloud Practitioner", detail: "Amazon Web Services", meta: "May 2025" },
+      { name: "Scrum Fundamentals Certified", detail: "SCRUMstudy", meta: "2024" },
+    ]);
+  });
 });
