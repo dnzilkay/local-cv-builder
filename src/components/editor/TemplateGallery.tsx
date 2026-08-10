@@ -7,10 +7,8 @@ import { MeasureLayer } from "@/components/preview/ResumePreview";
 import { useResumeLayout } from "@/components/preview/useResumeLayout";
 import { FONTS } from "@/lib/fonts";
 import { shouldUseDocumentForTemplatePreview, templatePreviewDocumentKey } from "@/lib/template-preview";
-import { allTemplates } from "@/lib/templates/presets";
+import { allTemplates, templateQuality } from "@/lib/templates/presets";
 import type { Locale, ResumeDocument, TemplatePackage } from "@/types/resume";
-
-type PhotoFilter = "without" | "with";
 
 const pageCountCache = new Map<string, number>();
 
@@ -32,7 +30,6 @@ export function TemplateGallery({
   previewWidth = 300,
   sourceDocument,
   showPageCount = false,
-  initialPhotoFilter = "without",
   compact = false,
   templates: providedTemplates,
 }: {
@@ -47,10 +44,9 @@ export function TemplateGallery({
   /** Yeterli içerik varsa persona yerine bu belge kullanılır. */
   sourceDocument?: ResumeDocument;
   showPageCount?: boolean;
-  initialPhotoFilter?: PhotoFilter;
   /** Sihirbazda kartlar tek satırda yatay ilerler. */
   compact?: boolean;
-  /** Gösterilecek şablonlar; verilmezse yerleşik ve deneysel şablonların tamamı. */
+  /** Gösterilecek şablonlar; verilmezse dört yerleşik temel şablon. */
   templates?: TemplatePackage[];
 }) {
   const tr = locale === "tr";
@@ -59,23 +55,16 @@ export function TemplateGallery({
     () => providedTemplates ?? allTemplates(locale),
     [locale, providedTemplates],
   );
-  const [photoFilter, setPhotoFilter] = useState<PhotoFilter>(initialPhotoFilter);
-  // Fotoğraf gereksinimi şablonun kendisinden okunur; ayrı bir liste tutulmaz.
-  const templates = useMemo(
-    () => available.filter((template) => Boolean(template.header.photo) === (photoFilter === "with")),
-    [available, photoFilter],
-  );
+  const templates = available;
   const [zoomed, setZoomed] = useState<TemplatePackage | null>(null);
   const [measurementKey, setMeasurementKey] = useState("");
   const [pageCounts, setPageCounts] = useState<Record<string, number>>({});
-  const withoutPhotoCount = available.filter((template) => !template.header.photo).length;
-  const withPhotoCount = available.length - withoutPhotoCount;
   const usesUserDocument = Boolean(sourceDocument && shouldUseDocumentForTemplatePreview(sourceDocument));
   const documentKey = useMemo(
     () => sourceDocument ? templatePreviewDocumentKey(sourceDocument) : `persona:${locale}`,
     [locale, sourceDocument],
   );
-  const currentMeasurementKey = `${documentKey}:${photoFilter}:${showPageCount}`;
+  const currentMeasurementKey = `${documentKey}:${showPageCount}`;
   const measurementReady = measurementKey === currentMeasurementKey;
   const countKey = (template: TemplatePackage) => `${documentKey}:${template.id}`;
   const countFor = (template: TemplatePackage) => pageCounts[countKey(template)] ?? pageCountCache.get(countKey(template));
@@ -91,40 +80,15 @@ export function TemplateGallery({
 
   return (
     <div className={compact ? "template-gallery-shell compact" : "template-gallery-shell"}>
-      <div className="template-filter" role="tablist" aria-label={locale === "tr" ? "Fotoğraf kullanımı" : "Photo usage"}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={photoFilter === "without"}
-          className={photoFilter === "without" ? "active" : ""}
-          onClick={() => setPhotoFilter("without")}
-        >
-          {locale === "tr" ? "Fotoğrafsız" : "Without photo"}
-          <span>{withoutPhotoCount}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={photoFilter === "with"}
-          className={photoFilter === "with" ? "active" : ""}
-          onClick={() => setPhotoFilter("with")}
-        >
-          {locale === "tr" ? "Fotoğraflı" : "With photo"}
-          <span>{withPhotoCount}</span>
-        </button>
-      </div>
       <p className="template-filter-note">
-        {photoFilter === "without"
-          ? locale === "tr"
-            ? "ATS ve fotoğraf istenmeyen başvurular için sade seçenekler."
-            : "Simple options for ATS screening and applications where photos are discouraged."
-          : locale === "tr"
-            ? "Fotoğrafın uygun olduğu ülke ve başvurular için portreli seçenekler."
-            : "Portrait layouts for countries and applications where a photo is appropriate."}
+        {locale === "tr"
+          ? "Dört temel şablon; aynı gerçek CV verisi, ölçülmüş sayfa sayısı ve açık ATS seviyesiyle karşılaştırılır."
+          : "Four core templates compared with the same real resume data, measured page count and a clear ATS level."}
       </p>
       <div className="template-gallery">
         {templates.map((template) => {
           const pageCount = countFor(template);
+          const quality = templateQuality(locale, template.id);
           return (
             <article
               key={template.id}
@@ -149,14 +113,24 @@ export function TemplateGallery({
                 </span>
               </button>
               <div className="template-meta">
-                <strong>{template.name}</strong>
+                <div className="template-title-row">
+                  <strong>{template.name}</strong>
+                  {quality && (
+                    <span className={`template-ats-badge ${quality.ats}`}>
+                      ATS {atsLabel(locale, quality.ats)}
+                    </span>
+                  )}
+                </div>
                 <small>{template.description}</small>
+                {quality && <small className="template-purpose"><b>{tr ? "En uygun:" : "Best for:"}</b> {quality.purpose}</small>}
+                {quality && <small className="template-quality-note">{quality.note}</small>}
                 {sourceDocument && !usesUserDocument && (
                   <small className="template-example-note">{tr ? "Örnek içerikle gösteriliyor" : "Shown with sample content"}</small>
                 )}
                 <div className="template-tags">
                   <span>{template.page.columns === 2 ? (tr ? "İki sütun" : "Two columns") : (tr ? "Tek sütun" : "One column")}</span>
                   <span>{FONTS[template.theme.fontId].label}</span>
+                  {quality?.longContent && <span className="tag-long-content">{tr ? "Uzun içeriğe uygun" : "Long-content ready"}</span>}
                   {showPageCount && (
                     <span className="tag-page-count">
                       {pageCount === undefined ? (tr ? "Hesaplanıyor…" : "Calculating…") : `${pageCount} ${tr ? "sayfa" : pageCount === 1 ? "page" : "pages"}`}
@@ -200,6 +174,13 @@ export function TemplateGallery({
       )}
     </div>
   );
+}
+
+function atsLabel(locale: Locale, level: "maximum" | "strong" | "balanced") {
+  const labels = locale === "tr"
+    ? { maximum: "en yüksek", strong: "yüksek", balanced: "dengeli" }
+    : { maximum: "maximum", strong: "strong", balanced: "balanced" };
+  return labels[level];
 }
 
 function TemplatePageMeasurement({

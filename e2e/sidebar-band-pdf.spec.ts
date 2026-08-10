@@ -2,18 +2,15 @@ import { expect, test } from "@playwright/test";
 import { readPagePaths } from "./pdf-paths";
 
 /**
- * Başlığı geniş sütuna alan şablonlarda renkli yan şerit kâğıdın tepesinden
- * başlar. Bu, önizlemede CSS ile, PDF'te ayrı bir dikdörtgen çizimiyle olur:
- * iki taraf ayrı kod yollarından geçtiği için birinin kayması gözden kaçabilir.
- * Test şeridin PDF'te de sayfanın üst kenarına değdiğini doğrular.
+ * Yan şerit önizlemede CSS ile, PDF'te ayrı bir dikdörtgen çizimiyle olur. İki
+ * taraf ayrı kod yollarından geçtiği için başlığın altından başladığı noktanın
+ * kayması gözden kaçabilir; test iki çıktının göreli konumunu karşılaştırır.
  */
-test("yan şerit PDF'te de sayfanın tepesinden başlar", async ({ page }, testInfo) => {
+test("yan şerit önizleme ve PDF'te aynı noktadan başlar", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   await page.goto("/templates");
-  // Galeri fotoğrafsız şablonlarla açılır; portreli düzen diğer sekmededir.
-  await page.getByRole("tab", { name: "Fotoğraflı" }).click();
 
-  const card = page.locator("article.template-card").filter({ hasText: "Koyu Sol Sütun" }).first();
+  const card = page.locator("article.template-card").filter({ hasText: "Kurumsal" }).first();
   await card.getByRole("button", { name: "Bu şablonla başla" }).click();
   await expect(page).toHaveURL(/\/builder\/[^/]+$/, { timeout: 15_000 });
   await expect(page.locator(".cv-page .cv-sidebar-band")).toBeVisible({ timeout: 15_000 });
@@ -23,7 +20,9 @@ test("yan şerit PDF'te de sayfanın tepesinden başlar", async ({ page }, testI
     const page = band.closest(".cv-page")!;
     return band.getBoundingClientRect().top - page.getBoundingClientRect().top;
   });
-  expect(previewTop, "şerit önizlemede sayfanın tepesinden başlamıyor").toBeLessThan(1);
+  const previewHeight = await page.locator(".cv-page").first().evaluate((element) => element.getBoundingClientRect().height);
+  const previewTopRatio = previewTop / previewHeight;
+  expect(previewTopRatio, "şerit başlığın altında başlamalı").toBeGreaterThan(0.03);
 
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "PDF indir" }).click();
@@ -31,11 +30,11 @@ test("yan şerit PDF'te de sayfanın tepesinden başlar", async ({ page }, testI
   const pdfPath = testInfo.outputPath("serit.pdf");
   await download.saveAs(pdfPath);
 
-  // Sol kenardan başlayan, sayfanın üst kenarına değen ve boyunun yarısından
-  // uzun bir çizim aranır: şerit budur.
+  // Sağ kenara dayanan ve boyunun yarısından uzun çizim Kurumsal şerididir.
   const bands = (await readPagePaths(pdfPath)).filter(
-    (path) => path.left < 0.002 && path.top > 0.998 && path.top - path.bottom > 0.5,
+    (path) => path.right > 0.998 && path.top - path.bottom > 0.5,
   );
 
-  expect(bands.length, "PDF'te sayfanın tepesinden inen tam boy şerit yok").toBeGreaterThan(0);
+  expect(bands.length, "PDF'te sağ yan şerit yok").toBeGreaterThan(0);
+  expect(Math.abs((1 - bands[0].top) - previewTopRatio), "şerit PDF ve önizlemede farklı noktadan başlıyor").toBeLessThan(0.005);
 });
