@@ -62,8 +62,8 @@ const SECTIONS: SectionDefinition[] = [
   { id: "experience", kind: "timeline", titles: { tr: "Deneyim", en: "Experience" }, aliases: ["deneyim", "iş deneyimi", "iş / staj deneyimi", "iş/staj deneyimi", "staj deneyimi", "profesyonel deneyim", "çalışma geçmişi", "kariyer geçmişi", "experience", "intern experience", "work experience", "professional experience", "software experience", "software engineering experience", "information technology related employment", "employment history", "career history"] },
   { id: "education", kind: "timeline", titles: { tr: "Eğitim", en: "Education" }, aliases: ["eğitim", "eğitim durumu", "eğitim bilgileri", "eğitim ve öğretim", "öğrenim durumu", "akademik geçmiş", "education", "education and training", "academic background", "academic qualifications", "qualifications"] },
   { id: "projects", kind: "timeline", titles: { tr: "Projeler", en: "Projects" }, aliases: ["proje", "projeler", "proje deneyimi", "kişisel proje", "kişisel projeler", "seçilmiş projeler", "projects", "project", "project experience", "course projects", "personal project", "personal projects", "selected projects"] },
-  { id: "skills", kind: "tags", titles: { tr: "Yetkinlikler", en: "Skills" }, aliases: ["yetkinlikler", "kişisel beceriler", "beceriler", "teknik yetkinlikler", "iletişim becerileri", "organizasyonel/ yönetimsel beceriler", "organizasyonel / yönetimsel beceriler", "iş ile ilgili beceriler", "diğer beceriler", "dijital beceri", "dijital beceriler", "dijital becerisi", "bilgisayar bilgisi", "bilgisayar bilgileri", "teknolojiler", "skills", "skills summary", "technical skills", "technical summary", "digital skills", "computer skills", "computer knowledge", "core skills", "technologies", "competencies"] },
-  { id: "certifications", kind: "pairs", titles: { tr: "Sertifikalar ve Eğitimler", en: "Certifications" }, aliases: ["sertifikalar", "sertifikalar ve eğitimler", "katıldığı kurslar", "kurslar", "certifications", "certificates", "courses and certifications", "licenses and certifications"] },
+  { id: "skills", kind: "tags", titles: { tr: "Yetkinlikler", en: "Skills" }, aliases: ["yetkinlikler", "kişisel beceriler", "beceriler", "teknik yetkinlikler", "teknik yetenekler", "teknik beceriler", "iletişim becerileri", "organizasyonel/ yönetimsel beceriler", "organizasyonel / yönetimsel beceriler", "iş ile ilgili beceriler", "diğer beceriler", "dijital beceri", "dijital beceriler", "dijital becerisi", "bilgisayar bilgisi", "bilgisayar bilgileri", "teknolojiler", "skills", "skills summary", "technical skills", "technical summary", "digital skills", "computer skills", "computer knowledge", "core skills", "technologies", "competencies"] },
+  { id: "certifications", kind: "pairs", titles: { tr: "Sertifikalar ve Eğitimler", en: "Certifications" }, aliases: ["sertifikalar", "sertifikalar ve eğitimler", "sertifikalar & eğitimler", "sertifikalar ve kurslar", "sertifikalar & kurslar", "kurslar ve sertifikalar", "eğitimler ve sertifikalar", "sertifika ve eğitimler", "katıldığı kurslar", "kurslar", "certifications", "certificates", "certifications and training", "certifications & training", "certifications and trainings", "certificates and training", "certificates & training", "certificates and trainings", "certifications and courses", "certifications & courses", "certificates and courses", "certificates & courses", "courses and certifications", "courses & certifications", "training and certifications", "training & certifications", "professional certifications", "licenses and certifications"] },
   { id: "languages", kind: "pairs", titles: { tr: "Diller", en: "Languages" }, aliases: ["diller", "bildiği diller", "yabancı diller", "yabancı dil bilgisi", "languages", "language skills"] },
   { id: "awards", kind: "pairs", titles: { tr: "Ödüller", en: "Awards" }, aliases: ["ödüller", "başarılar", "awards", "honors", "honours", "achievements"] },
   { id: "volunteering", kind: "timeline", titles: { tr: "Gönüllü Çalışmalar", en: "Volunteering" }, aliases: ["gönüllülük", "gönüllü çalışmalar", "sosyal sorumluluk", "volunteering", "volunteer experience", "community involvement"] },
@@ -90,7 +90,7 @@ const DATE_POINT_SOURCE = String.raw`(?:\d{1,2}[./]\d{1,2}[./]${YEAR_SOURCE}|${S
 const DATE_END_SOURCE = String.raw`(?:${DATE_POINT_SOURCE}|present|current|devam(?:\s+ediyor)?|hâlen|halen)`;
 const DATE_RANGE_PATTERN = new RegExp(`(${DATE_POINT_SOURCE})(?:\\s*[-–—]\\s*(${DATE_END_SOURCE})?)?`, "iu");
 const DATE_HINT = new RegExp(`${DATE_POINT_SOURCE}|present|current|devam|hâlen|halen`, "iu");
-const BULLET_PREFIX = /^\s*(?:[•●▪◦‣⁃*-]|\d+[.)])\s*/u;
+const BULLET_PREFIX = /^\s*(?:[•●▪◦‣⁃*–—-]|\d+[.)])\s*/u;
 
 /** PDF ve düz metin dosyalarını tamamen tarayıcı içinde okunabilir metne dönüştürür. */
 export async function extractResumeFileText(file: File, locale: Locale): Promise<string> {
@@ -439,28 +439,43 @@ function createImportedBlock(section: SectionDefinition, body: string[], locale:
   const lines = body.filter((line, index) => line || (index > 0 && body[index - 1] !== ""));
   if (!lines.some(Boolean)) return null;
   const block = createBlock(section.kind, section.titles[locale]);
-
-  if (section.kind === "text") {
-    block.content = { kind: "text", text: lines.filter(Boolean).join("\n") };
-  } else if (section.kind === "timeline") {
-    const items = parseTimeline(lines, section.id);
-    block.content = { kind: "timeline", items };
-  } else if (section.kind === "tags") {
-    block.content = { kind: "tags", groups: parseTagGroups(lines) };
-  } else if (section.kind === "pairs") {
-    block.content = {
-      kind: "pairs",
-      pairs: section.id === "languages"
-        ? parseLanguagePairs(lines)
-        : section.id === "memberships"
-          ? parseMembershipPairs(lines)
-          : parsePairs(lines),
-    };
-  } else if (section.kind === "bullets") {
-    block.content = { kind: "bullets", bullets: lines.filter(Boolean).map((line) => ({ id: uid(), text: stripBullet(line) })) };
-  }
-
+  block.content = parseImportedSection(section.id, lines);
   return block;
+}
+
+/** Her bölüm kendi alan anlamlarıyla ayrıştırılır; yalnızca ortak veri tipi karar vermek için kullanılmaz. */
+function parseImportedSection(section: SectionId, lines: string[]): ResumeBlock["content"] {
+  switch (section) {
+    case "summary":
+      return { kind: "text", text: lines.filter(Boolean).join("\n") };
+    case "experience":
+      return { kind: "timeline", items: parseTimeline(lines, "experience") };
+    case "education":
+      return { kind: "timeline", items: parseTimeline(lines, "education") };
+    case "projects":
+      return { kind: "timeline", items: parseTimeline(lines, "projects") };
+    case "volunteering":
+      return { kind: "timeline", items: parseTimeline(lines, "volunteering") };
+    case "leadership":
+      return { kind: "timeline", items: parseTimeline(lines, "leadership") };
+    case "skills":
+      return { kind: "tags", groups: parseTagGroups(lines) };
+    case "coursework":
+      return { kind: "tags", groups: parseTagGroups(lines) };
+    case "certifications":
+      return { kind: "pairs", pairs: parseCertificationPairs(lines) };
+    case "languages":
+      return { kind: "pairs", pairs: parseLanguagePairs(lines) };
+    case "memberships":
+      return { kind: "pairs", pairs: parseMembershipPairs(lines) };
+    case "awards":
+    case "publications":
+    case "seminars":
+    case "references":
+      return { kind: "pairs", pairs: parsePairs(lines) };
+    case "interests":
+      return { kind: "bullets", bullets: lines.filter(Boolean).map((line) => ({ id: uid(), text: stripBullet(line) })) };
+  }
 }
 
 function mergeImportedBlocks(blocks: ResumeBlock[]) {
@@ -500,6 +515,30 @@ function parsePairs(lines: string[]) {
   return normalizedLines.map((line) => {
     const parts = splitDetailLine(line);
     return { id: uid(), name: parts[0] ?? "", detail: parts.slice(1).join(" · "), meta: "", url: "" };
+  });
+}
+
+/** Sertifika satırındaki tarih, adın veya kurumun içinde kalmak yerine sağ bilgi alanına ayrılır. */
+function parseCertificationPairs(lines: string[]) {
+  const bulletCount = lines.filter((line) => BULLET_PREFIX.test(line)).length;
+  const normalizedLines = bulletCount >= 2 ? coalesceBulletRecords(lines) : lines.filter(Boolean);
+  return normalizedLines.map((line) => {
+    const clean = stripBullet(line);
+    let meta = "";
+    const parts = splitDetailLine(clean).flatMap((part) => {
+      const date = extractDateRange(part);
+      if (!date) return [part];
+      meta ||= date.value;
+      const withoutDate = removeDateRange(part, date);
+      return withoutDate ? [withoutDate] : [];
+    });
+    return {
+      id: uid(),
+      name: parts[0] ?? "",
+      detail: parts.slice(1).join(" · "),
+      meta,
+      url: "",
+    };
   });
 }
 
@@ -619,7 +658,7 @@ function parseTimeline(lines: string[], section: SectionId): TimelineItem[] {
       }
     }
 
-    const location = candidates.find(isLikelyLocation) ?? "";
+    const location = candidates.find(isLikelyLocation) ?? inferTimelineLocation(candidates, section, Boolean(explicitTitle || explicitOrganization));
     const details = candidates.filter((value) => value !== location && !/^(?:gpa|ort\.)\s*:/iu.test(value));
     const education = section === "education";
     let title = explicitTitle;
@@ -759,7 +798,9 @@ function parseTimelineLabel(line: string): { role: TimelineLabelRole; value: str
 }
 
 function looksLikeDegree(value: string) {
-  return /\b(?:lisans|yuksek lisans|doktora|on lisans|lise|lisesi|orta okulu|ilkokul|egitimi|gymnasium|grundschule|bachelor|master|ph\.?d|doctor|degree|diploma|training|b\.?s\.?|m\.?s\.?)\b/i.test(normalizeText(value));
+  const normalized = normalizeText(value);
+  return /\b(?:lisans|yuksek lisans|doktora|on lisans|lise|lisesi|orta okulu|ilkokul|egitimi|gymnasium|grundschule|bachelor|master|ph\.?d|doctor|degree|diploma|training)\b/i.test(normalized)
+    || /(?:^|\s)[bm]\.?s(?:c)?\.?(?=\s|$)/i.test(normalized);
 }
 
 function looksLikeSchool(value: string) {
@@ -772,6 +813,21 @@ function looksLikeOrganization(value: string) {
 
 function looksLikeRole(value: string) {
   return /\b(?:muhendis|gelistirici|koordinator|mudur|uzman|mimar|okutman|ogretim gorevlisi|stajyer|engineer|developer|intern|manager|coordinator|analyst|designer|researcher|webmaster|tutor|president|director)\b/i.test(normalizeText(value));
+}
+
+/**
+ * Tek kelimelik şehirler genel metinde güvenle tanınamaz. Zaman çizelgesinde
+ * başlık ve kurumdan sonra gelen son kısa alan ise konum için güvenli bir adaydır.
+ */
+function inferTimelineLocation(candidates: string[], section: SectionId, hasExplicitIdentity: boolean) {
+  if (!["experience", "education", "volunteering", "leadership"].includes(section)) return "";
+  if (candidates.length < (hasExplicitIdentity ? 1 : 3)) return "";
+  const candidate = candidates.at(-1)?.trim() ?? "";
+  if (!candidate || candidate.length > 60 || candidate.split(/\s+/u).length > 4) return "";
+  if (EMAIL_PATTERN.test(candidate) || /(?:https?:\/\/|www\.|(?:linkedin|github)\.com\/)/iu.test(candidate) || DATE_HINT.test(candidate)) return "";
+  if (looksLikeDegree(candidate) || looksLikeRole(candidate) || looksLikeOrganization(candidate)) return "";
+  if (/[.!?;:]/u.test(candidate)) return "";
+  return candidate;
 }
 
 function splitExperienceLine(value: string) {

@@ -166,6 +166,7 @@ function migrateFromV1(legacy: LegacyDocument): ResumeDocument {
       align: "left",
       nameSizeDelta: 8,
       showHeadline: true,
+      headlineLayout: "below",
       showContactIcons: false,
       separator: "·",
       photo: null,

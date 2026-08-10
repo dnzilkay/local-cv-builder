@@ -12,14 +12,6 @@ import type { Locale, ResumeDocument, TemplatePackage } from "@/types/resume";
 
 const pageCountCache = new Map<string, number>();
 
-/**
- * Kartta çizilecek en fazla atom sayısı. Sınır DOM maliyetini uzun belgelerden
- * bağımsız tutmak için var; ama bir sayfayı dolduracak kadar yüksek olmalı.
- * Önceki değer (12) sayfanın yarısını boş bırakıyor, iki sütunlu şablonlarda
- * yan sütunda tek bir başlık kalıyordu: şablonlar birbirinden ayırt edilemiyordu.
- */
-const THUMBNAIL_ATOM_LIMIT = 44;
-
 export function TemplateGallery({
   locale,
   activeName,
@@ -44,6 +36,8 @@ export function TemplateGallery({
   /** Yeterli içerik varsa persona yerine bu belge kullanılır. */
   sourceDocument?: ResumeDocument;
   showPageCount?: boolean;
+  /** Eski çağrı noktalarıyla uyumluluk için kabul edilir; çekirdek katalog fotoğrafa göre ayrılmaz. */
+  initialPhotoFilter?: "without" | "with";
   /** Sihirbazda kartlar tek satırda yatay ilerler. */
   compact?: boolean;
   /** Gösterilecek şablonlar; verilmezse dört yerleşik temel şablon. */
@@ -78,6 +72,19 @@ export function TemplateGallery({
     return () => window.cancelAnimationFrame(frame);
   }, [currentMeasurementKey]);
 
+  if (available.length === 0) {
+    return (
+      <div className={compact ? "empty-state compact" : "empty-state"} role="status">
+        <strong>{tr ? "Yeni CV şablonları hazırlanıyor" : "New resume templates are in progress"}</strong>
+        <p>
+          {tr
+            ? "Eski şablonlar kaldırıldı. Yeni tasarımlar eklendikçe burada görünecek."
+            : "The previous templates were removed. New designs will appear here as they are added."}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className={compact ? "template-gallery-shell compact" : "template-gallery-shell"}>
       <p className="template-filter-note">
@@ -106,7 +113,6 @@ export function TemplateGallery({
                   locale={locale}
                   width={previewWidth}
                   sourceDocument={sourceDocument}
-                  atomLimit={THUMBNAIL_ATOM_LIMIT}
                 />
                 <span className="template-zoom-hint" aria-hidden="true">
                   {tr ? "Büyüt" : "Enlarge"}

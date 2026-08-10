@@ -1,0 +1,43 @@
+# Local CV Builder — Extended Context
+
+Local CV Builder is a local-first, open-source web application for creating professional, ATS-readable resumes. It is designed for people who want strong layout controls without creating an account or sending resume content to a remote document-processing service.
+
+## Core workflow
+
+1. Start from a guided wizard, a blank document, a template, or an existing resume.
+2. Edit block-based content while viewing the paginated resume in real time.
+3. Tune typography, spacing, columns, colors, section placement, and optional portrait settings.
+4. Run a local ATS assessment against the generated PDF text layer.
+5. Download the searchable PDF or export a versioned JSON backup.
+
+## Privacy and storage
+
+Resume documents are stored in the browser's IndexedDB database. Language and theme preferences use localStorage. Imported PDF and JSON documents are parsed in the browser. PDF generation and ATS verification also run in the browser. The application does not require an account and does not include behavioral analytics or advertising trackers.
+
+As with any local browser storage, users should download JSON backups of important documents. Clearing site data can permanently remove local records.
+
+## Resume capabilities
+
+- Block-based content model with configurable titles, ordering, visibility, and content types.
+- Ten included template presets, including layouts with and without portraits.
+- A4 and Letter pagination with visible overflow and page-fit feedback.
+- Real text-based PDF export with selectable text and clickable links.
+- ATS parseability checks based on reading the final PDF text layer.
+- Job-description variants that preserve the original resume.
+- Turkish and English user interface.
+- JSON Resume compatible import and export.
+- Versioned local JSON backups.
+
+## Public routes
+
+- `/` — product home and resume creation entry point.
+- `/templates` — template gallery.
+- `/privacy` — privacy and local-processing explanation.
+
+Routes under `/builder/` and `/resumes` are application workspaces containing user-local state. They are intentionally excluded from search indexing.
+
+## Technical architecture
+
+The application uses Next.js App Router, React, IndexedDB via `idb`, `pdf-lib`, and `pdfjs-dist`. Resume pagination is calculated from measured layout atoms. PDF output is drawn from the same line measurements used by the preview, keeping the two representations aligned. The project is MIT licensed.
+
+Source: https://github.com/dnzilkay/local-cv-builder

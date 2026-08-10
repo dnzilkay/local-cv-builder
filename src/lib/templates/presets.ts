@@ -207,6 +207,7 @@ function buildPackages(presets: PresetDefinition[], locale: Locale): TemplatePac
       align: "left",
       nameSizeDelta: 8,
       showHeadline: true,
+      headlineLayout: "below",
       showContactIcons: true,
       separator: "·",
       fields: [],
@@ -232,7 +233,7 @@ export function allTemplates(locale: Locale): TemplatePackage[] {
   return builtInTemplates(locale);
 }
 
-export function findTemplate(locale: Locale, id: string) {
+export function findTemplate(locale: Locale, id: string): TemplatePackage | null {
   return allTemplates(locale).find((template) => template.id === id) ?? null;
 }
 

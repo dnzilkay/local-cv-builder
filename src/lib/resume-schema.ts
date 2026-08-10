@@ -12,6 +12,7 @@ const timelineItemSchema = z.object({
   title: shortText,
   organization: shortText,
   location: shortText,
+  locationAlign: z.enum(["left", "right"]).optional(),
   startDate: shortText,
   endDate: shortText,
   url: shortText,
@@ -62,7 +63,11 @@ const blockStyleSchema = z.object({
   spaceBefore: z.number().min(0).max(60).optional(),
   itemGap: z.number().min(0).max(40).optional(),
   headingVisible: z.boolean().optional(),
-  columns: z.union([z.literal(1), z.literal(2)]).optional(),
+  columns: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+  tagStyle: z.enum(["inline", "pill", "outline", "grid", "list", "stacked"]).optional(),
+  pairStyle: z.enum(["text", "meter", "dots", "list", "stacked", "colon", "plain", "pill"]).optional(),
+  headingIcon: z.enum(["profile", "experience", "skills", "languages", "certificate", "education"]).optional(),
+  entryOrder: z.enum(["titleFirst", "organizationFirst", "titleOrganizationInline", "organizationTitleInline"]).optional(),
   pageBreakBefore: z.boolean().optional(),
 });
 
@@ -89,15 +94,17 @@ export const themeSchema = z.object({
   baseFontSize: z.number().min(7.5).max(14),
   lineHeight: z.number().min(1).max(2),
   headingScale: z.number().min(1).max(2),
+  headlineScale: z.number().min(0.8).max(2).default(1.05),
+  headlineItalic: z.boolean().default(false),
   sectionGap: z.number().min(0).max(40),
   itemGap: z.number().min(0).max(30),
   accent: color,
   textColor: color,
   mutedColor: color,
-  headingStyle: z.enum(["plain", "caps", "rule", "underline"]),
+  headingStyle: z.enum(["plain", "caps", "caps-rule", "rule", "underline", "short-rule", "caps-short-rule"]),
   headingColored: z.boolean(),
   bulletChar: z.string().max(4),
-  dateAlign: z.enum(["right", "inline"]),
+  dateAlign: z.enum(["left", "right", "inline", "below"]),
   linkUnderline: z.boolean(),
   // Sonradan eklenen alanlar varsayılanla tanımlanır; aksi hâlde kayıtlı belgeler elenir.
   sidebarBackground: color.nullable().default(null),
@@ -105,16 +112,23 @@ export const themeSchema = z.object({
   sidebarTextColor: color.nullable().default(null),
   headingAlign: z.enum(["left", "center"]).default("left"),
   headingBackground: z.boolean().default(false),
+  headingBackgroundColor: color.nullable().default(null),
+  headingBackgroundTextColor: color.nullable().default(null),
   headingAccentBar: z.boolean().default(false),
   nameCase: z.enum(["normal", "upper"]).default("normal"),
-  contactLayout: z.enum(["inline", "stacked"]).default("inline"),
+  headerColored: z.boolean().default(false),
+  contactLayout: z.enum(["inline", "stacked", "grid", "grid3"]).default("inline"),
+  contactIconsColored: z.boolean().default(false),
   headerBand: color.nullable().default(null),
   headerBandTextColor: color.nullable().default(null),
+  headerPattern: z.enum(["none", "diagonal"]).default("none"),
   timelineMarker: z.enum(["none", "line"]).default("none"),
-  tagStyle: z.enum(["inline", "pill", "outline"]).default("inline"),
-  pairStyle: z.enum(["text", "meter"]).default("text"),
+  timelineLocationAlign: z.enum(["item", "left", "right"]).default("item"),
+  tagStyle: z.enum(["inline", "pill", "outline", "grid", "list", "stacked"]).default("inline"),
+  pairStyle: z.enum(["text", "meter", "dots", "list", "stacked", "colon", "plain", "pill"]).default("text"),
   organizationColored: z.boolean().default(false),
-  entryOrder: z.enum(["titleFirst", "organizationFirst"]).default("titleFirst"),
+  organizationItalic: z.boolean().default(false),
+  entryOrder: z.enum(["titleFirst", "organizationFirst", "titleOrganizationInline", "organizationTitleInline"]).default("titleFirst"),
 });
 
 export const pageSchema = z.object({
@@ -155,7 +169,7 @@ const photoSchema = z.object({
     .max(PHOTO_MAX_BYTES)
     .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/)
     .nullable(),
-  shape: z.enum(["square", "rounded", "circle"]),
+  shape: z.enum(["square", "rounded", "circle", "portrait", "portrait-rounded"]),
   size: z.number().min(15).max(45),
   position: z.enum(["left", "right", "side"]),
 });
@@ -167,12 +181,13 @@ export const headerSchema = z.object({
   align: z.enum(["left", "center"]),
   nameSizeDelta: z.number().min(-4).max(12),
   showHeadline: z.boolean(),
+  headlineLayout: z.enum(["below", "inline"]).default("below"),
   showContactIcons: z.boolean().default(false),
   separator: z.string().max(6),
   // Sonradan eklenen alanlar varsayılanla tanımlanır: aksi hâlde daha önce
   // kaydedilmiş belgeler doğrulamadan geçemez ve kullanıcı belgesini kaybeder.
   photo: photoSchema.nullable().default(null),
-  column: z.enum(["full", "main"]).default("full"),
+  column: z.enum(["full", "main", "side"]).default("full"),
 });
 
 export const resumeDocumentSchema = z.object({

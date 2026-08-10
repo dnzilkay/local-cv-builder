@@ -61,6 +61,12 @@ function sameMeasuredAtom(
   switch (next.atom.render.type) {
     case "portrait":
       return before.header === after.header && before.page.columns === after.page.columns;
+    case "contacts":
+      return (
+        before.header === after.header &&
+        before.theme.contactLayout === after.theme.contactLayout &&
+        before.theme.contactIconsColored === after.theme.contactIconsColored
+      );
     case "header":
       return (
         before.title === after.title &&
@@ -70,6 +76,8 @@ function sameMeasuredAtom(
         before.theme.nameCase === after.theme.nameCase &&
         before.theme.headerBand === after.theme.headerBand &&
         before.theme.accent === after.theme.accent &&
+        before.theme.headerColored === after.theme.headerColored &&
+        before.theme.headlineScale === after.theme.headlineScale &&
         before.theme.contactLayout === after.theme.contactLayout
       );
     case "blockHeading":
@@ -82,14 +90,17 @@ function sameMeasuredAtom(
     case "timelineHead":
       return (
         before.theme.dateAlign === after.theme.dateAlign &&
+        before.theme.timelineLocationAlign === after.theme.timelineLocationAlign &&
         before.theme.timelineMarker === after.theme.timelineMarker &&
         before.theme.entryOrder === after.theme.entryOrder &&
-        before.theme.organizationColored === after.theme.organizationColored
+        before.theme.organizationColored === after.theme.organizationColored &&
+        before.theme.organizationItalic === after.theme.organizationItalic
       );
     case "timelineBullet":
       return (
         before.theme.bulletChar === after.theme.bulletChar &&
-        before.theme.timelineMarker === after.theme.timelineMarker
+        before.theme.timelineMarker === after.theme.timelineMarker &&
+        before.theme.dateAlign === after.theme.dateAlign
       );
     case "bullet":
       return before.theme.bulletChar === after.theme.bulletChar;
@@ -98,6 +109,7 @@ function sameMeasuredAtom(
     case "tagGroup":
       return before.theme.tagStyle === after.theme.tagStyle;
     case "pair":
+    case "pairRow":
       return before.theme.pairStyle === after.theme.pairStyle;
     case "paragraph":
       return true;
@@ -217,7 +229,12 @@ export function ResumePreview({
               );
             })()}
           {bandHeight > 0 && page.index === 0 && (
-            <div className="cv-header-band" style={{ height: px(bandHeight) }} aria-hidden="true" />
+            <div
+              className="cv-header-band"
+              data-pattern={document.theme.headerPattern}
+              style={{ height: px(bandHeight) }}
+              aria-hidden="true"
+            />
           )}
           <div className="cv-page-body">
             {page.columns.map((column) => {

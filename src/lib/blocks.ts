@@ -70,6 +70,7 @@ export function createTimelineItem() {
     title: "",
     organization: "",
     location: "",
+    locationAlign: "left" as const,
     startDate: "",
     endDate: "",
     url: "",

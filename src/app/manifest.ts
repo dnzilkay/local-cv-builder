@@ -1,15 +1,27 @@
 import type { MetadataRoute } from "next";
+import { siteConfig } from "@/lib/site";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Local CV Builder",
-    short_name: "LocalCV",
-    description: "Yerel ve ATS odaklı CV oluşturucu · Local, ATS-focused resume builder.",
+    id: "/",
+    name: siteConfig.name,
+    short_name: siteConfig.shortName,
+    description: siteConfig.description,
     start_url: "/",
+    scope: "/",
     display: "standalone",
-    background_color: "#f4f1ea",
-    theme_color: "#173f35",
+    background_color: "#f5f2eb",
+    theme_color: "#153f34",
     lang: "tr",
-    icons: [{ src: "/favicon.ico", sizes: "any", type: "image/x-icon" }],
+    categories: ["business", "productivity", "utilities"],
+    icons: [
+      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+    shortcuts: [
+      { name: "CV’lerim", short_name: "CV’lerim", description: "Bu cihazdaki CV kayıtlarını aç", url: "/resumes" },
+      { name: "CV şablonları", short_name: "Şablonlar", description: "CV tasarımlarını önizle", url: "/templates" },
+    ],
   };
 }

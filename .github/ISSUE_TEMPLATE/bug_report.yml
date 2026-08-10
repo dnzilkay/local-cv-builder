@@ -1,0 +1,62 @@
+name: Bug report
+description: Report a reproducible problem using synthetic resume data.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a problem. Do not attach a real CV, portrait, contact information, or other personal data. Security vulnerabilities must be reported privately through the Security tab.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the observed and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      placeholder: |
+        1. Open ...
+        2. Select ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Editor
+        - PDF export
+        - Resume import
+        - Templates
+        - ATS assessment
+        - Local storage or backup
+        - PWA or offline mode
+        - Localization
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      placeholder: Chrome 140 / macOS 15
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Synthetic example, logs, or screenshots
+      description: Remove all personal data before attaching anything.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy confirmation
+      options:
+        - label: I confirm that this report contains no real CV or personal data.
+          required: true

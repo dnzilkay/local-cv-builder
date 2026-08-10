@@ -1,125 +1,182 @@
-# Local CV Builder
+<p align="center">
+  <img src="public/logo.svg" alt="Local CV Builder" width="300">
+</p>
 
-Sunucusuz, tamamen tarayıcıda çalışan, ATS uyumlu ve açık kaynak CV oluşturucu.
-Odak noktası editör: bölümleri sen adlandırır, sen sıralar, sen yerleştirirsin;
-sayfa düzeni ve tipografi tek tek ayarlanabilir, önizleme ile PDF birebir aynıdır.
+<h1 align="center">CV’n öne çıksın. Verilerin sende kalsın.</h1>
+
+<p align="center">
+  Hesap açmadan, CV verisini bir uygulama sunucusuna göndermeden çalışan,<br>
+  ATS uyumlu ve açık kaynak CV oluşturucu.
+</p>
+
+<p align="center">
+  <a href="https://cvbuilder.dnzilkay.com/"><strong>Canlı dene</strong></a>
+  ·
+  <a href="#yerelde-çalıştırma">Yerelde çalıştır</a>
+  ·
+  <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/dnzilkay/local-cv-builder/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/dnzilkay/local-cv-builder/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/dnzilkay/local-cv-builder/actions/workflows/e2e.yml"><img alt="E2E" src="https://github.com/dnzilkay/local-cv-builder/actions/workflows/e2e.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-153f34.svg"></a>
+</p>
+
+![Local CV Builder ana sayfası ve ürün önizlemesi](docs/images/readme-hero.png)
+
+## Neden farklı?
+
+- **Yerel öncelikli.** CV kayıtları IndexedDB’de tutulur; hesap, davranış
+  analitiği veya uzak belge işleme servisi yoktur.
+- **Gerçek metin PDF’i.** PDF bir ekran görüntüsü değildir. Metin seçilebilir,
+  aranabilir, bağlantılar tıklanabilir ve okuma sırası korunur.
+- **Ölçülen ATS çıktısı.** Ayrıştırılabilirlik puanı, oluşturulan PDF’in metin
+  katmanı `pdf.js` ile yeniden okunarak hesaplanır.
+- **Gördüğün sonuç.** A4/Letter sayfa kırılımları, tipografi ve taşmalar indirme
+  öncesinde gerçek zamanlı gösterilir.
+
+![Sentetik CV verisiyle Local CV Builder editörü](docs/images/readme-editor.png)
 
 ## Öne çıkanlar
 
-- **Blok tabanlı editör.** Sabit bölüm listesi yok. Her blok kullanıcı tarafından
-  adlandırılır, sürüklenerek sıralanır, gizlenir, çoğaltılır ve beş içerik tipinden
-  birine dönüştürülür (serbest metin, zaman çizelgesi, etiket grupları, ad–detay
-  listesi, madde listesi). Fare, dokunmatik veya kalemle sıralama yapılabilir; klavye
-  düğmeleri alternatif olarak kalır. Tip değiştirilirse mevcut metin en yakın alana taşınır.
-- **Dört güçlü temel şablon.** ATS Sade, Modern, Kurumsal ve Klasik; yalnızca renk
-  varyantları değil, farklı başvuru ve yerleşim kararlarıdır. Galeri her şablonun
-  ATS güven düzeyini, önerilen kullanımını, tek/çift sütun yapısını ve gerçek CV
-  verisiyle ölçülmüş sayfa sayısını gösterir. Şablon uygulamak metni veya bölüm
-  sırasını değiştirmez; yalnızca görünümü ve sütun dağılımını günceller.
-- **İsteğe bağlı portre.** Başlık alanına fotoğraf eklenebilir (daire/yuvarlak/kare,
-  sol veya sağ, boyutu ayarlanır). Görsel kareye kırpılıp küçültülerek belgeye gömülür,
-  PDF'e gerçek görsel olarak yazılır ve ATS panelinde hangi ülkelerde önerilmediği
-  belirtilir.
-- **Gerçek sayfa denetimi.** İçerik A4/Letter sayfalarına ölçülerek bölünür; sayfa
-  sayısı, son sayfadaki boşluk ve taşmayı başlatan bölüm anlık gösterilir.
-  "Hedefe sığdır", metne dokunmadan tipografiyi ve kenar boşluklarını ölçekler.
-- **Ayarlanabilir tipografi.** Yazı ailesi, gövde boyutu, satır aralığı, başlık
-  ölçeği, bölüm/öğe aralıkları, başlık stili, madde işareti, renkler, kenar
-  boşlukları, tek veya iki sütun; ayrıca Sıkı/Dengeli/Ferah hızlı yoğunluk
-  seçimleri ve blok başına boyut ve aralık geçersiz kılma.
-- **WYSIWYG PDF.** PDF, önizlemenin ekran görüntüsü değildir: ölçüm katmanından
-  okunan gerçek metin satırları `pdf-lib` ile yazılır. Çıktı seçilebilir, aranabilir
-  ve doğru okuma sırasındadır; bağlantılar tıklanabilir kalır.
-- **Açıklanabilir ATS değerlendirmesi.** Ayrıştırılabilirlik puanı, üretilen PDF'in
-  metin katmanı `pdf.js` ile geri okunarak hesaplanır — tahmin değil, ölçüm. Hedef
-  ilanda eksik kalan ifadeler, kullanıcı onayıyla tek tıkla yetkinliklere eklenebilir.
-- **Yerel ve gizli.** Hesap, sunucu, analitik veya ağ isteği yok. Belgeler
-  tarayıcının IndexedDB alanında tutulur. Tek CV veya bütün arşiv sürümlü JSON
-  yedeği olarak indirilebilir ve başka bir tarayıcıda mevcut belgelerin üzerine
-  yazmadan geri yüklenebilir.
-- **Türkçe ve İngilizce arayüz.** Ana sayfa, belge listesi ve editör seçilen dilde
-  çalışır. Editörde belge dili değiştirildiğinde arayüz de anında değişir; kullanıcının
-  yazdığı CV metni otomatik çevrilmez.
-- **İlana özel varyantlar.** Mevcut CV korunarak hedef pozisyon ve ilan metniyle
-  bağımsız bir kopya oluşturulur; içerik ve bölüm görünürlüğü her varyantta ayrı
-  düzenlenebilir.
-- **JSON Resume uyumu.** Standart `resume.json` dosyaları içe ve dışa aktarılabilir.
-  Ekosistem araçları standart alanları okurken Local CV Builder’a özgü tema, düzen
-  ve görünürlük bilgileri şemanın izin verdiği bir uzantıda kayıpsız korunur.
+- Serbest metin, zaman çizelgesi, etiket, ad–detay ve madde listesi blokları
+- ATS Sade, Modern, Kurumsal ve Klasik olmak üzere kalite matrisiyle ölçülen dört temel şablon
+- Portre kırpma, konumlandırma ve PDF’e gerçek görsel olarak gömme
+- Tek/çift sütun, renk, yazı tipi, yoğunluk ve blok bazlı görünüm ayarları
+- Uzun içerik için ölçülmüş sayfalama ve “hedefe sığdır” yardımı
+- Türkçe ve İngilizce arayüz
+- İlana özel bağımsız CV varyantları
+- JSON Resume içe/dışa aktarma ve sürümlü yerel yedekler
+- PDF/JSON CV içe aktarma ve düzenlenebilir bloklara dönüştürme
+- PWA kurulumu ve çevrimdışı statik uygulama desteği
 
-## Çalıştırma
+![Local CV Builder şablon galerisi](docs/images/readme-templates.png)
+
+## Gizlilik sınırı
+
+```mermaid
+flowchart LR
+  A["CV / PDF / JSON"] --> B["Tarayıcı içinde işleme"]
+  B --> C["IndexedDB"]
+  B --> D["PDF ve JSON indirme"]
+  B -. "CV içeriği gönderilmez" .-> E["Uygulama belge sunucusu"]
+```
+
+Uygulamanın kodu, fontları ve statik dosyaları barındırma sağlayıcısından
+indirilir. CV içeriği, içe aktarılan belge, PDF üretimi ve ATS kontrolü tarayıcıda
+kalır. E2E gizlilik sözleşmesi testi, sentetik bir CV işaretçisinin başka bir
+origin’e gönderilmediğini her pull request’te doğrular.
+
+Daha ayrıntılı açıklama: [Gizlilik sayfası](https://cvbuilder.dnzilkay.com/privacy)
+ve [SECURITY.md](SECURITY.md).
+
+## Yerelde çalıştırma
+
+Gereksinim: Node.js 24 ve npm.
 
 ```bash
-npm install
+git clone https://github.com/dnzilkay/local-cv-builder.git
+cd local-cv-builder
+npm ci
 npm run dev
 ```
 
-`predev` adımı `scripts/build-fonts.mjs` betiğini çalıştırır: Fontsource paketlerindeki
-woff2 alt kümelerini `public/fonts/` altına kopyalar ve PDF'e gömmek için TTF
-karşılıklarını üretir. Bu çıktı sürüm denetimine girmez, her kurulumda yeniden üretilir.
+Uygulama `http://localhost:3000` adresinde açılır. `predev` adımı
+`scripts/build-fonts.mjs` betiğini çalıştırarak Fontsource paketlerinden önizleme
+için WOFF2, PDF gömme için TTF dosyalarını üretir. Bu çıktılar sürüm denetimine
+girmez.
 
-Kalite kontrolleri:
-
-```bash
-npm test && npm run typecheck && npm run lint && npm run build
-```
-
-Uzun içeriğin önizlemeden indirilen PDF'in metin katmanına eksiksiz geçtiğini
-Chromium ile uçtan uca doğrulamak için:
+## Kalite kontrolleri
 
 ```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+
 npx playwright install chromium
 npm run test:e2e
 ```
+
+GitHub Actions branch protection için kullanılabilecek iki ayrı check üretir:
+
+- **Typecheck, lint, unit tests and build**
+- **E2E (Chromium)** — hata durumunda screenshot, video, trace ve HTML raporu
+  artifact olarak saklanır.
 
 `template-quality-matrix.spec.ts`, dört temel şablonu Türkçe/İngilizce,
 tek/çift sütun ve kısa/uzun içerik senaryolarında gerçek PDF'e dönüştürür. Önizleme
 ve PDF sayfa sayısının eşitliğini; boş sayfa, üst üste binme ve sayfa dışına taşan
 metin bulunmadığını otomatik doğrular.
 
-GitHub Actions, her push ve pull request'te kalite kontrollerini ve bu E2E akışını
-çalıştırır; başarısız E2E denemelerinde ekran görüntüsü, video ve trace raporunu
-artifact olarak saklar.
+Vercel deployment tamamlandığında ayrı smoke workflow’u public rotaları,
+canonical/OG metadata’yı, güvenlik başlıklarını, manifest ikonlarını, service
+worker’ı, sitemap ve robots çıktısını preview URL üzerinde doğrular.
+
+## Yayınlama
+
+Vercel, GitHub’a bağlandığında pull request’ler için preview, `main` için
+production deployment oluşturur. Başka bir sağlayıcı kullanılıyorsa canonical,
+sitemap, robots ve sosyal paylaşım URL’leri için `SITE_URL` tanımlanmalıdır:
+
+```bash
+SITE_URL=https://cv.example.com npm run build
+npm run start
+```
+
+Yayın sonrasında şu yanıtlar 200 dönmelidir:
+
+```text
+/
+/templates
+/privacy
+/robots.txt
+/sitemap.xml
+/manifest.webmanifest
+/llms.txt
+/llms-full.txt
+/opengraph-image
+/sw.js
+```
+
+Korumalı Vercel preview’larında smoke workflow için repository secret olarak
+`VERCEL_AUTOMATION_BYPASS_SECRET` eklenebilir.
 
 ## Mimari
 
-| Katman | Dosya | Sorumluluk |
+| Katman | Kaynak | Sorumluluk |
 | --- | --- | --- |
-| Veri modeli | `src/types/resume.ts` | Blok, tema, sayfa düzeni tipleri |
-| Doğrulama | `src/lib/resume-schema.ts`, `src/lib/migrate.ts` | Zod şeması ve v1 → v2 taşıma |
-| Yedekleme | `src/lib/backup.ts` | Sürümlü JSON dışa/içe aktarma ve sınır kontrolleri |
-| JSON Resume | `src/lib/json-resume.ts` | Standart alan eşleme, doğrulama ve kayıpsız uzantı |
-| Şablonlar | `src/lib/templates/presets.ts` | Hazır düzenler; kod değil veri |
-| Yerleşim | `src/lib/layout/atoms.ts` | Belgeyi bölünemez atomlara ayırır |
-| Sayfalama | `src/lib/layout/paginate.ts` | Saf, test edilebilir sayfa bölme |
-| Ölçüm | `src/components/preview/useResumeLayout.ts` | Gizli katmanda gerçek yükseklikleri okur |
-| PDF | `src/lib/pdf/` | Satır kutusu çıkarımı, font gömme, çizim |
-| ATS | `src/lib/ats.ts` | Ayrıştırılabilirlik, içerik ve ilan eşleşmesi |
+| Veri modeli | `src/types/resume.ts` | Blok, tema ve sayfa düzeni tipleri |
+| Doğrulama | `src/lib/resume-schema.ts`, `src/lib/migrate.ts` | Zod şeması ve geriye uyumlu taşıma |
+| Yerel veri | `src/lib/db.ts`, `src/lib/backup.ts` | IndexedDB, yedekleme ve geri yükleme |
+| JSON Resume | `src/lib/json-resume.ts` | Standart alan eşleme ve kayıpsız uzantı |
+| Şablonlar | `src/lib/templates/presets.ts` | Veri tabanlı hazır düzenler |
+| Yerleşim | `src/lib/layout/` | Atomlaştırma, ölçüm ve sayfalama |
+| PDF | `src/lib/pdf/` | Font gömme, satır kutuları ve çizim |
+| ATS | `src/lib/ats.ts` | PDF metin katmanı ve ilan eşleşmesi |
 
-Satır kırma kararı tarayıcıya bırakılır: aynı yazı tipiyle ölçülen satırlar PDF'e
-olduğu gibi yazıldığı için önizleme ile çıktı zamanla ayrışmaz. Sayfalama mantığı
-DOM'dan bağımsız saf bir fonksiyondur ve birim testlerle korunur.
-
-Hazır şablonlar da kod değil veridir: hepsi tek dosyada aynı `TemplatePackage`
-şeklini paylaşır ve testte şemadan geçirilir, dolayısıyla model değiştiğinde bakım
-tek yerde yapılır. Belge şeması genişlediğinde yeni alanlar varsayılan değerle
-tanımlanır; böylece daha önce kaydedilmiş belgeler doğrulamada elenmez.
+Önizleme ve PDF aynı tarayıcı satır ölçümlerini paylaşır. Sayfalama mantığı
+DOM’dan bağımsız saf fonksiyonlarda tutulur ve birim testlerle korunur.
 
 ### Yazı tipleri
 
-Inter, Carlito (Calibri metrik uyumlu) ve Source Serif 4 — üçü de SIL Open Font
-License 1.1. Önizleme woff2 alt kümesini kullanır (varyant başına ~25–35 KB),
-PDF'e ise aynı kaynaktan üretilen TTF gömülür ve yalnızca kullanılan glyph'ler
-alt kümelenir. Türkçe harfler iki alt kümeye dağıldığı için (`ı ç ö ü` latin,
-`ğ ş İ` latin-ext) her metin, harfleri kapsayan dosyaya göre parçalanarak yazılır;
-bu ayrım `src/lib/pdf/font-set.ts` içinde kapsüllenmiştir.
+Inter, Carlito ve Source Serif 4 SIL Open Font License 1.1 ile gelir. Önizleme
+WOFF2 alt kümelerini, PDF ise aynı kaynaktan üretilen TTF dosyalarını kullanır.
+Türkçe `latin` ve `latin-ext` glyph ayrımı `src/lib/pdf/font-set.ts` içinde
+kapsüllenmiştir.
 
-## Gizlilik ve güvenlik
+## Katkı ve güvenlik
 
-Belgeler bu tarayıcının IndexedDB alanında kalır; tercihler dışında
-`localStorage` kullanılmaz.
+- Katkı akışı: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Güvenlik bildirimi: [SECURITY.md](SECURITY.md)
+- Değişiklik geçmişi: [CHANGELOG.md](CHANGELOG.md)
+- Üçüncü taraf bildirimleri: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+
+Issue, test, fixture ve ekran görüntülerinde gerçek CV veya kişisel veri
+kullanmayın.
 
 ## Lisans
 
-Kaynak kod MIT ([LICENSE](LICENSE)). Paketlenen yazı tipleri OFL-1.1 ile gelir;
-lisans metinleri font üretimi sırasında `public/fonts/` altına yazılır.
+Kaynak kod [MIT](LICENSE) lisanslıdır. Fontlar ve PDF.js worker bildirimleri
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) içinde açıklanır.

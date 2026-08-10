@@ -19,12 +19,33 @@ export type AtomRender =
   | { type: "header" }
   /** Başlıktan ayrılıp yan sütunun tepesine alınan portre. */
   | { type: "portrait" }
-  | { type: "blockHeading"; title: string }
+  /** Yan sütundaki portreden sonra akan iletişim bilgileri. */
+  | { type: "contacts" }
+  | {
+      type: "blockHeading";
+      title: string;
+      icon?: "profile" | "experience" | "skills" | "languages" | "certificate" | "education";
+    }
   | { type: "paragraph"; text: string }
-  | { type: "timelineHead"; item: TimelineItem }
+  | {
+      type: "timelineHead";
+      item: TimelineItem;
+      entryOrder?: "titleFirst" | "organizationFirst" | "titleOrganizationInline" | "organizationTitleInline";
+    }
   | { type: "timelineBullet"; text: string; itemId: string; continuation?: boolean }
-  | { type: "tagGroup"; group: TagGroup }
-  | { type: "pair"; pair: PairItem }
+  | {
+      type: "tagGroup";
+      group: TagGroup;
+      style?: "inline" | "pill" | "outline" | "grid" | "list" | "stacked";
+      columns?: 1 | 2 | 3;
+    }
+  | { type: "pair"; pair: PairItem; style?: "text" | "meter" | "dots" | "list" | "stacked" | "colon" | "plain" | "pill" }
+  | {
+      type: "pairRow";
+      items: PairItem[];
+      columns: 2 | 3;
+      style?: "text" | "meter" | "dots" | "list" | "stacked" | "colon" | "plain" | "pill";
+    }
   | { type: "bullet"; text: string; continuation?: boolean }
   | { type: "achievementRow"; items: AchievementItem[]; columns: number };
 
@@ -73,13 +94,18 @@ function sameAtomRender(previous: AtomRender, next: AtomRender) {
   switch (previous.type) {
     case "header":
     case "portrait":
+    case "contacts":
       return true;
     case "blockHeading":
-      return next.type === "blockHeading" && previous.title === next.title;
+      return next.type === "blockHeading" && previous.title === next.title && previous.icon === next.icon;
     case "paragraph":
       return next.type === "paragraph" && previous.text === next.text;
     case "timelineHead":
-      return next.type === "timelineHead" && previous.item === next.item;
+      return (
+        next.type === "timelineHead" &&
+        previous.item === next.item &&
+        previous.entryOrder === next.entryOrder
+      );
     case "timelineBullet":
       return (
         next.type === "timelineBullet" &&
@@ -88,9 +114,22 @@ function sameAtomRender(previous: AtomRender, next: AtomRender) {
         previous.continuation === next.continuation
       );
     case "tagGroup":
-      return next.type === "tagGroup" && previous.group === next.group;
+      return (
+        next.type === "tagGroup" &&
+        previous.group === next.group &&
+        previous.style === next.style &&
+        previous.columns === next.columns
+      );
     case "pair":
-      return next.type === "pair" && previous.pair === next.pair;
+      return next.type === "pair" && previous.pair === next.pair && previous.style === next.style;
+    case "pairRow":
+      return (
+        next.type === "pairRow" &&
+        previous.columns === next.columns &&
+        previous.style === next.style &&
+        previous.items.length === next.items.length &&
+        previous.items.every((item, index) => item === next.items[index])
+      );
     case "bullet":
       return (
         next.type === "bullet" &&
@@ -105,6 +144,8 @@ function sameAtomRender(previous: AtomRender, next: AtomRender) {
         previous.items.every((item, index) => item === next.items[index])
       );
   }
+
+  return false;
 }
 
 /** Yalnızca sayfa arasında güvenle bölünebilen düz metin atomlarının kaynağını verir. */
@@ -167,6 +208,7 @@ function fragmentRender(render: AtomRender, text: string, continuation: boolean)
 
 const HEADER_ATOM_ID = "__header";
 const PORTRAIT_ATOM_ID = "__portrait";
+const CONTACTS_ATOM_ID = "__contacts";
 
 /**
  * Portre başlıktan çıkıp yan sütuna taşınıyor mu? Tek sütunlu düzende yan sütun
@@ -216,6 +258,17 @@ export function buildAtoms(document: ResumeDocument): LayoutAtom[] {
       headingSize: document.theme.baseFontSize * document.theme.headingScale,
       render: { type: "portrait" },
     });
+    atoms.push({
+      id: CONTACTS_ATOM_ID,
+      blockId: HEADER_ATOM_ID,
+      column: "side",
+      spaceBefore: 0,
+      keepWithNext: true,
+      breakBefore: false,
+      fontSize: document.theme.baseFontSize,
+      headingSize: document.theme.baseFontSize * document.theme.headingScale,
+      render: { type: "contacts" },
+    });
   }
 
   for (const block of document.blocks) {
@@ -255,7 +308,7 @@ function blockAtoms(block: ResumeBlock, document: ResumeDocument): LayoutAtom[] 
   };
 
   if (showHeading) {
-    push("heading", { type: "blockHeading", title: block.title }, {
+    push("heading", { type: "blockHeading", title: block.title, icon: block.style.headingIcon }, {
       spaceBefore: sectionGap,
       keepWithNext: true,
     });
@@ -297,7 +350,7 @@ function blockAtoms(block: ResumeBlock, document: ResumeDocument): LayoutAtom[] 
         const hasHighlights = item.highlights.some((line) => line.trim().length > 0);
         push(
           `${item.id}:head`,
-          { type: "timelineHead", item },
+          { type: "timelineHead", item, entryOrder: block.style.entryOrder },
           { spaceBefore: bodySpace(), keepWithNext: hasHighlights || Boolean(item.description.trim()) },
         );
         if (item.description.trim()) {
@@ -321,15 +374,33 @@ function blockAtoms(block: ResumeBlock, document: ResumeDocument): LayoutAtom[] 
     case "tags": {
       content.groups.forEach((group) => {
         if (!group.label.trim() && group.tags.length === 0) return;
-        push(group.id, { type: "tagGroup", group }, { spaceBefore: bodySpace() });
+        push(
+          group.id,
+          { type: "tagGroup", group, style: block.style.tagStyle, columns: block.style.columns },
+          { spaceBefore: bodySpace() },
+        );
       });
       break;
     }
     case "pairs": {
-      content.pairs.forEach((pair) => {
-        if (!pair.name.trim() && !pair.detail.trim()) return;
-        push(pair.id, { type: "pair", pair }, { spaceBefore: bodySpace() });
-      });
+      const filled = content.pairs.filter((pair) => pair.name.trim() || pair.detail.trim());
+      const columns = block.style.columns === 2 || block.style.columns === 3
+        ? block.style.columns
+        : 1;
+      if (columns === 2 || columns === 3) {
+        for (let index = 0; index < filled.length; index += columns) {
+          const items = filled.slice(index, index + columns);
+          push(
+            `pair-row-${index / columns}`,
+            { type: "pairRow", items, columns, style: block.style.pairStyle },
+            { spaceBefore: bodySpace() },
+          );
+        }
+      } else {
+        filled.forEach((pair) => {
+          push(pair.id, { type: "pair", pair, style: block.style.pairStyle }, { spaceBefore: bodySpace() });
+        });
+      }
       break;
     }
     case "bullets": {
@@ -348,7 +419,7 @@ function blockAtoms(block: ResumeBlock, document: ResumeDocument): LayoutAtom[] 
        */
       const filled = content.items.filter((item) => item.title.trim() || item.text.trim());
       // Yan sütun dar olduğu için ızgara oraya taşınırsa tek sütuna iner.
-      const columns = column === "side" ? 1 : content.columns;
+      const columns = column === "side" ? 1 : block.style.columns ?? content.columns;
       for (let index = 0; index < filled.length; index += columns) {
         const row = filled.slice(index, index + columns);
         push(

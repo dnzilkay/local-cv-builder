@@ -5,7 +5,7 @@ test("İngilizce tercihini ana sayfadan editöre kadar korur", async ({ page }) 
 
   await page.getByRole("button", { name: "EN", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Build a strong resume. Keep control of it.");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Make your resume stand out. Keep your data with you.");
 
   await page.locator("header").getByRole("link", { name: "My resumes" }).click();
   await expect(page).toHaveURL(/\/resumes$/);
@@ -32,4 +32,16 @@ test("İngilizce tercihini ana sayfadan editöre kadar korur", async ({ page }) 
   await page.getByLabel("Document and interface language").selectOption("tr");
   await expect(page.getByRole("button", { name: "PDF indir" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "tr");
+});
+
+test("İngilizce ana sayfadaki yeni CV eylemi İngilizce editörü açar", async ({ page }) => {
+  await page.goto("/");
+
+  await page.getByRole("button", { name: "EN", exact: true }).click();
+  await page.getByRole("button", { name: "Create a new resume" }).first().click();
+
+  await expect(page).toHaveURL(/\/builder\/[^/]+$/);
+  await expect(page).not.toHaveURL(/\/builder\/wizard\//);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("button", { name: "Download PDF" })).toBeVisible();
 });

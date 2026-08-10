@@ -1,0 +1,54 @@
+name: Deployment smoke
+
+on:
+  repository_dispatch:
+    types:
+      - vercel.deployment.success
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Preview veya production URL'si
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deployment-smoke-${{ github.event.client_payload.url || inputs.base_url }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Preview smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run deployment smoke tests
+        run: npx playwright test e2e/preview-smoke.spec.ts
+        env:
+          DEPLOYMENT_SMOKE: "1"
+          PLAYWRIGHT_BASE_URL: ${{ github.event.client_payload.url || inputs.base_url }}
+          EXPECTED_SITE_URL: https://cvbuilder.dnzilkay.com
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      - name: Upload Playwright diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployment-smoke-${{ github.run_id }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14

@@ -108,6 +108,19 @@ export async function exportResumePdf({
         height,
         color: rgb(bandColorHeader.r, bandColorHeader.g, bandColorHeader.b),
       });
+      if (document.theme.headerPattern === "diagonal") {
+        const bottom = geometry.height - height;
+        const slant = height * 0.55;
+        for (let x = -slant; x < geometry.width; x += 30) {
+          page.drawLine({
+            start: { x, y: geometry.height },
+            end: { x: x + slant, y: bottom },
+            thickness: 16,
+            color: rgb(0, 0, 0),
+            opacity: 0.24,
+          });
+        }
+      }
     }
 
     // Yan sütun şeridi her sayfada, diğer her şeyin altına çizilir.

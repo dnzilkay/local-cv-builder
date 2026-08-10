@@ -56,6 +56,18 @@ describe("buildAtoms", () => {
     expect(atoms.some((atom) => atom.column === "full")).toBe(false);
   });
 
+  it("başlık yan sütuna alınabilir", () => {
+    const document = createSampleDocument("tr");
+    document.page = { ...document.page, columns: 2 };
+    document.header = { ...document.header, column: "side" };
+    document.blocks = document.blocks.map((block) => ({ ...block, column: "main" as const }));
+
+    const atoms = buildAtoms(document);
+    expect(atoms[0].render.type).toBe("header");
+    expect(atoms[0].column).toBe("side");
+    expect(atoms.some((atom) => atom.column === "full")).toBe(false);
+  });
+
   it("tek sütunlu düzende başlığın sütun tercihi yok sayılır", () => {
     const document = createSampleDocument("tr");
     document.header = { ...document.header, column: "main" };
@@ -66,6 +78,43 @@ describe("buildAtoms", () => {
     const document = createSampleDocument("tr");
     document.blocks = document.blocks.map((block) => ({ ...block, column: "side" as const }));
     expect(buildAtoms(document).every((atom) => atom.column === "full")).toBe(true);
+  });
+
+  it("iki sütun seçilen seviye kayıtlarını ikişerli satır atomlarına dönüştürür", () => {
+    const document = createBlankDocument("tr");
+    const block = createBlock("pairs", "Yetkinlikler");
+    block.style = { columns: 2 };
+    block.content = {
+      kind: "pairs",
+      pairs: [
+        { id: "p1", name: "Ürün stratejisi", detail: "5/5", meta: "", url: "" },
+        { id: "p2", name: "Veri analizi", detail: "4/5", meta: "", url: "" },
+        { id: "p3", name: "Sunum", detail: "5/5", meta: "", url: "" },
+      ],
+    };
+    document.blocks = [block];
+
+    const rows = buildAtoms(document).filter((atom) => atom.render.type === "pairRow");
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.render.type === "pairRow" ? row.render.items.length : 0)).toEqual([2, 1]);
+  });
+
+  it("üç sütun seçilen çift kayıtlarını üçerli satır atomlarına dönüştürür", () => {
+    const document = createBlankDocument("tr");
+    const block = createBlock("pairs", "Diller");
+    block.style = { columns: 3, pairStyle: "stacked" };
+    block.content = {
+      kind: "pairs",
+      pairs: [
+        { id: "l1", name: "Türkçe", detail: "Ana dil", meta: "", url: "" },
+        { id: "l2", name: "İngilizce", detail: "İleri", meta: "", url: "" },
+        { id: "l3", name: "Almanca", detail: "Başlangıç", meta: "", url: "" },
+      ],
+    };
+    document.blocks = [block];
+
+    const row = buildAtoms(document).find((atom) => atom.render.type === "pairRow");
+    expect(row?.render).toMatchObject({ type: "pairRow", columns: 3, style: "stacked" });
   });
 
   it("yan sütuna alınan portre o sütunun ilk atomudur", () => {
@@ -79,6 +128,19 @@ describe("buildAtoms", () => {
     const atoms = buildAtoms(document);
     const sideAtoms = atoms.filter((atom) => atom.column === "side");
     expect(sideAtoms[0].render.type).toBe("portrait");
+  });
+
+  it("yan sütun başlığında iletişimi portreden sonra akıtır", () => {
+    const document = createSampleDocument("tr");
+    document.page = { ...document.page, columns: 2 };
+    document.header = {
+      ...document.header,
+      column: "side",
+      photo: { dataUrl: PORTRAIT_DATA_URL, shape: "portrait", size: 30, position: "side" },
+    };
+
+    const sideAtoms = buildAtoms(document).filter((atom) => atom.column === "side");
+    expect(sideAtoms.slice(0, 3).map((atom) => atom.render.type)).toEqual(["header", "portrait", "contacts"]);
   });
 
   it("portre yalnızca taşınabildiğinde ayrı atom olur", () => {
