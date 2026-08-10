@@ -11,9 +11,11 @@ sayfa düzeni ve tipografi tek tek ayarlanabilir, önizleme ile PDF birebir ayn�
   birine dönüştürülür (serbest metin, zaman çizelgesi, etiket grupları, ad–detay
   listesi, madde listesi). Fare, dokunmatik veya kalemle sıralama yapılabilir; klavye
   düğmeleri alternatif olarak kalır. Tip değiştirilirse mevcut metin en yakın alana taşınır.
-- **On hazır şablon.** Galeri altı fotoğrafsız ve dört fotoğraflı görünüm olarak
-  ayrılır. Şablon uygulamak yazılan metni veya bölüm sırasını değiştirmez;
-  yalnızca görünümü ve sütun dağılımını günceller ve tek adımda geri alınır.
+- **Dört güçlü temel şablon.** ATS Sade, Modern, Kurumsal ve Klasik; yalnızca renk
+  varyantları değil, farklı başvuru ve yerleşim kararlarıdır. Galeri her şablonun
+  ATS güven düzeyini, önerilen kullanımını, tek/çift sütun yapısını ve gerçek CV
+  verisiyle ölçülmüş sayfa sayısını gösterir. Şablon uygulamak metni veya bölüm
+  sırasını değiştirmez; yalnızca görünümü ve sütun dağılımını günceller.
 - **İsteğe bağlı portre.** Başlık alanına fotoğraf eklenebilir (daire/yuvarlak/kare,
   sol veya sağ, boyutu ayarlanır). Görsel kareye kırpılıp küçültülerek belgeye gömülür,
   PDF'e gerçek görsel olarak yazılır ve ATS panelinde hangi ülkelerde önerilmediği
@@ -69,6 +71,11 @@ Chromium ile uçtan uca doğrulamak için:
 npx playwright install chromium
 npm run test:e2e
 ```
+
+`template-quality-matrix.spec.ts`, dört temel şablonu Türkçe/İngilizce,
+tek/çift sütun ve kısa/uzun içerik senaryolarında gerçek PDF'e dönüştürür. Önizleme
+ve PDF sayfa sayısının eşitliğini; boş sayfa, üst üste binme ve sayfa dışına taşan
+metin bulunmadığını otomatik doğrular.
 
 GitHub Actions, her push ve pull request'te kalite kontrollerini ve bu E2E akışını
 çalıştırır; başarısız E2E denemelerinde ekran görüntüsü, video ve trace raporunu

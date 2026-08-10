@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createSampleDocument } from "@/lib/defaults";
 import { applyTemplate } from "@/lib/packages";
 import { templatePackageSchema } from "@/lib/resume-schema";
-import { allTemplates, experimentalTemplates, findTemplate } from "@/lib/templates/presets";
+import { allTemplates, findTemplate, templateQuality } from "@/lib/templates/presets";
 
 describe("hazır şablonlar", () => {
   it("her şablon güncel şemadan geçer", () => {
@@ -20,6 +20,31 @@ describe("hazır şablonlar", () => {
     const tr = allTemplates("tr");
     expect(new Set(tr.map((template) => template.id)).size).toBe(tr.length);
     expect(allTemplates("en").map((template) => template.id)).toEqual(tr.map((template) => template.id));
+  });
+
+  it("galeriyi dört farklı kullanım kararıyla sınırlar", () => {
+    const templates = allTemplates("tr");
+    expect(templates).toHaveLength(4);
+    expect(templates.filter((template) => template.page.columns === 1)).toHaveLength(3);
+    expect(templates.filter((template) => template.page.columns === 2)).toHaveLength(1);
+    expect(templates.map((template) => template.id)).toEqual([
+      "ats-single",
+      "modern",
+      "corporate",
+      "serif-classic",
+    ]);
+  });
+
+  it("her şablon iki dilde ATS ve kullanım amacı açıklaması taşır", () => {
+    for (const locale of ["tr", "en"] as const) {
+      for (const template of allTemplates(locale)) {
+        const quality = templateQuality(locale, template.id);
+        expect(quality?.purpose.length).toBeGreaterThan(20);
+        expect(quality?.note.length).toBeGreaterThan(20);
+      }
+    }
+    expect(templateQuality("tr", "ats-single")?.ats).toBe("maximum");
+    expect(templateQuality("en", "corporate")?.ats).toBe("balanced");
   });
 
   it("koyu yan şeritte metin rengi tanımlanır", () => {
@@ -87,11 +112,12 @@ describe("hazır şablonlar", () => {
     expect(applied.blocks.every((block) => block.column !== "full")).toBe(true);
   });
 
-  it("fotoğraflı şablon, görsel olmadan da yerleşimi belgeye taşır", () => {
+  it("portre yerleşimi eklenen bir şablon, görsel olmadan da yerleşimi belgeye taşır", () => {
     const document = createSampleDocument("tr");
     expect(document.header.photo).toBeNull();
 
-    const template = findTemplate("tr", "photo-modern")!;
+    const template = structuredClone(findTemplate("tr", "modern")!);
+    template.header.photo = { shape: "circle", size: 26, position: "right" };
     const applied = applyTemplate(document, template);
 
     // Görsel uydurulmaz ama şablonun öngördüğü ölçüler saklanır; kullanıcı
@@ -112,12 +138,14 @@ describe("hazır şablonlar", () => {
     expect(applied.header.photo?.size).toBe(20);
   });
 
-  it("fotoğraflı şablon, mevcut portrenin yerleşimini günceller ama görseli korur", () => {
+  it("portre yerleşimi eklenen şablon, mevcut görseli korur", () => {
     const document = createSampleDocument("tr");
     const dataUrl = "data:image/jpeg;base64,AAAA";
     document.header.photo = { dataUrl, shape: "square", size: 20, position: "right" };
 
-    const applied = applyTemplate(document, findTemplate("tr", "photo-modern")!);
+    const template = structuredClone(findTemplate("tr", "modern")!);
+    template.header.photo = { shape: "circle", size: 26, position: "right" };
+    const applied = applyTemplate(document, template);
     expect(applied.header.photo?.dataUrl).toBe(dataUrl);
     expect(applied.header.photo?.shape).toBe("circle");
     expect(applied.header.photo?.position).toBe("right");
@@ -126,15 +154,4 @@ describe("hazır şablonlar", () => {
   it("bilinmeyen kimlik için null döner", () => {
     expect(findTemplate("tr", "yok-boyle-sablon")).toBeNull();
   });
-
-  it("deneysel şablonlar (experimentalTemplates) şemadan geçer ve findTemplate ile erişilir", () => {
-    const exp = experimentalTemplates("tr");
-    expect(exp).toHaveLength(9);
-    for (const template of exp) {
-      const parsed = templatePackageSchema.safeParse(template);
-      expect(parsed.success, `exp/${template.id}: ${parsed.error?.message ?? ""}`).toBe(true);
-      expect(findTemplate("tr", template.id)).not.toBeNull();
-    }
-  });
 });
-
