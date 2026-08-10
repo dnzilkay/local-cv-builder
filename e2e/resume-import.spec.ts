@@ -48,7 +48,7 @@ test("CV dosyasını dış servise göndermeden inceleyip düzenlenebilir belgey
   await dialog.getByRole("checkbox", { name: /Yetkinlikler/ }).uncheck();
 
   await dialog.getByRole("button", { name: "Şablon seç →" }).click();
-  await expect(dialog.getByText("Gri Portre", { exact: true }).last()).toBeVisible();
+  await expect(dialog.getByText("ATS Sade", { exact: true }).last()).toBeVisible();
   await dialog.getByRole("button", { name: "CV’yi oluştur" }).click();
   await expect(page).toHaveURL(/\/builder\/[^/]+$/);
   await expect(page.locator(".editor-title strong")).toHaveText("Ada Yılmaz Demir CV");

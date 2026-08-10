@@ -41,7 +41,7 @@
 ## Öne çıkanlar
 
 - Serbest metin, zaman çizelgesi, etiket, ad–detay ve madde listesi blokları
-- Hazır şablon galerisi ve portre destekli düzenler
+- ATS Sade, Modern, Kurumsal ve Klasik olmak üzere kalite matrisiyle ölçülen dört temel şablon
 - Portre kırpma, konumlandırma ve PDF’e gerçek görsel olarak gömme
 - Tek/çift sütun, renk, yazı tipi, yoğunluk ve blok bazlı görünüm ayarları
 - Uzun içerik için ölçülmüş sayfalama ve “hedefe sığdır” yardımı
@@ -104,6 +104,11 @@ GitHub Actions branch protection için kullanılabilecek iki ayrı check üretir
 - **Typecheck, lint, unit tests and build**
 - **E2E (Chromium)** — hata durumunda screenshot, video, trace ve HTML raporu
   artifact olarak saklanır.
+
+`template-quality-matrix.spec.ts`, dört temel şablonu Türkçe/İngilizce,
+tek/çift sütun ve kısa/uzun içerik senaryolarında gerçek PDF'e dönüştürür. Önizleme
+ve PDF sayfa sayısının eşitliğini; boş sayfa, üst üste binme ve sayfa dışına taşan
+metin bulunmadığını otomatik doğrular.
 
 Vercel deployment tamamlandığında ayrı smoke workflow’u public rotaları,
 canonical/OG metadata’yı, güvenlik başlıklarını, manifest ikonlarını, service

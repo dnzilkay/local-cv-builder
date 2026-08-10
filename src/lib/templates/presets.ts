@@ -1,1502 +1,232 @@
 import { defaultPage, defaultTheme } from "@/lib/defaults";
-import type { Locale, TemplatePackage } from "@/types/resume";
+import type { BlockKind, ColumnSlot, Locale, TemplatePackage } from "@/types/resume";
 
-const portraitCopy = {
-  tr: {
-    name: "Gri Portre",
-    description: "Açık gri portre bandı, serif tipografi ve solda tarih akışıyla klasik bir düzen.",
-    summary: "Profesyonel Özet",
-    experience: "Deneyim",
-    education: "Eğitim",
-    skills: "Yetkinlikler",
-    languages: "Diller",
-  },
-  en: {
-    name: "Soft Gray Portrait",
-    description: "A classic layout with a soft gray portrait band, serif typography and a left date rail.",
-    summary: "Professional Summary",
-    experience: "Professional Experience",
-    education: "Education",
-    skills: "Skills",
-    languages: "Languages",
-  },
-} as const;
+/**
+ * Hazır şablonlar kod değil veri olarak tutulur. Meslek veya kariyer aşaması
+ * şablon adına dönüştürülmez; bölümler kullanıcı tarafından serbestçe
+ * sıralanabilir. Blok iskeleti yalnızca önizleme ve ilk sütun dağılımı içindir.
+ */
+type OutlineEntry = {
+  tr: string;
+  en: string;
+  kind: BlockKind;
+  column?: ColumnSlot;
+  style?: TemplatePackage["blockOutline"][number]["style"];
+};
 
-function softGrayPortrait(locale: Locale): TemplatePackage {
-  const text = portraitCopy[locale];
-
-  return {
-    id: "soft-gray-portrait",
-    name: text.name,
-    description: text.description,
-    theme: {
-      ...defaultTheme,
-      fontId: "source-serif-4",
-      baseFontSize: 9.5,
-      lineHeight: 1.28,
-      headingScale: 1.12,
-      sectionGap: 15,
-      itemGap: 6,
-      accent: "#4c4d4b",
-      textColor: "#454643",
-      mutedColor: "#60615e",
-      headingStyle: "plain",
-      headingAlign: "center",
-      headingBackground: true,
-      headingBackgroundColor: "#f0f1ef",
-      headingBackgroundTextColor: "#454643",
-      bulletChar: "•",
-      dateAlign: "left",
-      headerBand: "#e3e5e2",
-      headerBandTextColor: "#454643",
-      contactLayout: "grid",
-      tagStyle: "grid",
-      pairStyle: "dots",
-      entryOrder: "organizationFirst",
-      organizationColored: false,
-    },
-    page: {
-      ...defaultPage,
-      margins: { top: 18, right: 18, bottom: 18, left: 18 },
-      columns: 1,
-      maxPages: 2,
-    },
-    header: {
-      align: "left",
-      nameSizeDelta: 9,
-      showHeadline: true,
-      headlineLayout: "below",
-      showContactIcons: true,
-      separator: "",
-      fields: [],
-      photo: { shape: "circle", size: 32, position: "left" },
-      column: "full",
-    },
-    blockOutline: [
-      { title: text.summary, kind: "text", column: "full", style: {} },
-      { title: text.experience, kind: "timeline", column: "full", style: {} },
-      { title: text.education, kind: "timeline", column: "full", style: {} },
-      { title: text.skills, kind: "tags", column: "full", style: {} },
-      { title: text.languages, kind: "pairs", column: "full", style: {} },
-    ],
+type PresetDefinition = {
+  id: string;
+  name: { tr: string; en: string };
+  description: { tr: string; en: string };
+  theme: Partial<TemplatePackage["theme"]>;
+  page: Partial<TemplatePackage["page"]>;
+  header: Partial<TemplatePackage["header"]>;
+  outline: OutlineEntry[];
+  quality: {
+    ats: "maximum" | "strong" | "balanced";
+    purpose: { tr: string; en: string };
+    note: { tr: string; en: string };
+    longContent: boolean;
   };
-}
+};
 
-const classicCopy = {
-  tr: {
-    name: "Klasik Çizgi",
-    description: "Fotoğrafsız serif başlık, güçlü bölüm çizgileri ve solda tarih rayıyla net bir düzen.",
-    profile: "Profil",
-    experience: "Profesyonel Deneyim",
-    education: "Eğitim",
-    skills: "Yetkinlikler",
-    languages: "Diller",
-    awards: "Ödüller",
-    quote: "Favori Alıntı",
+export type TemplateQuality = {
+  ats: PresetDefinition["quality"]["ats"];
+  purpose: string;
+  note: string;
+  longContent: boolean;
+};
+
+const SUMMARY: OutlineEntry = { tr: "Profesyonel Özet", en: "Professional Summary", kind: "text" };
+const EXPERIENCE: OutlineEntry = { tr: "Deneyim", en: "Experience", kind: "timeline" };
+const EDUCATION: OutlineEntry = { tr: "Eğitim", en: "Education", kind: "timeline" };
+const PROJECTS: OutlineEntry = { tr: "Projeler", en: "Projects", kind: "timeline" };
+const SKILLS: OutlineEntry = { tr: "Yetkinlikler", en: "Skills", kind: "tags" };
+const LANGUAGES: OutlineEntry = { tr: "Diller", en: "Languages", kind: "pairs" };
+const CERTIFICATES: OutlineEntry = { tr: "Sertifikalar", en: "Certifications", kind: "pairs" };
+
+const side = (entry: OutlineEntry): OutlineEntry => ({ ...entry, column: "side" });
+const main = (entry: OutlineEntry): OutlineEntry => ({ ...entry, column: "main" });
+
+const SINGLE_COLUMN = [SUMMARY, EXPERIENCE, EDUCATION, PROJECTS, SKILLS, LANGUAGES];
+const TWO_COLUMN = [
+  main(SUMMARY),
+  main(EXPERIENCE),
+  main(EDUCATION),
+  main(PROJECTS),
+  side(SKILLS),
+  side(LANGUAGES),
+  side(CERTIFICATES),
+];
+
+/*
+ * Galeri bilinçli olarak dört güçlü temelle sınırlıdır. Her şablon farklı bir
+ * kullanım kararı taşır; yalnızca renk veya küçük tipografi farklarıyla çoğalan
+ * varyantlar kullanıcıyı editördeki ayrıntı ayarlarına yönlendirir.
+ */
+const PRESETS: PresetDefinition[] = [
+  {
+    id: "ats-single",
+    name: { tr: "ATS Sade", en: "ATS Simple" },
+    description: {
+      tr: "En güvenli varsayılan. Tek sütun, ince çizgili başlıklar, süs yok.",
+      en: "The safest default. One column, hairline headings, no ornament.",
+    },
+    theme: {},
+    page: {},
+    header: {},
+    outline: SINGLE_COLUMN,
+    quality: {
+      ats: "maximum",
+      purpose: {
+        tr: "Başvuru sistemleri ve içerik yoğun CV'ler",
+        en: "Application systems and content-heavy resumes",
+      },
+      note: {
+        tr: "Tek sütunlu doğrusal okuma sırası, grafik seviye göstergesi yok.",
+        en: "Single-column reading order with no graphical proficiency meters.",
+      },
+      longContent: true,
+    },
   },
-  en: {
-    name: "Classic Rule",
-    description: "A clear layout with a photo-free serif header, strong section rules and a left date rail.",
-    profile: "Profile",
-    experience: "Professional Experience",
-    education: "Education",
-    skills: "Skills",
-    languages: "Languages",
-    awards: "Awards",
-    quote: "Favorite Quote",
-  },
-} as const;
-
-function classicRule(locale: Locale): TemplatePackage {
-  const text = classicCopy[locale];
-
-  return {
-    id: "classic-rule",
-    name: text.name,
-    description: text.description,
+  {
+    id: "modern",
+    name: { tr: "Modern", en: "Modern" },
+    description: {
+      tr: "Temiz tipografi, kontrollü vurgu rengi ve belirgin bölüm başlıkları.",
+      en: "Clean typography, controlled accent colour and distinctive section headings.",
+    },
     theme: {
-      ...defaultTheme,
-      fontId: "source-serif-4",
-      baseFontSize: 9.5,
-      lineHeight: 1.27,
-      headingScale: 1.14,
-      sectionGap: 12,
-      itemGap: 5,
-      accent: "#171717",
-      textColor: "#171717",
-      mutedColor: "#292929",
-      headingStyle: "underline",
-      headingAlign: "left",
-      headingBackground: false,
-      bulletChar: "•",
-      dateAlign: "left",
-      contactLayout: "grid",
-      tagStyle: "grid",
-      pairStyle: "dots",
-      entryOrder: "titleFirst",
-      organizationColored: false,
-      organizationItalic: true,
-    },
-    page: {
-      ...defaultPage,
-      margins: { top: 21, right: 20, bottom: 18, left: 20 },
-      columns: 1,
-      maxPages: 2,
-    },
-    header: {
-      align: "left",
-      nameSizeDelta: 11,
-      showHeadline: true,
-      headlineLayout: "inline",
-      showContactIcons: true,
-      separator: "",
-      fields: [],
-      photo: null,
-      column: "full",
-    },
-    blockOutline: [
-      { title: text.profile, kind: "text", column: "full", style: {} },
-      { title: text.experience, kind: "timeline", column: "full", style: {} },
-      { title: text.education, kind: "timeline", column: "full", style: {} },
-      { title: text.skills, kind: "pairs", column: "full", style: { columns: 2 } },
-      { title: text.skills, kind: "tags", column: "full", style: {} },
-      { title: text.languages, kind: "tags", column: "full", style: {} },
-      { title: text.awards, kind: "pairs", column: "full", style: {} },
-      { title: text.quote, kind: "text", column: "full", style: {} },
-    ],
-  };
-}
-
-const centeredCopy = {
-  tr: {
-    name: "Merkez Klasik",
-    description: "Ortalanmış serif başlık, sağ tarih akışı ve büyük harfli bölüm çizgileriyle kompakt düzen.",
-    summary: "Özet",
-    experience: "Profesyonel Deneyim",
-    education: "Eğitim",
-    skills: "Yetkinlikler",
-    languages: "Diller",
-    certificates: "Sertifikalar",
-  },
-  en: {
-    name: "Centered Classic",
-    description: "A compact layout with a centered serif header, right-side dates and uppercase section rules.",
-    summary: "Summary",
-    experience: "Professional Experience",
-    education: "Education",
-    skills: "Skills",
-    languages: "Languages",
-    certificates: "Certificates",
-  },
-} as const;
-
-function centeredClassic(locale: Locale): TemplatePackage {
-  const text = centeredCopy[locale];
-
-  return {
-    id: "centered-classic",
-    name: text.name,
-    description: text.description,
-    theme: {
-      ...defaultTheme,
-      fontId: "source-serif-4",
-      baseFontSize: 9.5,
-      lineHeight: 1.25,
-      headingScale: 1.18,
-      sectionGap: 11,
-      itemGap: 5,
-      accent: "#151515",
-      textColor: "#151515",
-      mutedColor: "#303030",
-      headingStyle: "caps-rule",
-      headingAlign: "left",
-      headingBackground: false,
-      bulletChar: "•",
-      dateAlign: "right",
-      timelineLocationAlign: "right",
-      contactLayout: "inline",
-      tagStyle: "inline",
-      pairStyle: "dots",
-      entryOrder: "titleFirst",
-      organizationColored: false,
-      organizationItalic: true,
-    },
-    page: {
-      ...defaultPage,
-      margins: { top: 18, right: 22, bottom: 18, left: 22 },
-      columns: 1,
-      maxPages: 2,
-    },
-    header: {
-      align: "center",
-      nameSizeDelta: 11,
-      showHeadline: true,
-      headlineLayout: "below",
-      showContactIcons: true,
-      separator: "",
-      fields: [],
-      photo: null,
-      column: "full",
-    },
-    blockOutline: [
-      { title: text.summary, kind: "text", column: "full", style: {} },
-      { title: text.experience, kind: "timeline", column: "full", style: {} },
-      { title: text.education, kind: "timeline", column: "full", style: {} },
-      { title: text.skills, kind: "tags", column: "full", style: { tagStyle: "list", columns: 1 } },
-      { title: text.languages, kind: "pairs", column: "full", style: { columns: 2 } },
-      { title: text.certificates, kind: "tags", column: "full", style: { tagStyle: "grid", columns: 3 } },
-    ],
-  };
-}
-
-const centeredListCopy = {
-  tr: {
-    name: "Merkez Liste",
-    description: "Ortalanmış başlık ve sağ tarih akışını iki sütunlu sade bölüm listeleriyle birleştirir.",
-    summary: "Özet",
-    experience: "Profesyonel Deneyim",
-    education: "Eğitim",
-    skills: "Yetkinlikler",
-    certificates: "Sertifikalar",
-    languages: "Diller",
-  },
-  en: {
-    name: "Centered Lists",
-    description: "Combines a centered header and right-side dates with clean two-column section lists.",
-    summary: "Summary",
-    experience: "Professional Experience",
-    education: "Education",
-    skills: "Skills",
-    certificates: "Certificates",
-    languages: "Languages",
-  },
-} as const;
-
-function centeredLists(locale: Locale): TemplatePackage {
-  const text = centeredListCopy[locale];
-
-  return {
-    id: "centered-lists",
-    name: text.name,
-    description: text.description,
-    theme: {
-      ...defaultTheme,
-      fontId: "source-serif-4",
-      baseFontSize: 9.5,
-      lineHeight: 1.24,
-      headingScale: 1.18,
-      sectionGap: 11,
-      itemGap: 5,
-      accent: "#151515",
-      textColor: "#151515",
-      mutedColor: "#303030",
-      headingStyle: "caps-rule",
-      headingAlign: "left",
-      headingBackground: false,
-      bulletChar: "•",
-      dateAlign: "right",
-      timelineLocationAlign: "right",
-      contactLayout: "inline",
-      tagStyle: "grid",
-      pairStyle: "list",
-      entryOrder: "titleFirst",
-      organizationColored: false,
-      organizationItalic: true,
-    },
-    page: {
-      ...defaultPage,
-      margins: { top: 18, right: 22, bottom: 18, left: 22 },
-      columns: 1,
-      maxPages: 2,
-    },
-    header: {
-      align: "center",
-      nameSizeDelta: 11,
-      showHeadline: true,
-      headlineLayout: "below",
-      showContactIcons: true,
-      separator: "",
-      fields: [],
-      photo: null,
-      column: "full",
-    },
-    blockOutline: [
-      { title: text.summary, kind: "text", column: "full", style: {} },
-      { title: text.experience, kind: "timeline", column: "full", style: {} },
-      { title: text.education, kind: "timeline", column: "full", style: {} },
-      { title: text.skills, kind: "tags", column: "full", style: { tagStyle: "grid", columns: 2 } },
-      { title: text.certificates, kind: "tags", column: "full", style: { tagStyle: "grid", columns: 2 } },
-      { title: text.certificates, kind: "pairs", column: "full", style: { columns: 2 } },
-      { title: text.languages, kind: "tags", column: "full", style: { tagStyle: "grid", columns: 2 } },
-      { title: text.languages, kind: "pairs", column: "full", style: { columns: 2 } },
-    ],
-  };
-}
-
-const blueCorporateCopy = {
-  tr: {
-    name: "Mavi Kurumsal",
-    description: "Mavi başlık hiyerarşisi, sağ tarih akışı ve düzenli çok sütunlu bölümlerle çağdaş görünüm.",
-    summary: "Özet",
-    experience: "Profesyonel Deneyim",
-    education: "Eğitim",
-    skills: "Yetkinlikler",
-    languages: "Diller",
-    certificates: "Sertifikalar",
-  },
-  en: {
-    name: "Blue Corporate",
-    description: "A contemporary layout with blue hierarchy, right-side dates and structured multi-column sections.",
-    summary: "Summary",
-    experience: "Professional Experience",
-    education: "Education",
-    skills: "Skills",
-    languages: "Languages",
-    certificates: "Certificates",
-  },
-} as const;
-
-function blueCorporate(locale: Locale): TemplatePackage {
-  const text = blueCorporateCopy[locale];
-
-  return {
-    id: "blue-corporate",
-    name: text.name,
-    description: text.description,
-    theme: {
-      ...defaultTheme,
-      fontId: "carlito",
-      baseFontSize: 10,
-      lineHeight: 1.24,
-      headingScale: 1.3,
-      headlineScale: 1.55,
-      sectionGap: 13,
-      itemGap: 6,
-      accent: "#365f7d",
-      textColor: "#171717",
-      mutedColor: "#333333",
-      headingStyle: "underline",
-      headingAlign: "left",
-      headingColored: true,
-      headingBackground: false,
-      headerColored: true,
-      bulletChar: "•",
-      dateAlign: "right",
-      timelineLocationAlign: "right",
-      contactLayout: "inline",
-      tagStyle: "grid",
-      pairStyle: "text",
-      entryOrder: "titleOrganizationInline",
-      organizationColored: false,
-      organizationItalic: false,
-    },
-    page: {
-      ...defaultPage,
-      margins: { top: 16, right: 16, bottom: 17, left: 16 },
-      columns: 1,
-      maxPages: 2,
-    },
-    header: {
-      align: "left",
-      nameSizeDelta: 11,
-      showHeadline: true,
-      headlineLayout: "below",
-      showContactIcons: true,
-      separator: "",
-      fields: [],
-      photo: null,
-      column: "full",
-    },
-    blockOutline: [
-      { title: text.summary, kind: "text", column: "full", style: {} },
-      { title: text.experience, kind: "timeline", column: "full", style: {} },
-      { title: text.education, kind: "timeline", column: "full", style: {} },
-      { title: text.skills, kind: "tags", column: "full", style: { tagStyle: "grid", columns: 2 } },
-      { title: text.languages, kind: "pairs", column: "full", style: { pairStyle: "stacked", columns: 3 } },
-      { title: text.certificates, kind: "tags", column: "full", style: { tagStyle: "grid", columns: 2 } },
-      { title: text.certificates, kind: "pairs", column: "full", style: { pairStyle: "list", columns: 2 } },
-    ],
-  };
-}
-
-const orangeSplitCopy = {
-  tr: {
-    name: "Turuncu İkili",
-    description: "Fotoğraflı tam başlık, turuncu ikonlar ve dolgusuz iki sütunlu editoryal düzen.",
-    summary: "Özet",
-    experience: "Profesyonel Deneyim",
-    skills: "Yetkinlikler",
-    languages: "Diller",
-    certificates: "Sertifikalar",
-    education: "Eğitim",
-  },
-  en: {
-    name: "Orange Split",
-    description: "An editorial two-column layout with a full portrait header, orange icons and no sidebar fill.",
-    summary: "Summary",
-    experience: "Professional Experience",
-    skills: "Skills",
-    languages: "Languages",
-    certificates: "Certificates",
-    education: "Education",
-  },
-} as const;
-
-function orangeSplit(locale: Locale): TemplatePackage {
-  const text = orangeSplitCopy[locale];
-
-  return {
-    id: "orange-split",
-    name: text.name,
-    description: text.description,
-    theme: {
-      ...defaultTheme,
-      fontId: "source-serif-4",
-      baseFontSize: 9.25,
-      lineHeight: 1.28,
-      headingScale: 1.18,
-      sectionGap: 13,
-      itemGap: 6,
-      accent: "#f59e0b",
-      textColor: "#171717",
-      mutedColor: "#292929",
-      headingStyle: "caps-rule",
-      headingAlign: "left",
-      headingColored: false,
-      headingBackground: false,
-      bulletChar: "•",
-      dateAlign: "below",
-      timelineLocationAlign: "left",
-      contactLayout: "grid3",
-      contactIconsColored: true,
-      sidebarSide: "left",
-      tagStyle: "stacked",
-      pairStyle: "plain",
-      entryOrder: "titleOrganizationInline",
-      organizationColored: false,
-      organizationItalic: false,
-    },
-    page: {
-      ...defaultPage,
-      margins: { top: 15, right: 14, bottom: 16, left: 14 },
-      columns: 2,
-      sideColumnRatio: 0.3,
-      columnGap: 8,
-      maxPages: 2,
-    },
-    header: {
-      align: "left",
-      nameSizeDelta: 11,
-      showHeadline: true,
-      headlineLayout: "inline",
-      showContactIcons: true,
-      separator: "",
-      fields: [],
-      photo: { shape: "circle", size: 25, position: "left" },
-      column: "full",
-    },
-    blockOutline: [
-      { title: text.summary, kind: "text", column: "side", style: { headingIcon: "profile" } },
-      {
-        title: text.experience,
-        kind: "timeline",
-        column: "main",
-        style: { headingIcon: "experience", entryOrder: "titleOrganizationInline" },
-      },
-      { title: text.skills, kind: "tags", column: "side", style: { headingIcon: "skills", tagStyle: "stacked" } },
-      {
-        title: text.languages,
-        kind: "pairs",
-        column: "side",
-        style: { headingIcon: "languages", pairStyle: "colon" },
-      },
-      {
-        title: text.certificates,
-        kind: "pairs",
-        column: "side",
-        style: { headingIcon: "certificate", pairStyle: "plain" },
-      },
-      {
-        title: text.certificates,
-        kind: "tags",
-        column: "side",
-        style: { headingIcon: "certificate", tagStyle: "stacked" },
-      },
-      {
-        title: text.education,
-        kind: "timeline",
-        column: "main",
-        style: { headingIcon: "education", entryOrder: "organizationTitleInline" },
-      },
-    ],
-  };
-}
-
-const greenSidebarCopy = {
-  tr: {
-    name: "Yeşil Yan Sütun",
-    description: "Başlık ve kişisel bölümleri koyu yeşil şeritte, kariyer geçmişini beyaz ana alanda toplar.",
-    summary: "Özet",
-    experience: "Profesyonel Deneyim",
-    skills: "Yetkinlikler",
-    languages: "Diller",
-    education: "Eğitim",
-    certificates: "Sertifikalar",
-  },
-  en: {
-    name: "Green Sidebar",
-    description: "Places the header and personal sections on a dark green rail, with career history on white.",
-    summary: "Summary",
-    experience: "Professional Experience",
-    skills: "Skills",
-    languages: "Languages",
-    education: "Education",
-    certificates: "Certificates",
-  },
-} as const;
-
-function greenSidebar(locale: Locale): TemplatePackage {
-  const text = greenSidebarCopy[locale];
-
-  return {
-    id: "green-sidebar",
-    name: text.name,
-    description: text.description,
-    theme: {
-      ...defaultTheme,
-      fontId: "source-serif-4",
-      baseFontSize: 9.4,
-      lineHeight: 1.3,
-      headingScale: 1.15,
-      headlineScale: 1.35,
-      headlineItalic: true,
-      sectionGap: 16,
-      itemGap: 7,
-      accent: "#3a5648",
-      textColor: "#344b40",
-      mutedColor: "#52665c",
-      headingStyle: "underline",
-      headingAlign: "left",
-      headingColored: false,
-      headingBackground: false,
-      bulletChar: "•",
-      dateAlign: "below",
-      timelineLocationAlign: "left",
-      contactLayout: "stacked",
-      sidebarBackground: "#365246",
-      sidebarSide: "left",
-      sidebarTextColor: "#f4f2eb",
-      tagStyle: "list",
-      pairStyle: "stacked",
-      entryOrder: "titleOrganizationInline",
-      organizationColored: false,
-      organizationItalic: false,
-    },
-    page: {
-      ...defaultPage,
-      margins: { top: 18, right: 18, bottom: 18, left: 18 },
-      columns: 2,
-      sideColumnRatio: 0.42,
-      columnGap: 13,
-      maxPages: 2,
-    },
-    header: {
-      align: "left",
-      nameSizeDelta: 10,
-      showHeadline: true,
-      headlineLayout: "below",
-      showContactIcons: true,
-      separator: "",
-      fields: [],
-      photo: null,
-      column: "side",
-    },
-    blockOutline: [
-      { title: text.summary, kind: "text", column: "side", style: {} },
-      {
-        title: text.experience,
-        kind: "timeline",
-        column: "main",
-        style: { entryOrder: "titleOrganizationInline" },
-      },
-      { title: text.skills, kind: "tags", column: "side", style: { tagStyle: "list" } },
-      { title: text.languages, kind: "pairs", column: "side", style: { pairStyle: "stacked" } },
-      {
-        title: text.education,
-        kind: "timeline",
-        column: "main",
-        style: { entryOrder: "titleOrganizationInline" },
-      },
-      { title: text.certificates, kind: "pairs", column: "main", style: { pairStyle: "list" } },
-      { title: text.certificates, kind: "tags", column: "main", style: { tagStyle: "list" } },
-    ],
-  };
-}
-
-const navyBannerCopy = {
-  tr: {
-    name: "Lacivert Bant",
-    description: "Tam genişlikte lacivert portre bandını, kısa bölüm çizgileri ve ferah tek sütunlu akışla birleştirir.",
-    summary: "Özet",
-    experience: "Profesyonel Deneyim",
-    education: "Eğitim",
-    skills: "Yetkinlikler",
-    languages: "Diller",
-  },
-  en: {
-    name: "Navy Banner",
-    description: "Combines a full-width navy portrait banner with short section rules and an airy single-column flow.",
-    summary: "Summary",
-    experience: "Professional Experience",
-    education: "Education",
-    skills: "Skills",
-    languages: "Languages",
-  },
-} as const;
-
-function navyBanner(locale: Locale): TemplatePackage {
-  const text = navyBannerCopy[locale];
-
-  return {
-    id: "navy-banner",
-    name: text.name,
-    description: text.description,
-    theme: {
-      ...defaultTheme,
-      fontId: "source-serif-4",
-      baseFontSize: 9.5,
-      lineHeight: 1.3,
-      headingScale: 1.15,
-      headlineScale: 1.2,
-      headlineItalic: true,
-      sectionGap: 17,
-      itemGap: 7,
-      accent: "#0b4b70",
-      textColor: "#171717",
-      mutedColor: "#303030",
-      headingStyle: "short-rule",
-      headingAlign: "left",
-      headingColored: true,
-      headingBackground: false,
-      bulletChar: "•",
-      dateAlign: "right",
-      timelineLocationAlign: "right",
-      contactLayout: "grid",
-      tagStyle: "grid",
-      pairStyle: "list",
-      entryOrder: "titleFirst",
-      organizationColored: false,
-      organizationItalic: true,
-      headerBand: "#084b70",
-      headerBandTextColor: "#ffffff",
-    },
-    page: {
-      ...defaultPage,
-      margins: { top: 16, right: 20, bottom: 18, left: 20 },
-      columns: 1,
-      maxPages: 2,
-    },
-    header: {
-      align: "left",
-      nameSizeDelta: 11,
-      showHeadline: true,
-      headlineLayout: "inline",
-      showContactIcons: true,
-      separator: "",
-      fields: [],
-      photo: { shape: "circle", size: 32, position: "right" },
-      column: "full",
-    },
-    blockOutline: [
-      { title: text.summary, kind: "text", column: "full", style: {} },
-      { title: text.experience, kind: "timeline", column: "full", style: {} },
-      { title: text.education, kind: "timeline", column: "full", style: {} },
-      { title: text.skills, kind: "tags", column: "full", style: { tagStyle: "grid", columns: 3 } },
-      { title: text.languages, kind: "pairs", column: "full", style: { pairStyle: "list", columns: 3 } },
-    ],
-  };
-}
-
-const navyIconsCopy = {
-  tr: {
-    name: "İkonlu Lacivert",
-    description: "Lacivert portre başlığını, ortalanmış ikonlu bölüm şeritleri ve solda tarih akışıyla tamamlar.",
-    summary: "Özet",
-    experience: "Profesyonel Deneyim",
-    education: "Eğitim",
-    skills: "Yetkinlikler",
-    languages: "Diller",
-    certificates: "Sertifikalar",
-  },
-  en: {
-    name: "Navy Icons",
-    description: "Pairs a navy portrait header with centered icon section bars and a left-hand date rail.",
-    summary: "Summary",
-    experience: "Professional Experience",
-    education: "Education",
-    skills: "Skills",
-    languages: "Languages",
-    certificates: "Certificates",
-  },
-} as const;
-
-function navyIcons(locale: Locale): TemplatePackage {
-  const text = navyIconsCopy[locale];
-
-  return {
-    id: "navy-icons",
-    name: text.name,
-    description: text.description,
-    theme: {
-      ...defaultTheme,
-      fontId: "source-serif-4",
-      baseFontSize: 9.4,
-      lineHeight: 1.28,
-      headingScale: 1.14,
-      headlineScale: 1.25,
-      headlineItalic: false,
-      sectionGap: 16,
-      itemGap: 7,
-      accent: "#1b3948",
-      textColor: "#2b2b2b",
-      mutedColor: "#444444",
-      headingStyle: "plain",
-      headingAlign: "center",
-      headingColored: false,
-      headingBackground: true,
-      headingBackgroundColor: "#eeeeee",
-      headingBackgroundTextColor: "#2b2b2b",
-      bulletChar: "•",
-      dateAlign: "left",
-      timelineLocationAlign: "left",
-      contactLayout: "grid",
-      tagStyle: "grid",
-      pairStyle: "dots",
-      entryOrder: "organizationFirst",
-      organizationColored: false,
-      organizationItalic: false,
-      headerBand: "#1a3948",
-      headerBandTextColor: "#ffffff",
-    },
-    page: {
-      ...defaultPage,
-      margins: { top: 17, right: 18, bottom: 18, left: 18 },
-      columns: 1,
-      maxPages: 2,
-    },
-    header: {
-      align: "left",
-      nameSizeDelta: 10,
-      showHeadline: true,
-      headlineLayout: "below",
-      showContactIcons: true,
-      separator: "",
-      fields: [],
-      photo: { shape: "circle", size: 29, position: "right" },
-      column: "full",
-    },
-    blockOutline: [
-      { title: text.summary, kind: "text", column: "full", style: { headingIcon: "profile" } },
-      {
-        title: text.experience,
-        kind: "timeline",
-        column: "full",
-        style: { headingIcon: "experience", entryOrder: "organizationFirst" },
-      },
-      {
-        title: text.education,
-        kind: "timeline",
-        column: "full",
-        style: { headingIcon: "education", entryOrder: "titleFirst" },
-      },
-      {
-        title: text.skills,
-        kind: "tags",
-        column: "full",
-        style: { headingIcon: "skills", tagStyle: "grid", columns: 3 },
-      },
-      {
-        title: text.languages,
-        kind: "pairs",
-        column: "full",
-        style: { headingIcon: "languages", pairStyle: "dots", columns: 2 },
-      },
-      {
-        title: text.certificates,
-        kind: "tags",
-        column: "full",
-        style: { headingIcon: "certificate", tagStyle: "grid", columns: 3 },
-      },
-      {
-        title: text.certificates,
-        kind: "pairs",
-        column: "full",
-        style: { headingIcon: "certificate", pairStyle: "list", columns: 3 },
-      },
-    ],
-  };
-}
-
-const plumPortraitCopy = {
-  tr: {
-    name: "Mürdüm Portre",
-    description: "Dikey portreyi ve kişisel bölümleri mürdüm yan şeritte, kariyer içeriğini ferah beyaz alanda toplar.",
-    summary: "Özet",
-    experience: "Profesyonel Deneyim",
-    education: "Eğitim",
-    skills: "Yetkinlikler",
-    languages: "Diller",
-    certificates: "Sertifikalar",
-  },
-  en: {
-    name: "Plum Portrait",
-    description: "Places a vertical portrait and personal sections on a plum rail, with career content on an airy white field.",
-    summary: "Summary",
-    experience: "Professional Experience",
-    education: "Education",
-    skills: "Skills",
-    languages: "Languages",
-    certificates: "Certificates",
-  },
-} as const;
-
-function plumPortrait(locale: Locale): TemplatePackage {
-  const text = plumPortraitCopy[locale];
-
-  return {
-    id: "plum-portrait",
-    name: text.name,
-    description: text.description,
-    theme: {
-      ...defaultTheme,
-      fontId: "carlito",
-      baseFontSize: 9.5,
-      lineHeight: 1.3,
-      headingScale: 1.28,
-      headlineScale: 1.45,
-      headlineItalic: false,
-      sectionGap: 17,
-      itemGap: 7,
-      accent: "#252525",
-      textColor: "#292929",
-      mutedColor: "#444444",
-      headingStyle: "caps-short-rule",
-      headingAlign: "left",
-      headingColored: false,
-      headingBackground: false,
-      bulletChar: "•",
-      dateAlign: "below",
-      timelineLocationAlign: "left",
-      contactLayout: "stacked",
-      sidebarBackground: "#6e3157",
-      sidebarSide: "left",
-      sidebarTextColor: "#ffffff",
-      tagStyle: "stacked",
-      pairStyle: "dots",
-      entryOrder: "organizationFirst",
-      organizationColored: false,
-      organizationItalic: false,
-    },
-    page: {
-      ...defaultPage,
-      margins: { top: 16, right: 17, bottom: 17, left: 16 },
-      columns: 2,
-      sideColumnRatio: 0.39,
-      columnGap: 13,
-      maxPages: 2,
-    },
-    header: {
-      align: "left",
-      nameSizeDelta: 12,
-      showHeadline: true,
-      headlineLayout: "below",
-      showContactIcons: true,
-      separator: "",
-      fields: [],
-      photo: { shape: "portrait", size: 37, position: "side" },
-      column: "side",
-    },
-    blockOutline: [
-      { title: text.summary, kind: "text", column: "side", style: {} },
-      {
-        title: text.experience,
-        kind: "timeline",
-        column: "main",
-        style: { entryOrder: "organizationFirst" },
-      },
-      {
-        title: text.education,
-        kind: "timeline",
-        column: "main",
-        style: { entryOrder: "titleFirst" },
-      },
-      {
-        title: text.skills,
-        kind: "pairs",
-        column: "main",
-        style: { pairStyle: "dots", columns: 1 },
-      },
-      {
-        title: text.skills,
-        kind: "tags",
-        column: "main",
-        style: { tagStyle: "stacked", columns: 1 },
-      },
-      {
-        title: text.languages,
-        kind: "pairs",
-        column: "side",
-        style: { pairStyle: "dots", columns: 1 },
-      },
-      {
-        title: text.certificates,
-        kind: "tags",
-        column: "main",
-        style: { tagStyle: "stacked", columns: 1 },
-      },
-      {
-        title: text.certificates,
-        kind: "pairs",
-        column: "main",
-        style: { pairStyle: "plain", columns: 1 },
-      },
-    ],
-  };
-}
-
-const texturedHeaderCopy = {
-  tr: {
-    name: "Dokulu Başlık",
-    description: "Koyu çapraz dokulu başlık bandını, kısa bölüm çizgileri ve siyah bilgi rozetleriyle birleştirir.",
-    profile: "Profil",
-    experience: "Profesyonel Deneyim",
-    education: "Eğitim",
-    certificates: "Sertifikalar",
-    languages: "Diller",
-    skills: "Yetkinlikler",
-  },
-  en: {
-    name: "Textured Header",
-    description: "Combines a dark diagonal header texture with short section rules and solid information badges.",
-    profile: "Profile",
-    experience: "Professional Experience",
-    education: "Education",
-    certificates: "Certificates",
-    languages: "Languages",
-    skills: "Skills",
-  },
-} as const;
-
-function texturedHeader(locale: Locale): TemplatePackage {
-  const text = texturedHeaderCopy[locale];
-
-  return {
-    id: "textured-header",
-    name: text.name,
-    description: text.description,
-    theme: {
-      ...defaultTheme,
-      fontId: "carlito",
-      baseFontSize: 9.5,
-      lineHeight: 1.32,
-      headingScale: 1.18,
-      headlineScale: 1.4,
-      headlineItalic: true,
-      sectionGap: 17,
-      itemGap: 7,
-      accent: "#090909",
-      textColor: "#171717",
-      mutedColor: "#333333",
-      headingStyle: "short-rule",
-      headingAlign: "left",
-      headingColored: false,
-      headingBackground: false,
-      bulletChar: "•",
-      dateAlign: "right",
-      timelineLocationAlign: "right",
-      contactLayout: "inline",
       tagStyle: "pill",
-      pairStyle: "pill",
-      entryOrder: "organizationTitleInline",
-      organizationColored: false,
-      organizationItalic: false,
-      headerBand: "#173f40",
-      headerBandTextColor: "#ffffff",
-      headerPattern: "diagonal",
-    },
-    page: {
-      ...defaultPage,
-      margins: { top: 18, right: 24, bottom: 18, left: 24 },
-      columns: 1,
-      maxPages: 2,
-    },
-    header: {
-      align: "left",
-      nameSizeDelta: 12,
-      showHeadline: true,
-      headlineLayout: "below",
-      showContactIcons: true,
-      separator: "",
-      fields: [],
-      photo: null,
-      column: "full",
-    },
-    blockOutline: [
-      { title: text.profile, kind: "text", column: "full", style: {} },
-      {
-        title: text.experience,
-        kind: "timeline",
-        column: "full",
-        style: { entryOrder: "organizationTitleInline" },
-      },
-      {
-        title: text.education,
-        kind: "timeline",
-        column: "full",
-        style: { entryOrder: "titleOrganizationInline" },
-      },
-      {
-        title: text.certificates,
-        kind: "tags",
-        column: "full",
-        style: { tagStyle: "pill", columns: 2 },
-      },
-      {
-        title: text.certificates,
-        kind: "pairs",
-        column: "full",
-        style: { pairStyle: "pill", columns: 2 },
-      },
-      {
-        title: text.languages,
-        kind: "tags",
-        column: "full",
-        style: { tagStyle: "pill", columns: 2 },
-      },
-      {
-        title: text.languages,
-        kind: "pairs",
-        column: "full",
-        style: { pairStyle: "pill", columns: 2 },
-      },
-      {
-        title: text.skills,
-        kind: "achievements",
-        column: "full",
-        style: { columns: 2 },
-      },
-      {
-        title: text.skills,
-        kind: "pairs",
-        column: "full",
-        style: { pairStyle: "meter", columns: 2 },
-      },
-      {
-        title: text.skills,
-        kind: "tags",
-        column: "full",
-        style: { tagStyle: "grid", columns: 2 },
-      },
-    ],
-  };
-}
-
-const financeSplitCopy = {
-  tr: {
-    name: "Finans İkili",
-    description: "Fotoğraflı kişisel sütunu, ikonlu gri bölüm şeritleri ve geniş kariyer alanıyla dengeler.",
-    summary: "Özet",
-    experience: "Profesyonel Deneyim",
-    education: "Eğitim",
-    skills: "Yetkinlikler",
-    languages: "Diller",
-    certificates: "Sertifikalar",
-  },
-  en: {
-    name: "Finance Split",
-    description: "Balances a portrait-led personal column with icon section bars and a wider career area.",
-    summary: "Summary",
-    experience: "Professional Experience",
-    education: "Education",
-    skills: "Skills",
-    languages: "Languages",
-    certificates: "Certificates",
-  },
-} as const;
-
-function financeSplit(locale: Locale): TemplatePackage {
-  const text = financeSplitCopy[locale];
-
-  return {
-    id: "finance-split",
-    name: text.name,
-    description: text.description,
-    theme: {
-      ...defaultTheme,
-      fontId: "carlito",
-      baseFontSize: 9.3,
-      lineHeight: 1.3,
-      headingScale: 1.15,
-      headlineScale: 1.35,
-      headlineItalic: false,
-      sectionGap: 16,
-      itemGap: 7,
-      accent: "#123f53",
-      textColor: "#171717",
-      mutedColor: "#333333",
-      headingStyle: "plain",
-      headingAlign: "center",
-      headingColored: false,
-      headingBackground: true,
-      headingBackgroundColor: "#ededed",
-      headingBackgroundTextColor: "#171717",
-      bulletChar: "•",
-      dateAlign: "below",
-      timelineLocationAlign: "left",
-      contactLayout: "stacked",
-      tagStyle: "list",
-      pairStyle: "meter",
-      entryOrder: "organizationFirst",
-      organizationColored: false,
-      organizationItalic: false,
-    },
-    page: {
-      ...defaultPage,
-      margins: { top: 17, right: 18, bottom: 17, left: 18 },
-      columns: 2,
-      sideColumnRatio: 0.42,
-      columnGap: 12,
-      maxPages: 2,
-    },
-    header: {
-      align: "left",
-      nameSizeDelta: 12,
-      showHeadline: true,
-      headlineLayout: "below",
-      showContactIcons: true,
-      separator: "",
-      fields: [],
-      photo: { shape: "circle", size: 31, position: "side" },
-      column: "side",
-    },
-    blockOutline: [
-      { title: text.summary, kind: "text", column: "side", style: { headingIcon: "profile" } },
-      {
-        title: text.experience,
-        kind: "timeline",
-        column: "main",
-        style: { headingIcon: "experience", entryOrder: "organizationFirst" },
-      },
-      {
-        title: text.education,
-        kind: "timeline",
-        column: "main",
-        style: { headingIcon: "education", entryOrder: "titleFirst" },
-      },
-      {
-        title: text.skills,
-        kind: "tags",
-        column: "side",
-        style: { headingIcon: "skills", tagStyle: "list", columns: 1 },
-      },
-      {
-        title: text.skills,
-        kind: "pairs",
-        column: "side",
-        style: { headingIcon: "skills", pairStyle: "list", columns: 1 },
-      },
-      {
-        title: text.languages,
-        kind: "pairs",
-        column: "side",
-        style: { headingIcon: "languages", pairStyle: "meter", columns: 1 },
-      },
-      {
-        title: text.certificates,
-        kind: "tags",
-        column: "main",
-        style: { headingIcon: "certificate", tagStyle: "list", columns: 1 },
-      },
-      {
-        title: text.certificates,
-        kind: "pairs",
-        column: "main",
-        style: { headingIcon: "certificate", pairStyle: "list", columns: 1 },
-      },
-    ],
-  };
-}
-
-const technicalPortraitCopy = {
-  tr: {
-    name: "Teknik Portre",
-    description: "Yuvarlatılmış dikey portreyi, iki sütunlu iletişim alanı ve seviyeli teknik yetkinliklerle birleştirir.",
-    summary: "Özet",
-    experience: "Profesyonel Deneyim",
-    education: "Eğitim",
-    skills: "Yetkinlikler",
-    languages: "Diller",
-    certificates: "Sertifikalar",
-  },
-  en: {
-    name: "Technical Portrait",
-    description: "Combines a rounded vertical portrait with a two-column contact area and rated technical skills.",
-    summary: "Summary",
-    experience: "Professional Experience",
-    education: "Education",
-    skills: "Skills",
-    languages: "Languages",
-    certificates: "Certificates",
-  },
-} as const;
-
-function technicalPortrait(locale: Locale): TemplatePackage {
-  const text = technicalPortraitCopy[locale];
-
-  return {
-    id: "technical-portrait",
-    name: text.name,
-    description: text.description,
-    theme: {
-      ...defaultTheme,
-      fontId: "carlito",
-      baseFontSize: 9.5,
-      lineHeight: 1.3,
-      headingScale: 1.22,
-      headlineScale: 1.45,
-      headlineItalic: true,
-      sectionGap: 15,
-      itemGap: 7,
-      accent: "#111111",
-      textColor: "#171717",
-      mutedColor: "#333333",
-      headingStyle: "underline",
-      headingAlign: "left",
-      headingColored: false,
-      headingBackground: false,
-      bulletChar: "-",
-      dateAlign: "right",
-      timelineLocationAlign: "right",
-      contactLayout: "grid",
-      tagStyle: "grid",
-      pairStyle: "dots",
-      entryOrder: "organizationTitleInline",
-      organizationColored: false,
-      organizationItalic: false,
-    },
-    page: {
-      ...defaultPage,
-      margins: { top: 17, right: 17, bottom: 18, left: 17 },
-      columns: 1,
-      maxPages: 2,
-    },
-    header: {
-      align: "left",
-      nameSizeDelta: 12,
-      showHeadline: true,
-      headlineLayout: "below",
-      showContactIcons: true,
-      separator: "",
-      fields: [],
-      photo: { shape: "portrait-rounded", size: 34, position: "left" },
-      column: "full",
-    },
-    blockOutline: [
-      { title: text.summary, kind: "text", column: "full", style: {} },
-      {
-        title: text.experience,
-        kind: "timeline",
-        column: "full",
-        style: { entryOrder: "organizationTitleInline" },
-      },
-      {
-        title: text.education,
-        kind: "timeline",
-        column: "full",
-        style: { entryOrder: "organizationTitleInline" },
-      },
-      {
-        title: text.skills,
-        kind: "pairs",
-        column: "full",
-        style: { pairStyle: "dots", columns: 2 },
-      },
-      {
-        title: text.skills,
-        kind: "tags",
-        column: "full",
-        style: { tagStyle: "grid", columns: 2 },
-      },
-      {
-        title: text.languages,
-        kind: "pairs",
-        column: "full",
-        style: { pairStyle: "dots", columns: 2 },
-      },
-      {
-        title: text.certificates,
-        kind: "tags",
-        column: "full",
-        style: { tagStyle: "grid", columns: 2 },
-      },
-      {
-        title: text.certificates,
-        kind: "pairs",
-        column: "full",
-        style: { pairStyle: "list", columns: 2 },
-      },
-    ],
-  };
-}
-
-const executiveSerifCopy = {
-  tr: {
-    name: "Yönetici Serif",
-    description: "Fotoğrafsız serif başlığı, yoğun kariyer akışı ve ortalanmış gri bölüm bantlarıyla üst düzey rollere odaklanır.",
-    summary: "Özet",
-    experience: "Profesyonel Deneyim",
-    education: "Eğitim",
-    skills: "Yetkinlikler",
-    languages: "Diller",
-    certificates: "Sertifikalar",
-  },
-  en: {
-    name: "Executive Serif",
-    description: "Targets senior roles with a portrait-free serif header, dense career flow and centered gray section bars.",
-    summary: "Summary",
-    experience: "Professional Experience",
-    education: "Education",
-    skills: "Skills",
-    languages: "Languages",
-    certificates: "Certificates",
-  },
-} as const;
-
-function executiveSerif(locale: Locale): TemplatePackage {
-  const text = executiveSerifCopy[locale];
-
-  return {
-    id: "executive-serif",
-    name: text.name,
-    description: text.description,
-    theme: {
-      ...defaultTheme,
-      fontId: "source-serif-4",
-      baseFontSize: 9.15,
-      lineHeight: 1.22,
-      headingScale: 1.12,
-      headlineScale: 1.2,
-      headlineItalic: true,
-      sectionGap: 12,
-      itemGap: 5,
-      accent: "#171717",
-      textColor: "#171717",
-      mutedColor: "#292929",
+      organizationColored: true,
+      accent: "#0f766e",
+      headingColored: true,
+      // Düz başlık, kurum adıyla aynı renkte ve ağırlıkta kalıp bölüm sınırlarını
+      // siliyordu; büyük harf ve alt çizgi başlığı içerikten ayırır.
       headingStyle: "caps",
-      headingAlign: "center",
-      headingColored: false,
-      headingBackground: true,
-      headingBackgroundColor: "#ededed",
-      headingBackgroundTextColor: "#171717",
-      bulletChar: "•",
-      dateAlign: "right",
-      timelineLocationAlign: "right",
-      contactLayout: "inline",
-      tagStyle: "grid",
-      pairStyle: "text",
-      entryOrder: "titleFirst",
-      organizationColored: false,
-      organizationItalic: true,
+      headingAccentBar: true,
+      sectionGap: 14,
     },
+    page: { margins: { top: 18, right: 18, bottom: 18, left: 18 } },
+    header: { nameSizeDelta: 9 },
+    outline: SINGLE_COLUMN,
+    quality: {
+      ats: "strong",
+      purpose: {
+        tr: "Genel profesyonel ve teknoloji başvuruları",
+        en: "General professional and technology applications",
+      },
+      note: {
+        tr: "Vurgu rengi ve çipler kullanır; metin sırası yine tek sütundur.",
+        en: "Uses accent colour and chips while keeping a linear text order.",
+      },
+      longContent: true,
+    },
+  },
+  {
+    id: "corporate",
+    name: { tr: "Kurumsal", en: "Corporate" },
+    description: {
+      tr: "Sağda açık gri yan sütun; ciddi, dengeli ve kolay taranan bir düzen.",
+      en: "A pale grey right sidebar; restrained, balanced and easy to scan.",
+    },
+    theme: {
+      organizationColored: true,
+      pairStyle: "text",
+      tagStyle: "inline",
+      sectionGap: 10,
+      itemGap: 6,
+      sidebarBackground: "#f1f2f0",
+      sidebarSide: "right",
+      headingStyle: "rule",
+    },
+    page: { columns: 2, sideColumnRatio: 0.33, columnGap: 9 },
+    header: {},
+    outline: TWO_COLUMN,
+    quality: {
+      ats: "balanced",
+      purpose: {
+        tr: "Kısa-orta uzunlukta, hızlı taranan kurumsal CV'ler",
+        en: "Short-to-medium corporate resumes designed for quick scanning",
+      },
+      note: {
+        tr: "İki sütun görsel taramayı güçlendirir; en katı ayrıştırıcılar için tek sütunu seç.",
+        en: "Two columns improve visual scanning; choose one column for strict parsers.",
+      },
+      longContent: false,
+    },
+  },
+  {
+    id: "serif-classic",
+    name: { tr: "Klasik", en: "Classic" },
+    description: {
+      tr: "Ortalanmış ad ve başlıklar, serif tipografi ve geniş kenar boşlukları.",
+      en: "Centred name and headings, serif typography and generous margins.",
+    },
+    theme: {
+      fontId: "source-serif-4",
+      baseFontSize: 10.5,
+      lineHeight: 1.42,
+      headingScale: 1.15,
+      headingStyle: "rule",
+      headingAlign: "center",
+      accent: "#3a3a3a",
+      bulletChar: "-",
+      nameCase: "upper",
+    },
+    page: { margins: { top: 22, right: 24, bottom: 22, left: 24 } },
+    header: { align: "center", nameSizeDelta: 7 },
+    outline: SINGLE_COLUMN,
+    quality: {
+      ats: "strong",
+      purpose: {
+        tr: "Akademik, hukuk ve geleneksel sektör başvuruları",
+        en: "Academic, legal and traditional-sector applications",
+      },
+      note: {
+        tr: "Serif tipografiye rağmen doğrusal tek sütunlu okuma sırasını korur.",
+        en: "Keeps a linear single-column reading order with serif typography.",
+      },
+      longContent: false,
+    },
+  },
+];
+
+function buildPackages(presets: PresetDefinition[], locale: Locale): TemplatePackage[] {
+  return presets.map((preset) => ({
+    id: preset.id,
+    name: preset.name[locale],
+    description: preset.description[locale],
+    theme: { ...defaultTheme, ...preset.theme },
     page: {
       ...defaultPage,
-      margins: { top: 15, right: 16, bottom: 15, left: 16 },
-      columns: 1,
-      maxPages: 2,
+      ...preset.page,
+      margins: { ...defaultPage.margins, ...(preset.page.margins ?? {}) },
     },
     header: {
       align: "left",
-      nameSizeDelta: 9,
+      nameSizeDelta: 8,
       showHeadline: true,
-      headlineLayout: "inline",
+      headlineLayout: "below",
       showContactIcons: true,
-      separator: "",
+      separator: "·",
       fields: [],
       photo: null,
       column: "full",
+      ...preset.header,
     },
-    blockOutline: [
-      { title: text.summary, kind: "text", column: "full", style: {} },
-      {
-        title: text.experience,
-        kind: "timeline",
-        column: "full",
-        style: { entryOrder: "titleFirst" },
-      },
-      {
-        title: text.education,
-        kind: "timeline",
-        column: "full",
-        style: { entryOrder: "organizationTitleInline" },
-      },
-      {
-        title: text.skills,
-        kind: "tags",
-        column: "full",
-        style: { tagStyle: "grid", columns: 2 },
-      },
-      {
-        title: text.skills,
-        kind: "pairs",
-        column: "full",
-        style: { pairStyle: "list", columns: 2 },
-      },
-      {
-        title: text.languages,
-        kind: "pairs",
-        column: "full",
-        style: { pairStyle: "text", columns: 3 },
-      },
-      {
-        title: text.certificates,
-        kind: "tags",
-        column: "full",
-        style: { tagStyle: "list", columns: 1 },
-      },
-      {
-        title: text.certificates,
-        kind: "pairs",
-        column: "full",
-        style: { pairStyle: "list", columns: 1 },
-      },
-    ],
-  };
+    blockOutline: preset.outline.map((entry) => ({
+      title: entry[locale],
+      column: entry.column ?? "full",
+      style: entry.style ?? {},
+      kind: entry.kind,
+    })),
+  }));
 }
 
-export const EXPERIMENTAL_PRESETS: readonly never[] = [];
-
+/** Şablonları seçili dilin başlıklarıyla üretir. */
 export function builtInTemplates(locale: Locale): TemplatePackage[] {
-  return [
-    softGrayPortrait(locale),
-    classicRule(locale),
-    centeredClassic(locale),
-    centeredLists(locale),
-    blueCorporate(locale),
-    orangeSplit(locale),
-    greenSidebar(locale),
-    navyBanner(locale),
-    navyIcons(locale),
-    plumPortrait(locale),
-    texturedHeader(locale),
-    financeSplit(locale),
-    technicalPortrait(locale),
-    executiveSerif(locale),
-  ];
-}
-
-export function experimentalTemplates(locale: Locale): TemplatePackage[] {
-  void locale;
-  return [];
+  return buildPackages(PRESETS, locale);
 }
 
 export function allTemplates(locale: Locale): TemplatePackage[] {
@@ -1505,4 +235,15 @@ export function allTemplates(locale: Locale): TemplatePackage[] {
 
 export function findTemplate(locale: Locale, id: string): TemplatePackage | null {
   return allTemplates(locale).find((template) => template.id === id) ?? null;
+}
+
+export function templateQuality(locale: Locale, id: string): TemplateQuality | null {
+  const preset = PRESETS.find((candidate) => candidate.id === id);
+  if (!preset) return null;
+  return {
+    ats: preset.quality.ats,
+    purpose: preset.quality.purpose[locale],
+    note: preset.quality.note[locale],
+    longContent: preset.quality.longContent,
+  };
 }

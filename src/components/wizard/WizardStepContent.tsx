@@ -174,7 +174,7 @@ function IdentityStep({ document, panel, update }: Props) {
             </button>
           ))}
         </div>
-        <small>Türkiye ve kıta Avrupası’nda yaygın · Fotoğrafı kullanan tasarımı editörde seçebilirsin.</small>
+        <small>Türkiye ve kıta Avrupası’nda yaygın · Fotoğrafı seçtiğin temel şablona editörde ekleyebilirsin.</small>
       </div>
 
       {preference === "with" && (
@@ -190,9 +190,8 @@ function IdentityStep({ document, panel, update }: Props) {
 const WIZARD_PHOTO_DEFAULTS = { shape: "circle", size: 28, position: "left" } as const;
 
 /**
- * Sihirbazda fotoğraf yükleme. Daha önce "Fotoğraflı" seçimi yalnızca şablon
- * galerisini filtreliyordu; kullanıcıdan fotoğraf hiç istenmediği için
- * fotoğraflı bir tasarım seçip boş çerçeveyle kalıyordu.
+ * Sihirbazda fotoğraf yükleme. Portre, ayrı bir şablon kategorisi değildir;
+ * kullanıcı seçtiği dört temel görünümden herhangi birine görsel ekleyebilir.
  */
 function WizardPhotoField({
   photo,
@@ -258,7 +257,7 @@ function WizardPhotoField({
         </div>
         {error && <p className="wizard-photo-error" role="alert">{error}</p>}
         {!uploaded && !busy && (
-          <small>Şimdi eklemezsen fotoğraflı şablonda boş bir çerçeve kalır; editörden sonra da ekleyebilirsin.</small>
+          <small>Şimdi eklemezsen seçtiğin şablona editörden sonra da ekleyebilirsin.</small>
         )}
       </div>
     </div>
