@@ -74,6 +74,30 @@ GitHub Actions, her push ve pull request'te kalite kontrollerini ve bu E2E akı�
 çalıştırır; başarısız E2E denemelerinde ekran görüntüsü, video ve trace raporunu
 artifact olarak saklar.
 
+## Yayınlama
+
+Uygulama standart bir Next.js dağıtımı olarak yayınlanabilir. Vercel’de proje alan
+adı build sırasında otomatik algılanır. Başka bir sağlayıcı kullanılıyorsa canonical,
+sitemap, robots ve sosyal paylaşım URL’lerinin doğru alan adına bağlanması için
+`SITE_URL` tanımlanmalıdır:
+
+```bash
+SITE_URL=https://cv.example.com npm run build
+npm run start
+```
+
+Yayın öncesi kontrol listesi:
+
+- Node.js 24 ile `npm ci` çalıştırılır.
+- `npm run typecheck`, `npm run lint`, `npm test` ve `npm run build` başarıyla tamamlanır.
+- Üretim alanında `/robots.txt`, `/sitemap.xml`, `/manifest.webmanifest`, `/llms.txt`
+  ve `/opengraph-image` yanıtları kontrol edilir.
+- PWA ikonları ve service worker tarayıcının Application panelinden doğrulanır.
+- Ana sayfa, şablonlar, gizlilik ve bulunamadı sayfası mobil/masaüstünde gözden geçirilir.
+
+Uygulama yönlendirmeleri ve güvenlik başlıkları `next.config.ts` üzerinden taşınır;
+Vercel’e özel bir çalışma zamanı bağımlılığı yoktur.
+
 ## Mimari
 
 | Katman | Dosya | Sorumluluk |

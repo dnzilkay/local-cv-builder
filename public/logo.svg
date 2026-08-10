@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" role="img" aria-labelledby="title desc">
+  <title id="title">Local CV Builder</title>
+  <desc id="desc">Kâğıt ve onay işaretinden oluşan Local CV Builder logosu</desc>
+  <rect width="64" height="64" rx="18" fill="#153f34"/>
+  <path d="M18 11h20l10 10v32H18z" fill="#fffdf8"/>
+  <path d="M38 11v10h10" fill="#dfeae5" stroke="#153f34" stroke-width="2"/>
+  <path d="M25 29h15M25 35h10" stroke="#9aada4" stroke-linecap="round" stroke-width="2.5"/>
+  <path d="m25 43 4 3.5 9-10" fill="none" stroke="#dc6538" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+  <text x="82" y="41" fill="#17231f" font-family="Inter,Arial,sans-serif" font-size="27" font-weight="750" letter-spacing="-0.8">Local <tspan fill="#66716c" font-weight="600">CV Builder</tspan></text>
+</svg>

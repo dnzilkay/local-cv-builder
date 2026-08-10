@@ -1,0 +1,23 @@
+# Local CV Builder
+
+> Local-first, open-source resume builder for creating ATS-readable Turkish and English CVs without an account. Resume data is stored in the user's browser and PDF generation happens on-device.
+
+## Product
+
+- [Home](/): Product overview and entry point for creating or importing a resume.
+- [Templates](/templates): Resume template gallery with live previews.
+- [Privacy](/privacy): Plain-language explanation of local storage, document processing, and deletion.
+- [Source code](https://github.com/dnzilkay/local-cv-builder): MIT-licensed application source and technical documentation.
+
+## Key facts
+
+- No account is required.
+- Resume records are stored in browser IndexedDB.
+- Imported documents and generated PDFs are processed in the browser, not uploaded to an application document server.
+- The PDF text layer is read back to measure ATS parseability.
+- The interface supports Turkish and English.
+- JSON Resume import and export are supported.
+
+## More detail
+
+- [Extended product context](/llms-full.txt)

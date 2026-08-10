@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { ResumeWizard } from "@/components/wizard/ResumeWizard";
 
-export const metadata: Metadata = { title: "CV Sihirbazı" };
+export const metadata: Metadata = {
+  title: "CV Sihirbazı",
+  robots: { index: false, follow: false },
+};
 
 export default async function ResumeWizardPage({
   params,
@@ -11,4 +14,3 @@ export default async function ResumeWizardPage({
   const { id } = await params;
   return <ResumeWizard id={id} />;
 }
-
