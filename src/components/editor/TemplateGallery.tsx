@@ -10,6 +10,8 @@ import { shouldUseDocumentForTemplatePreview, templatePreviewDocumentKey } from 
 import { allTemplates, templateQuality } from "@/lib/templates/presets";
 import type { Locale, ResumeDocument, TemplatePackage } from "@/types/resume";
 
+type PhotoFilter = "without" | "with";
+
 const pageCountCache = new Map<string, number>();
 
 export function TemplateGallery({
@@ -22,6 +24,7 @@ export function TemplateGallery({
   previewWidth = 300,
   sourceDocument,
   showPageCount = false,
+  initialPhotoFilter = "without",
   compact = false,
   templates: providedTemplates,
 }: {
@@ -36,8 +39,8 @@ export function TemplateGallery({
   /** Yeterli içerik varsa persona yerine bu belge kullanılır. */
   sourceDocument?: ResumeDocument;
   showPageCount?: boolean;
-  /** Eski çağrı noktalarıyla uyumluluk için kabul edilir; çekirdek katalog fotoğrafa göre ayrılmaz. */
-  initialPhotoFilter?: "without" | "with";
+  /** Galerinin açılışta göstereceği fotoğraf yerleşimi. */
+  initialPhotoFilter?: PhotoFilter;
   /** Sihirbazda kartlar tek satırda yatay ilerler. */
   compact?: boolean;
   /** Gösterilecek şablonlar; verilmezse dört yerleşik temel şablon. */
@@ -49,14 +52,18 @@ export function TemplateGallery({
     () => providedTemplates ?? allTemplates(locale),
     [locale, providedTemplates],
   );
-  const templates = available;
+  const [photoFilter, setPhotoFilter] = useState<PhotoFilter>(initialPhotoFilter);
+  const templates = useMemo(
+    () => available.map((template) => templateForPhotoFilter(template, photoFilter)),
+    [available, photoFilter],
+  );
   const [zoomed, setZoomed] = useState<TemplatePackage | null>(null);
   const [measurementKey, setMeasurementKey] = useState("");
   const [pageCounts, setPageCounts] = useState<Record<string, number>>({});
   const usesUserDocument = Boolean(sourceDocument && shouldUseDocumentForTemplatePreview(sourceDocument));
   const documentKey = useMemo(
-    () => sourceDocument ? templatePreviewDocumentKey(sourceDocument) : `persona:${locale}`,
-    [locale, sourceDocument],
+    () => `${sourceDocument ? templatePreviewDocumentKey(sourceDocument) : `persona:${locale}`}:${photoFilter}`,
+    [locale, photoFilter, sourceDocument],
   );
   const currentMeasurementKey = `${documentKey}:${showPageCount}`;
   const measurementReady = measurementKey === currentMeasurementKey;
@@ -87,10 +94,34 @@ export function TemplateGallery({
 
   return (
     <div className={compact ? "template-gallery-shell compact" : "template-gallery-shell"}>
+      <div className="template-filter" role="tablist" aria-label={tr ? "Fotoğraf kullanımı" : "Photo usage"}>
+        {(["without", "with"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={photoFilter === value}
+            className={photoFilter === value ? "active" : ""}
+            onClick={() => {
+              setPhotoFilter(value);
+              setZoomed(null);
+            }}
+          >
+            {value === "with"
+              ? tr ? "Fotoğraflı" : "With photo"
+              : tr ? "Fotoğrafsız" : "Without photo"}
+            <span>{available.length}</span>
+          </button>
+        ))}
+      </div>
       <p className="template-filter-note">
-        {locale === "tr"
-          ? "Dört temel şablon; aynı gerçek CV verisi, ölçülmüş sayfa sayısı ve açık ATS seviyesiyle karşılaştırılır."
-          : "Four core templates compared with the same real resume data, measured page count and a clear ATS level."}
+        {photoFilter === "with"
+          ? tr
+            ? "Aynı dört temel şablon, fotoğraf için tasarlanmış yerleşimleriyle gösteriliyor."
+            : "The same four core templates with layouts designed for a portrait."
+          : tr
+            ? "Dört temel şablon, fotoğraf alanı olmadan ve ATS odaklı gösteriliyor."
+            : "Four core templates without a photo area and focused on ATS compatibility."}
       </p>
       <div className="template-gallery">
         {templates.map((template) => {
@@ -98,7 +129,7 @@ export function TemplateGallery({
           const quality = templateQuality(locale, template.id);
           return (
             <article
-              key={template.id}
+              key={`${template.id}:${photoFilter}`}
               className="template-card"
               data-active={template.name === activeName || undefined}
             >
@@ -180,6 +211,35 @@ export function TemplateGallery({
       )}
     </div>
   );
+}
+
+/**
+ * Fotoğraf ayrı bir tasarım kataloğu oluşturmaz; aynı CV formatının başlık veya
+ * yan sütun yerleşimini kullanır. Böylece iki sekmede içerik, tipografi ve ATS
+ * kararı aynı kalır, yalnızca portrenin ayrılmış alanı değişir.
+ */
+function templateForPhotoFilter(template: TemplatePackage, filter: PhotoFilter): TemplatePackage {
+  const photo = filter === "with"
+    ? template.header.photo ?? photoPlacement(template)
+    : null;
+  return {
+    ...template,
+    header: { ...template.header, photo },
+  };
+}
+
+function photoPlacement(template: TemplatePackage): NonNullable<TemplatePackage["header"]["photo"]> {
+  if (template.page.columns === 2) {
+    return { shape: "circle", size: 26, position: "side" };
+  }
+  if (template.header.align === "center") {
+    return { shape: "circle", size: 24, position: "left" };
+  }
+  return {
+    shape: "circle",
+    size: 25,
+    position: template.id === "modern" ? "right" : "left",
+  };
 }
 
 function atsLabel(locale: Locale, level: "maximum" | "strong" | "balanced") {

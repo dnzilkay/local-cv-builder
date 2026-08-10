@@ -207,14 +207,6 @@
   padding-bottom: 1.1em;
 }
 
-/* Küçük görüntüde sayfalama yapılmadığı için bant doğrudan başlığın arkasına verilir. */
-.doc-thumb .cv-header[data-banded] {
-  background: var(--cv-band-bg);
-  margin: calc(-1 * var(--thumb-pad-top)) calc(-1 * var(--thumb-pad-right)) 0
-    calc(-1 * var(--thumb-pad-left));
-  padding: var(--thumb-pad-top) var(--thumb-pad-right) 0.9em var(--thumb-pad-left);
-}
-
 .cv-header[data-banded] .cv-headline,
 .cv-header[data-banded] .cv-contact,
 .cv-header[data-banded] .cv-sep,

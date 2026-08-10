@@ -47,6 +47,18 @@ describe("hazır şablonlar", () => {
     expect(templateQuality("en", "corporate")?.ats).toBe("balanced");
   });
 
+  it("yetkinlikleri kademeli seviye göstergesi olmadan metinsel etiketler olarak sunar", () => {
+    for (const locale of ["tr", "en"] as const) {
+      const title = locale === "tr" ? "Yetkinlikler" : "Skills";
+      for (const template of allTemplates(locale)) {
+        const skills = template.blockOutline.filter((outline) => outline.title === title);
+        expect(skills.length, `${locale}/${template.id}: yetkinlik bölümü yok`).toBeGreaterThan(0);
+        expect(skills.every((outline) => outline.kind === "tags")).toBe(true);
+        expect(skills.every((outline) => !["meter", "dots"].includes(outline.style.pairStyle ?? ""))).toBe(true);
+      }
+    }
+  });
+
   it("koyu yan şeritte metin rengi tanımlanır", () => {
     for (const template of allTemplates("tr")) {
       // Okunurluk: koyu bir şeride koyu metin bırakılamaz.
