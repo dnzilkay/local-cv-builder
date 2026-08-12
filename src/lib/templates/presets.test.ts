@@ -22,17 +22,52 @@ describe("hazır şablonlar", () => {
     expect(allTemplates("en").map((template) => template.id)).toEqual(tr.map((template) => template.id));
   });
 
-  it("galeriyi dört farklı kullanım kararıyla sınırlar", () => {
+  it("galeriyi birbirinden farklı kullanım kararlarıyla sınırlar", () => {
     const templates = allTemplates("tr");
-    expect(templates).toHaveLength(4);
-    expect(templates.filter((template) => template.page.columns === 1)).toHaveLength(3);
+    expect(templates).toHaveLength(5);
+    expect(templates.filter((template) => template.page.columns === 1)).toHaveLength(4);
     expect(templates.filter((template) => template.page.columns === 2)).toHaveLength(1);
     expect(templates.map((template) => template.id)).toEqual([
       "ats-single",
       "modern",
       "corporate",
+      "professional-grey",
       "serif-classic",
     ]);
+  });
+
+  it("kurumsal şablon renkli bilgi kolonunu solda taşır", () => {
+    const corporate = findTemplate("tr", "corporate")!;
+    expect(corporate.theme.sidebarSide).toBe("left");
+    expect(corporate.theme.sidebarBackground).toBeTruthy();
+    expect(corporate.theme.sidebarTextColor).toBeTruthy();
+    expect(corporate.header.column).toBe("main");
+  });
+
+  it("referans görselden uyarlanan şablon dil seviyelerini noktayla göstermez", () => {
+    for (const locale of ["tr", "en"] as const) {
+      const template = findTemplate(locale, "professional-grey")!;
+      const languageTitle = locale === "tr" ? "Diller" : "Languages";
+      const language = template.blockOutline.find((outline) => outline.title === languageTitle);
+      expect(language?.style.pairStyle).toBe("plain");
+      expect(template.theme.pairStyle).toBe("plain");
+    }
+  });
+
+  it("sade ve klasik şablonlar editoryal hiyerarşiyi hazır getirir", () => {
+    const simple = findTemplate("tr", "ats-single")!;
+    const classic = findTemplate("tr", "serif-classic")!;
+
+    for (const template of [simple, classic]) {
+      expect(template.theme.typographyProfile).toBe("editorial");
+      expect(template.theme.entryOrder).toBe("organizationFirst");
+      expect(template.theme.headingColored).toBe(true);
+      expect(template.header.showContactIcons).toBe(false);
+      expect(template.header.nameSizeDelta).toBeGreaterThanOrEqual(14);
+    }
+    expect(classic.theme.fontId).toBe("source-serif-4");
+    expect(classic.header.align).toBe("center");
+    expect(classic.theme.headingAlign).toBe("left");
   });
 
   it("her şablon iki dilde ATS ve kullanım amacı açıklaması taşır", () => {

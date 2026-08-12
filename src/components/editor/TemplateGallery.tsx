@@ -43,7 +43,7 @@ export function TemplateGallery({
   initialPhotoFilter?: PhotoFilter;
   /** Sihirbazda kartlar tek satırda yatay ilerler. */
   compact?: boolean;
-  /** Gösterilecek şablonlar; verilmezse dört yerleşik temel şablon. */
+  /** Gösterilecek şablonlar; verilmezse yerleşik temel şablonlar. */
   templates?: TemplatePackage[];
 }) {
   const tr = locale === "tr";
@@ -117,21 +117,22 @@ export function TemplateGallery({
       <p className="template-filter-note">
         {photoFilter === "with"
           ? tr
-            ? "Aynı dört temel şablon, fotoğraf için tasarlanmış yerleşimleriyle gösteriliyor."
-            : "The same four core templates with layouts designed for a portrait."
+            ? `Aynı ${available.length} temel şablon, fotoğraf için tasarlanmış yerleşimleriyle gösteriliyor.`
+            : `The same ${available.length} core templates with layouts designed for a portrait.`
           : tr
-            ? "Dört temel şablon, fotoğraf alanı olmadan ve ATS odaklı gösteriliyor."
-            : "Four core templates without a photo area and focused on ATS compatibility."}
+            ? `${available.length} temel şablon, fotoğraf alanı olmadan ve ATS odaklı gösteriliyor.`
+            : `${available.length} core templates without a photo area and focused on ATS compatibility.`}
       </p>
       <div className="template-gallery">
         {templates.map((template) => {
           const pageCount = countFor(template);
           const quality = templateQuality(locale, template.id);
+          const active = template.name === activeName;
           return (
             <article
               key={`${template.id}:${photoFilter}`}
               className="template-card"
-              data-active={template.name === activeName || undefined}
+              data-active={active || undefined}
             >
               <button
                 type="button"
@@ -176,8 +177,13 @@ export function TemplateGallery({
                   {template.header.photo && <span className="tag-accent">{tr ? "Fotoğraflı" : "With photo"}</span>}
                 </div>
               </div>
-              <button type="button" className="secondary-button" onClick={() => onApply(template)}>
-                {resolvedActionLabel}
+              <button
+                type="button"
+                className={active ? "primary-button" : "secondary-button"}
+                aria-pressed={active}
+                onClick={() => onApply(template)}
+              >
+                {active ? tr ? "Seçildi" : "Selected" : resolvedActionLabel}
               </button>
             </article>
           );

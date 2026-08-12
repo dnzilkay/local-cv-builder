@@ -285,7 +285,7 @@ a { color: inherit; text-decoration: none; }
    olduğundan, satırların ayrı arka planı olmadığı için görünüm bozulmaz. */
 .document-list { background: white; border: 1px solid var(--line); border-radius: 13px; }
 .document-row { align-items: center; border-bottom: 1px solid #ecece8; display: grid; gap: 16px; grid-template-columns: auto 1fr auto auto; min-height: 92px; padding: 12px 16px; }
-.document-thumb-button { background: none; border: 0; border-radius: 4px; display: block; padding: 0; }
+.document-thumb-button { background: none; border: 0; border-radius: 4px; display: block; padding: 0; text-align: left; }
 .document-thumb-button:hover .doc-thumb { border-color: var(--green-2); box-shadow: 0 2px 10px rgb(20 30 26 / 14%); }
 .document-thumb-button:focus-visible { outline: 2px solid var(--green-2); outline-offset: 3px; }
 .section-title-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 14px; justify-content: flex-end; }
@@ -702,7 +702,7 @@ a { color: inherit; text-decoration: none; }
 
 /* Küçük görüntüye basınca şablon tam sayfa incelenebilir. */
 /* Genişlik bileşenden piksel olarak gelir; CSS ile ezilirse ölçekleme bozulur. */
-.template-zoom-button { align-items: flex-start; background: none; border: 0; display: flex; justify-content: center; padding: 0; position: relative; }
+.template-zoom-button { align-items: flex-start; background: none; border: 0; display: flex; justify-content: center; padding: 0; position: relative; text-align: left; }
 .template-zoom-hint {
   background: rgb(24 35 31 / 78%);
   border-radius: 20px;
@@ -762,7 +762,9 @@ a { color: inherit; text-decoration: none; }
 .template-gallery-shell.compact .template-meta > small:not(.template-example-note) { display: none; }
 .template-gallery-shell.compact .template-quality-note,
 .template-gallery-shell.compact .template-purpose { display: none; }
+.template-gallery-shell.compact .template-tags { display: none; }
 .template-gallery-shell.compact .template-tags span { font-size: 8px; padding: 2px 5px; }
+.template-gallery-shell.compact .template-card .primary-button,
 .template-gallery-shell.compact .template-card .secondary-button { font-size: 9px; min-height: 28px; }
 
 /* Şablon laboratuvarı: önizleme verisini seçen denetim şeridi */
