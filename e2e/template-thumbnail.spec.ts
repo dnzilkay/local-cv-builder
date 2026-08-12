@@ -4,13 +4,14 @@ test("şablon küçük resimleri gerçek sayfayı ölçekler ve yetkinlik seviye
   await page.goto("/templates");
 
   const cards = page.locator("article.template-card");
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(5);
 
   for (const card of await cards.all()) {
     const thumbnail = card.locator(".doc-thumb");
     const pageView = thumbnail.locator(":scope > .cv-pages > .cv-page").first();
     await expect(pageView).toBeVisible();
     await expect(thumbnail.locator(".cv-meter-step")).toHaveCount(0);
+    await expect(thumbnail.locator(".cv-paragraph").first()).toHaveCSS("text-align", "left");
 
     const fitted = await thumbnail.evaluate((element) => {
       const page = element.querySelector<HTMLElement>(":scope > .cv-pages > .cv-page");
@@ -48,7 +49,7 @@ test("CV'ler sayfası fotoğraflı şablonları gösterir ve büyütülmüş gö
   await page.getByRole("tab", { name: /Fotoğraflı/ }).click();
 
   const cards = page.locator("article.template-card");
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(5);
   for (const card of await cards.all()) {
     await expect(card.locator(".doc-thumb > .cv-pages .cv-photo").first()).toBeVisible();
     await expect(card.locator(".template-tags .tag-accent")).toHaveText("Fotoğraflı");

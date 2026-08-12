@@ -49,6 +49,39 @@ test("CV dosyasını dış servise göndermeden inceleyip düzenlenebilir belgey
 
   await dialog.getByRole("button", { name: "Şablon seç →" }).click();
   await expect(dialog.getByText("ATS Sade", { exact: true }).last()).toBeVisible();
+  await expect(dialog).toHaveAttribute("data-step", "template");
+
+  const templateLayout = await dialog.evaluate((element) => {
+    const dialogBox = element.getBoundingClientRect();
+    const gallery = element.querySelector<HTMLElement>(".template-gallery");
+    const thumbnails = [...element.querySelectorAll<HTMLElement>(".template-card .doc-thumb")];
+    const galleryBox = gallery?.getBoundingClientRect();
+
+    return {
+      dialogHeight: dialogBox.height,
+      dialogWidth: dialogBox.width,
+      thumbnails: thumbnails.map((thumbnail) => {
+        const box = thumbnail.getBoundingClientRect();
+        return {
+          fullyVisible: Boolean(
+            galleryBox &&
+            box.left >= galleryBox.left - 1 &&
+            box.right <= galleryBox.right + 1 &&
+            box.top >= galleryBox.top - 1 &&
+            box.bottom <= galleryBox.bottom + 1
+          ),
+          width: box.width,
+        };
+      }),
+    };
+  });
+
+  expect(templateLayout.dialogWidth).toBeGreaterThanOrEqual(1100);
+  expect(templateLayout.dialogHeight).toBeGreaterThanOrEqual(670);
+  expect(templateLayout.thumbnails.length).toBeGreaterThanOrEqual(4);
+  expect(templateLayout.thumbnails.every(({ fullyVisible }) => fullyVisible)).toBe(true);
+  expect(templateLayout.thumbnails.every(({ width }) => width >= 190)).toBe(true);
+
   await dialog.getByRole("button", { name: "CV’yi oluştur" }).click();
   await expect(page).toHaveURL(/\/builder\/[^/]+$/);
   await expect(page.locator(".editor-title strong")).toHaveText("Ada Yılmaz Demir CV");

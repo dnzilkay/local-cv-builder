@@ -39,6 +39,7 @@ export type AtomViewDocument = Pick<ResumeDocument, "title" | "locale" | "header
  */
 export function themeVariables(document: ResumeDocument): CSSProperties {
   const { theme, header } = document;
+  const editorial = theme.typographyProfile === "editorial";
   return {
     "--cv-font": fontStack(theme.fontId),
     "--cv-size": `${theme.baseFontSize}pt`,
@@ -50,7 +51,14 @@ export function themeVariables(document: ResumeDocument): CSSProperties {
     "--cv-headline-size": `${theme.baseFontSize * theme.headlineScale}pt`,
     "--cv-headline-style": theme.headlineItalic ? "italic" : "normal",
     "--cv-name-size": `${theme.baseFontSize + header.nameSizeDelta}pt`,
+    "--cv-name-weight": editorial ? "400" : "700",
+    "--cv-name-tracking": editorial ? "0.045em" : "-0.01em",
+    "--cv-name-line-height": editorial ? "1.05" : "1.15",
     "--cv-heading-color": theme.headingColored ? theme.accent : theme.textColor,
+    "--cv-heading-weight": editorial ? "400" : "700",
+    "--cv-heading-tracking": editorial ? "0em" : "0.01em",
+    "--cv-heading-line-height": editorial ? "1.1" : "1.2",
+    "--cv-heading-padding-bottom": editorial ? "0.18em" : "0.25em",
     "--cv-heading-bg": theme.headingBackgroundColor ?? theme.accent,
     "--cv-heading-filled-text": theme.headingBackgroundTextColor ?? "#ffffff",
     "--cv-link-decoration": theme.linkUnderline ? "underline" : "none",
@@ -69,6 +77,18 @@ export function themeVariables(document: ResumeDocument): CSSProperties {
     "--cv-band-bg": theme.headerBand ?? "transparent",
     "--cv-band-text": theme.headerBandTextColor ?? theme.textColor,
     "--cv-contact-icon-color": theme.contactIconsColored ? theme.accent : "currentColor",
+    "--cv-contact-color": editorial ? theme.textColor : theme.mutedColor,
+    "--cv-contact-link-color": editorial ? theme.textColor : theme.accent,
+    "--cv-contact-size": editorial ? "0.9em" : "1em",
+    "--cv-entry-org-color": editorial ? theme.textColor : theme.mutedColor,
+    "--cv-entry-org-weight": editorial ? "700" : "400",
+    "--cv-entry-org-size": editorial ? "1em" : "0.95em",
+    "--cv-entry-title-weight": editorial ? "400" : "700",
+    "--cv-entry-title-style": editorial ? "italic" : "normal",
+    "--cv-entry-date-color": editorial ? theme.textColor : theme.mutedColor,
+    "--cv-entry-date-weight": editorial ? "700" : "400",
+    "--cv-entry-place-style": editorial ? "italic" : "normal",
+    "--cv-thin-rule-width": editorial ? "0.5pt" : "1px",
   } as CSSProperties;
 }
 

@@ -211,7 +211,7 @@ export function ResumeImportDialog({
                 activeName={selectedTemplate?.name}
                 actionLabel={text.selectTemplate}
                 onApply={(template) => setSelectedTemplateId(template.id)}
-                previewWidth={150}
+                previewWidth={190}
                 sourceDocument={previewDocument}
                 initialPhotoFilter={selectedTemplate?.header.photo ? "with" : "without"}
                 compact
@@ -219,14 +219,7 @@ export function ResumeImportDialog({
               />
             )}
 
-            {selectedTemplate && (
-              <p className="resume-import-template-selection" aria-live="polite">
-                <span>{text.selectedTemplate}</span>
-                <strong>{selectedTemplate.name}</strong>
-              </p>
-            )}
             {error && <p className="variant-dialog-error" role="alert">{error}</p>}
-            <p className="variant-dialog-note">{text.templateNote}</p>
             <div className="variant-dialog-actions">
               <button type="button" className="secondary-button" onClick={() => {
                 setError("");
@@ -626,8 +619,6 @@ const importText = {
     continueToTemplate: "Şablon seç →",
     templateBody: "CV’nin görünümünü seç. Kartlar, az önce kontrol ettiğin içeriği kullanır.",
     selectTemplate: "Seç",
-    selectedTemplate: "Seçili şablon",
-    templateNote: "Şablon yalnızca tasarımı ve sütun düzenini belirler; kontrol ettiğin içerik korunur.",
     back: "← Geri",
     import: "CV’yi oluştur",
     importing: "Oluşturuluyor…",
@@ -692,8 +683,6 @@ const importText = {
     continueToTemplate: "Choose template →",
     templateBody: "Choose the look of your resume. The cards use the content you just reviewed.",
     selectTemplate: "Select",
-    selectedTemplate: "Selected template",
-    templateNote: "The template only sets the design and column layout; the content you reviewed is preserved.",
     back: "← Back",
     import: "Create resume",
     importing: "Creating…",

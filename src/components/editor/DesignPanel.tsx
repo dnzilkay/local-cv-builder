@@ -139,6 +139,15 @@ export function DesignPanel({
               <small>{text.matchesPdf}</small>
             </div>
             <div className="two-col">
+              <Choice
+                label={text.typographyProfile}
+                value={theme.typographyProfile}
+                options={[
+                  { value: "standard", label: text.standardTypography },
+                  { value: "editorial", label: text.editorialTypography },
+                ]}
+                onChange={(typographyProfile) => onTheme({ typographyProfile })}
+              />
               <Slider label={text.bodySize} min={8} max={13} step={0.25} value={theme.baseFontSize} format={(value) => `${value} pt`} onChange={(baseFontSize) => onTheme({ baseFontSize })} />
               <Slider label={text.lineHeight} min={1} max={1.8} step={0.05} value={theme.lineHeight} format={(value) => value.toFixed(2)} onChange={(lineHeight) => onTheme({ lineHeight })} />
               <Slider label={text.headingScale} min={1} max={1.8} step={0.05} value={theme.headingScale} format={(value) => `${(theme.baseFontSize * value).toFixed(1)} pt`} onChange={(headingScale) => onTheme({ headingScale })} />
@@ -252,11 +261,17 @@ function densityPreset(theme: Theme, page: PageSetup): DensityPreset | null {
 
 const designText = {
   tr: {
+    typographyProfile: "Tipografik karakter",
+    standardTypography: "Standart",
+    editorialTypography: "Editoryal",
     quickLook: "Hızlı görünüm", commonSettings: "En çok kullanılan ayarlar", accentColor: "Vurgu rengi", selectAccentColor: "Vurgu rengini seç", density: "Yoğunluk", quickDensity: "Hızlı yoğunluk", compact: "Sıkı", balanced: "Dengeli", comfortable: "Ferah", columnLayout: "Sütun düzeni", oneColumn: "Tek sütun", twoColumns: "İki sütun", twoColumnWarning: "İki sütun görsel olarak güçlüdür; kritik ATS başvurularında tek sütun daha güvenlidir.", notDistributed: "Bölümler henüz sütunlara dağıtılmadı.", autoDistribute: "Otomatik dağıt", advanced: "Gelişmiş ayarlar", advancedHint: "Punto, aralıklar, başlıklar ve sayfa ölçüleri", typography: "Tipografi ölçüleri", matchesPdf: "PDF ile birebir", bodySize: "Gövde boyutu", lineHeight: "Satır aralığı", headingScale: "Başlık ölçeği", sectionGap: "Bölüm aralığı", itemGap: "Öğe aralığı", headingsAndMarkers: "Başlık ve işaretler", headingStyle: "Bölüm başlığı stili", plain: "Düz", caps: "BÜYÜK", capsRule: "BÜYÜK + çizgi", thinRule: "İnce çizgi", thickRule: "Kalın çizgi", shortRule: "Kısa çizgi", dateAlignment: "Tarih hizası", onLeft: "Solda", onRight: "Sağda", nextToTitle: "Başlık yanında", underEntry: "Kaydın altında", bullet: "Madde işareti", bulletHint: "Boş bırakılırsa gösterilmez.", textColor: "Metin rengi", secondaryText: "İkincil metin", options: "Seçenekler", coloredHeadings: "Bölüm başlıklarını vurgu renginde göster", underlineLinks: "Bağlantıların altını çiz", pageDimensions: "Sayfa ölçüleri", paper: "Kâğıt", sidebarWidth: "Yan sütun genişliği", columnGap: "Sütun arası", margin: (side: "top" | "right" | "bottom" | "left") => `${({ top: "Üst", right: "Sağ", bottom: "Alt", left: "Sol" } as const)[side]} boşluk`, targetPages: "Hedef sayfa sayısı", pages: (value: number) => `${value} sayfa`, status: "Durum", pageStatus: (count: number, target: number) => `${count} sayfa · hedef ${target}`, tryFit: "Hedefe sığdırmayı dene",
     capsShortRule: "BÜYÜK + kısa çizgi",
     fontNotes: { inter: "Modern, ekranda ve baskıda net; nötr bir tercih.", carlito: "Calibri metriklerine sahip; kurumsal şablonlara yakın.", "source-serif-4": "Serif; akademik ve klasik başvurular için." },
   },
   en: {
+    typographyProfile: "Typographic character",
+    standardTypography: "Standard",
+    editorialTypography: "Editorial",
     quickLook: "Quick appearance", commonSettings: "Most-used settings", accentColor: "Accent color", selectAccentColor: "Select accent color", density: "Density", quickDensity: "Quick density", compact: "Compact", balanced: "Balanced", comfortable: "Comfortable", columnLayout: "Column layout", oneColumn: "One column", twoColumns: "Two columns", twoColumnWarning: "Two columns are visually strong, but one column is safer for critical ATS applications.", notDistributed: "Sections have not been distributed across columns yet.", autoDistribute: "Distribute automatically", advanced: "Advanced settings", advancedHint: "Type size, spacing, headings and page dimensions", typography: "Typography dimensions", matchesPdf: "Matches the PDF", bodySize: "Body size", lineHeight: "Line height", headingScale: "Heading scale", sectionGap: "Section spacing", itemGap: "Item spacing", headingsAndMarkers: "Headings and markers", headingStyle: "Section heading style", plain: "Plain", caps: "UPPERCASE", capsRule: "UPPERCASE + rule", thinRule: "Thin rule", thickRule: "Thick rule", shortRule: "Short rule", dateAlignment: "Date alignment", onLeft: "On the left", onRight: "On the right", nextToTitle: "Next to title", underEntry: "Below the entry", bullet: "Bullet character", bulletHint: "Leave blank to hide it.", textColor: "Text color", secondaryText: "Secondary text", options: "Options", coloredHeadings: "Show section headings in the accent color", underlineLinks: "Underline links", pageDimensions: "Page dimensions", paper: "Paper", sidebarWidth: "Sidebar width", columnGap: "Column gap", margin: (side: "top" | "right" | "bottom" | "left") => `${({ top: "Top", right: "Right", bottom: "Bottom", left: "Left" } as const)[side]} margin`, targetPages: "Target page count", pages: (value: number) => `${value} page${value === 1 ? "" : "s"}`, status: "Status", pageStatus: (count: number, target: number) => `${count} page${count === 1 ? "" : "s"} · target ${target}`, tryFit: "Try to fit target",
     capsShortRule: "UPPERCASE + short rule",
     fontNotes: { inter: "Modern and clear on screen and in print; a neutral choice.", carlito: "Calibri-compatible metrics; a close fit for corporate templates.", "source-serif-4": "A serif face for academic and classic applications." },

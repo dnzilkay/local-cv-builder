@@ -285,7 +285,7 @@ a { color: inherit; text-decoration: none; }
    olduğundan, satırların ayrı arka planı olmadığı için görünüm bozulmaz. */
 .document-list { background: white; border: 1px solid var(--line); border-radius: 13px; }
 .document-row { align-items: center; border-bottom: 1px solid #ecece8; display: grid; gap: 16px; grid-template-columns: auto 1fr auto auto; min-height: 92px; padding: 12px 16px; }
-.document-thumb-button { background: none; border: 0; border-radius: 4px; display: block; padding: 0; }
+.document-thumb-button { background: none; border: 0; border-radius: 4px; display: block; padding: 0; text-align: left; }
 .document-thumb-button:hover .doc-thumb { border-color: var(--green-2); box-shadow: 0 2px 10px rgb(20 30 26 / 14%); }
 .document-thumb-button:focus-visible { outline: 2px solid var(--green-2); outline-offset: 3px; }
 .section-title-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 14px; justify-content: flex-end; }
@@ -320,10 +320,15 @@ a { color: inherit; text-decoration: none; }
 
 /* Yerel içe aktarma penceresinin aşamalı akışı. */
 .resume-import-dialog { max-width: 760px; }
-.resume-import-dialog[data-step="template"] { overflow: hidden; }
+.resume-import-dialog[data-step="template"] {
+  max-height: calc(100dvh - 20px);
+  max-width: 1200px;
+  overflow: hidden;
+}
 .resume-import-dialog[data-step="template"] .variant-dialog-form {
   grid-template-rows: auto auto minmax(0, 1fr);
-  height: min(640px, calc(100vh - 40px));
+  height: min(860px, calc(100vh - 20px));
+  height: min(860px, calc(100dvh - 20px));
   overflow: hidden;
 }
 .import-stepper { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; }
@@ -357,12 +362,11 @@ a { color: inherit; text-decoration: none; }
 .resume-import-contact-type > svg { color: var(--green-2); height: 15px; justify-self: center; width: 15px; }
 .resume-import-contact-type select { min-width: 0; width: 100%; }
 .resume-import-add-button { background: none; border: 0; color: var(--green-2); font-size: 10px; font-weight: 750; justify-self: start; padding: 4px 0; }
-.resume-import-template-selection { align-items: center; background: #e9f0ec; border: 1px solid #cad9cf; border-radius: 9px; display: flex; font-size: 12px; gap: 8px; justify-content: space-between; margin: 0; padding: 9px 11px; }
-.resume-import-template-selection span { color: var(--muted); }
-.resume-import-template-selection strong { color: var(--green); }
-.resume-import-template-step { grid-template-rows: auto minmax(0, 1fr) auto auto auto; min-height: 0; overflow: hidden; }
-.resume-import-template-step .template-gallery-shell { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-height: 0; overflow: hidden; }
-.resume-import-template-step .template-gallery { align-items: flex-start; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.resume-import-template-step { grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; overflow: hidden; }
+.resume-import-template-step .template-gallery-shell { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; overflow: hidden; }
+.resume-import-template-step .template-filter-note { display: none; }
+.resume-import-template-step .template-gallery { align-items: flex-start; min-height: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; }
+.resume-import-template-step .template-gallery-shell.compact .template-card { flex-basis: 208px; }
 .resume-import-template-step .variant-dialog-actions { background: white; border-top: 1px solid var(--line); padding-top: 12px; }
 .resume-import-section-card { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .resume-import-section-card[data-disabled] { background: #f4f4f1; opacity: .7; }
@@ -702,7 +706,7 @@ a { color: inherit; text-decoration: none; }
 
 /* Küçük görüntüye basınca şablon tam sayfa incelenebilir. */
 /* Genişlik bileşenden piksel olarak gelir; CSS ile ezilirse ölçekleme bozulur. */
-.template-zoom-button { align-items: flex-start; background: none; border: 0; display: flex; justify-content: center; padding: 0; position: relative; }
+.template-zoom-button { align-items: flex-start; background: none; border: 0; display: flex; justify-content: center; padding: 0; position: relative; text-align: left; }
 .template-zoom-hint {
   background: rgb(24 35 31 / 78%);
   border-radius: 20px;
@@ -762,7 +766,9 @@ a { color: inherit; text-decoration: none; }
 .template-gallery-shell.compact .template-meta > small:not(.template-example-note) { display: none; }
 .template-gallery-shell.compact .template-quality-note,
 .template-gallery-shell.compact .template-purpose { display: none; }
+.template-gallery-shell.compact .template-tags { display: none; }
 .template-gallery-shell.compact .template-tags span { font-size: 8px; padding: 2px 5px; }
+.template-gallery-shell.compact .template-card .primary-button,
 .template-gallery-shell.compact .template-card .secondary-button { font-size: 9px; min-height: 28px; }
 
 /* Şablon laboratuvarı: önizleme verisini seçen denetim şeridi */

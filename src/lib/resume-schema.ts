@@ -91,6 +91,7 @@ const contactFieldSchema = z.object({
 
 export const themeSchema = z.object({
   fontId: z.enum(FONT_IDS),
+  typographyProfile: z.enum(["standard", "editorial"]).default("standard"),
   baseFontSize: z.number().min(7.5).max(14),
   lineHeight: z.number().min(1).max(2),
   headingScale: z.number().min(1).max(2),
@@ -179,7 +180,7 @@ export const headerSchema = z.object({
   headline: shortText,
   fields: z.array(contactFieldSchema).max(20),
   align: z.enum(["left", "center"]),
-  nameSizeDelta: z.number().min(-4).max(12),
+  nameSizeDelta: z.number().min(-4).max(18),
   showHeadline: z.boolean(),
   headlineLayout: z.enum(["below", "inline"]).default("below"),
   showContactIcons: z.boolean().default(false),

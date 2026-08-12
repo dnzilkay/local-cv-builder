@@ -193,7 +193,7 @@ const WIZARD_PHOTO_DEFAULTS = { shape: "circle", size: 28, position: "left" } as
 
 /**
  * Sihirbazda fotoğraf yükleme. Portre, ayrı bir şablon kategorisi değildir;
- * kullanıcı seçtiği dört temel görünümden herhangi birine görsel ekleyebilir.
+ * kullanıcı seçtiği temel görünümlerden herhangi birine görsel ekleyebilir.
  */
 function WizardPhotoField({
   photo,

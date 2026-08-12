@@ -13,6 +13,7 @@ const scenarios: Scenario[] = [
   { locale: "tr", template: "ATS Sade", columns: 1, longContent: true },
   { locale: "en", template: "Modern", columns: 1, longContent: false },
   { locale: "tr", template: "Kurumsal", columns: 2, longContent: true },
+  { locale: "tr", template: "Profesyonel Gri", columns: 1, longContent: false },
   { locale: "en", template: "Classic", columns: 1, longContent: false },
 ];
 
