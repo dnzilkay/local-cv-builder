@@ -8,6 +8,8 @@ export type TextRun = {
   lineTop: number;
   lineHeight: number;
   fontSize: number;
+  /** Tarayıcının uyguladığı harf aralığı, pt. */
+  letterSpacing: number;
   bold: boolean;
   italic: boolean;
   color: { r: number; g: number; b: number };
@@ -39,8 +41,10 @@ export function extractTextRuns(root: HTMLElement): TextRun[] {
     if (style.display === "none" || style.visibility === "hidden") continue;
 
     const anchor = element.closest("a");
+    const letterSpacing = Number.parseFloat(style.letterSpacing);
     const shared = {
       fontSize: pxToPt(parseFloat(style.fontSize)),
+      letterSpacing: Number.isFinite(letterSpacing) ? pxToPt(letterSpacing) : 0,
       bold: parseInt(style.fontWeight, 10) >= 600,
       italic: style.fontStyle === "italic",
       color: parseColor(style.color),

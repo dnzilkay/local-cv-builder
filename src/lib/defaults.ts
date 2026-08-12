@@ -13,6 +13,7 @@ const now = () => new Date().toISOString();
 
 export const defaultTheme: Theme = {
   fontId: "inter",
+  typographyProfile: "standard",
   baseFontSize: 10,
   lineHeight: 1.35,
   headingScale: 1.2,
@@ -67,7 +68,7 @@ function defaultHeader(locale: Locale): HeaderSettings {
     fullName: "",
     headline: "",
     align: "left",
-    nameSizeDelta: 8,
+    nameSizeDelta: 10,
     showHeadline: true,
     headlineLayout: "below",
     showContactIcons: true,

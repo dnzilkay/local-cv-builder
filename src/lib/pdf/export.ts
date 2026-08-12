@@ -218,9 +218,23 @@ export async function exportResumePdf({
           let x = columnLeft + run.x;
           const color = rgb(run.color.r, run.color.g, run.color.b);
 
-          for (const segment of fonts.segment(variant, run.text, run.fontSize)) {
-            page.drawText(segment.text, { x, y, size: run.fontSize, font: segment.font, color });
-            x += segment.width;
+          if (Math.abs(run.letterSpacing) < 0.01) {
+            for (const segment of fonts.segment(variant, run.text, run.fontSize)) {
+              page.drawText(segment.text, { x, y, size: run.fontSize, font: segment.font, color });
+              x += segment.width;
+            }
+          } else {
+            // pdf-lib yüksek seviyeli API'de karakter aralığı sunmuyor. İzleme
+            // yalnızca kısa başlık/ad satırlarında kullanıldığı için karakterleri
+            // tek tek çizmek, tarayıcıdaki gerçek aralığı PDF'e kayıpsız taşır.
+            const characters = Array.from(run.text);
+            for (const [index, character] of characters.entries()) {
+              for (const segment of fonts.segment(variant, character, run.fontSize)) {
+                page.drawText(segment.text, { x, y, size: run.fontSize, font: segment.font, color });
+                x += segment.width;
+              }
+              if (index < characters.length - 1) x += run.letterSpacing;
+            }
           }
 
           const totalWidth = x - (columnLeft + run.x);

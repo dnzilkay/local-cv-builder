@@ -197,6 +197,8 @@ export type HeadingStyle =
 
 export type Theme = {
   fontId: FontId;
+  /** Metin ağırlığı, harf aralığı ve kayıt hiyerarşisini birlikte yöneten tipografik karakter. */
+  typographyProfile: "standard" | "editorial";
   /** pt cinsinden gövde metni boyutu. */
   baseFontSize: number;
   lineHeight: number;

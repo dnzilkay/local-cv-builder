@@ -32,7 +32,7 @@ test("tarayıcı baskısında editörü gizleyip yalnızca CV sayfalarını basa
   try {
     expect(pdf.numPages).toBe(previewPageCount);
     const text = await extractText(pdf);
-    expect(text).toContain("Ada Yılmaz");
+    expect(text).toContain("ADA YILMAZ");
     expect(text).not.toContain("PDF indir");
     expect(text).not.toContain("İçerik");
     expect(text).not.toContain("Tasarım");

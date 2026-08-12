@@ -520,7 +520,7 @@ export function HeaderPanel({
               <Slider
                 label={text.nameSize}
                 min={0}
-                max={12}
+                max={18}
                 step={0.5}
                 value={header.nameSizeDelta}
                 format={(value) => `${(theme.baseFontSize + value).toFixed(1)} pt`}
