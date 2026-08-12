@@ -1,7 +1,7 @@
 import { createBlock, uid } from "@/lib/blocks";
-import { postingNoise, skillDictionary } from "@/lib/skill-dictionary";
+import { postingNoise, skillDictionary, turkishSkillLabels } from "@/lib/skill-dictionary";
 import { allStopWords, normalizeText, words } from "@/lib/text";
-import type { ResumeDocument, TagGroup } from "@/types/resume";
+import type { Locale, ResumeDocument, TagGroup } from "@/types/resume";
 
 /**
  * İlan metninden yetkinlik çıkarımı.
@@ -242,11 +242,133 @@ export function extractSkillSuggestions(
   existingSkills: readonly string[] = [],
   limit = 12,
   targetRole = "",
+  locale: Locale = "en",
 ) {
-  const existing = new Set(existingSkills.map((skill) => normalizeText(skill)));
+  const existing = new Set(existingSkills.map(canonicalSkillKey));
   return extractPostingSkills(jobDescription, targetRole)
-    .filter((label) => !existing.has(normalizeText(label)))
-    .slice(0, limit);
+    .filter((label) => !existing.has(canonicalSkillKey(label)))
+    .slice(0, limit)
+    .map((label) => localizeSkillName(label, locale));
+}
+
+type SearchableSkill = {
+  canonical: string;
+  normalizedCanonical: string;
+  order: number;
+  variants: string[];
+};
+
+const searchableSkills: SearchableSkill[] = skillDictionary.map((entry, order) => ({
+  canonical: entry.label,
+  normalizedCanonical: normalizeText(entry.label),
+  order,
+  variants: [...new Set([
+    entry.label,
+    turkishSkillLabels[entry.label],
+    ...(entry.aliases ?? []),
+  ].filter((value): value is string => Boolean(value)).map(normalizeText))],
+}));
+
+const skillByVariant = new Map<string, SearchableSkill>();
+for (const skill of searchableSkills) {
+  for (const variant of skill.variants) {
+    if (!skillByVariant.has(variant)) skillByVariant.set(variant, skill);
+  }
+}
+
+const methodSkillKeys = new Set([
+  ...Object.keys(turkishSkillLabels),
+  "REST API",
+  "GraphQL",
+  "gRPC",
+  "WebSocket",
+  "Serverless",
+  "SaaS",
+  "IoT",
+  "NoSQL",
+  "OAuth",
+  "JWT",
+  "SAML",
+  "MVVM",
+  "MVC",
+  "MVP",
+  "SOLID",
+  "Scrum",
+  "Kanban",
+  "CI/CD",
+  "DevOps",
+  "KYC",
+  "AML",
+  "SEO",
+].map((value) => skillByVariant.get(normalizeText(value))?.normalizedCanonical ?? normalizeText(value)));
+
+function canonicalSkillKey(value: string) {
+  const normalizedValue = normalizeText(value);
+  return skillByVariant.get(normalizedValue)?.normalizedCanonical ?? normalizedValue;
+}
+
+/** Kavramsal etiketi CV diline çevirir; teknoloji ve ürün adlarını korur. */
+export function localizeSkillName(value: string, locale: Locale) {
+  const skill = skillByVariant.get(normalizeText(value));
+  if (!skill) return value.trim().replace(/\s+/g, " ");
+  return locale === "tr" ? (turkishSkillLabels[skill.canonical] ?? skill.canonical) : skill.canonical;
+}
+
+/**
+ * Kullanıcının yazdığı kısa sorgu için sözlükten kanonik yetkinlik adları önerir.
+ * Etiketin kendisi kadar eş adları da aranır: "ts" → "TypeScript",
+ * "powerbi" → "Power BI". Başlayan eşleşmeler, kelime başlangıçları ve içerme
+ * eşleşmelerinden önce gelir.
+ */
+export function searchSkillSuggestions(
+  query: string,
+  existingSkills: readonly string[] = [],
+  limit = 6,
+  locale: Locale = "en",
+) {
+  const normalizedQuery = normalizeText(query);
+  if (!normalizedQuery) return [];
+  const existing = new Set(existingSkills.map(canonicalSkillKey));
+  const seen = new Set<string>();
+
+  return searchableSkills
+    .map((skill) => {
+      const score = Math.min(...skill.variants.map((variant) => {
+        if (variant === normalizedQuery) return 0;
+        if (variant.startsWith(normalizedQuery)) return 1;
+        if (variant.split(" ").some((word) => word.startsWith(normalizedQuery))) return 2;
+        if (variant.includes(normalizedQuery)) return 3;
+        return Number.POSITIVE_INFINITY;
+      }));
+      return { ...skill, score };
+    })
+    .filter(({ normalizedCanonical, score }) => {
+      if (!Number.isFinite(score) || existing.has(normalizedCanonical) || seen.has(normalizedCanonical)) return false;
+      seen.add(normalizedCanonical);
+      return true;
+    })
+    .sort((a, b) => a.score - b.score || a.order - b.order)
+    .slice(0, limit)
+    .map(({ canonical }) => localizeSkillName(canonical, locale));
+}
+
+/** Eş adı kanonik etikete çevirir; sözlük dışındaki ifadeyi özgün yazımıyla korur. */
+export function resolveSkillName(value: string, locale: Locale = "en") {
+  const trimmed = value.trim().replace(/\s+/g, " ");
+  const normalizedValue = normalizeText(trimmed);
+  if (!normalizedValue) return "";
+  return skillByVariant.has(normalizedValue) ? localizeSkillName(trimmed, locale) : trimmed;
+}
+
+/** Kullanıcının eklediği ifadenin öneri sözlüğünde bulunup bulunmadığını söyler. */
+export function isKnownSkill(value: string) {
+  const normalizedValue = normalizeText(value);
+  return Boolean(normalizedValue && skillByVariant.has(normalizedValue));
+}
+
+/** İlan önerisini CV'deki iki anlaşılır yetkinlik grubundan birine yönlendirir. */
+export function skillGroupForSuggestion(value: string): "tools" | "methods" {
+  return methodSkillKeys.has(canonicalSkillKey(value)) ? "methods" : "tools";
 }
 
 /**

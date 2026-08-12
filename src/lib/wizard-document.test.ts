@@ -5,7 +5,10 @@ import { getDocument, saveDocument } from "@/lib/db";
 import { createBlankDocument } from "@/lib/defaults";
 import { startWizard } from "@/lib/wizard";
 import {
+  addSuggestedSkill,
   getTimelineItems,
+  getSkillGroup,
+  organizeSuggestedSkillGroups,
   setContactValue,
   setNoExperience,
   setSkillGroup,
@@ -30,6 +33,26 @@ const longHighlights = [
 ];
 
 describe("sihirbaz belge eşlemesi", () => {
+  it("ilan önerisini kaynak grubu oluşturmadan araç veya yönteme ekler", () => {
+    let document = startWizard(createBlankDocument("tr"));
+    document = addSuggestedSkill(document, "Docker");
+    document = addSuggestedSkill(document, "Kod İnceleme");
+
+    expect(getSkillGroup(document, "Araçlar")).toContain("Docker");
+    expect(getSkillGroup(document, "Yöntemler")).toContain("Kod İnceleme");
+    expect(getSkillGroup(document, "İlandan")).toEqual([]);
+  });
+
+  it("eski İlandan grubunu iki anlamlı gruba dağıtır", () => {
+    let document = startWizard(createBlankDocument("tr"));
+    document = setSkillGroup(document, "İlandan", ["PostgreSQL", "Docker", "Hata Ayıklama", "SOLID", "Mikroservisler"]);
+    document = organizeSuggestedSkillGroups(document);
+
+    expect(getSkillGroup(document, "Araçlar")).toEqual(["PostgreSQL", "Docker"]);
+    expect(getSkillGroup(document, "Yöntemler")).toEqual(["Hata Ayıklama", "SOLID", "Mikroservisler"]);
+    expect(getSkillGroup(document, "İlandan")).toEqual([]);
+  });
+
   it("temsili dolu akışta en az 85 içerik puanı üretir", () => {
     let document = identity(startWizard(createBlankDocument("tr")));
     document = setSummary(document, longSummary);

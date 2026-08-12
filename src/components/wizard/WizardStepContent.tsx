@@ -5,8 +5,10 @@ import { Choice, Field, MonthYearField, TagsField, TextArea, Toggle } from "@/co
 import { loadPortrait } from "@/lib/photo";
 import { findBrokenSentence, resplitHighlights } from "@/lib/sentences";
 import { extractSkillSuggestions } from "@/lib/skills";
+import { buildSummaryGuidance } from "@/lib/summary-guidance";
 import {
   addTimelineItem,
+  addSuggestedSkill,
   getContactValue,
   getPairItem,
   getSkillGroup,
@@ -356,10 +358,15 @@ function ExperienceStep({ document, panel, update, setPanel }: Props) {
       <details
         className="wizard-optional-fields"
         open={optionalDetails[item.id] ?? Boolean(item.startDate || item.endDate || item.location || item.url)}
-        onToggle={(event) => setOptionalDetails((current) => ({
-          ...current,
-          [item.id]: event.currentTarget.open,
-        }))}
+        onToggle={(event) => {
+          // React, durum güncelleyicisini olay işleyicisi tamamlandıktan sonra
+          // çalıştırabilir; o noktada SyntheticEvent.currentTarget artık null'dır.
+          const open = event.currentTarget.open;
+          setOptionalDetails((current) => ({
+            ...current,
+            [item.id]: open,
+          }));
+        }}
       >
         <summary>
           <span>Tarih, konum ve bağlantı</span>
@@ -472,10 +479,16 @@ function EducationStep({ document, update }: Props) {
 function SkillsStep({ document, update }: Props) {
   // "Diller" burada yer almaz: ek bölümlerdeki Diller bölümüyle aynı şeyi
   // anlatıyor ve ikisi de doldurulduğunda CV'de iki kez görünüyordu.
-  const groupLabels = ["Araçlar", "Yöntemler"];
+  const groupLabels = document.locale === "tr" ? ["Araçlar", "Yöntemler"] : ["Tools", "Methods"];
   const allSkills = getWizardBlock(document, "skills")?.content;
   const existing = allSkills?.kind === "tags" ? allSkills.groups.flatMap((group) => group.tags) : [];
-  const suggestions = extractSkillSuggestions(document.jobDescription, existing, 12, document.targetRole);
+  const suggestions = extractSkillSuggestions(
+    document.jobDescription,
+    existing,
+    12,
+    document.targetRole,
+    document.locale,
+  );
 
   return (
     <div className="wizard-form-stack compact-gap">
@@ -485,8 +498,9 @@ function SkillsStep({ document, update }: Props) {
             key={label}
             label={label}
             tags={getSkillGroup(document, label)}
-            placeholder={label === "Araçlar" ? "Figma, Excel, PowerBI" : "Agile, Kullanıcı araştırması"}
-            hint="Virgülle ayır; her biri ayrı bir etiket olur."
+            locale={document.locale}
+            placeholder={label === groupLabels[0] ? "Örn. Figma veya Excel" : "Örn. Agile veya kullanıcı araştırması"}
+            hint="Yazmaya başla; öneriyi seç veya Enter’a bas."
             onCommit={(tags) => update((current) => setSkillGroup(current, label, tags))}
           />
         ))}
@@ -497,10 +511,11 @@ function SkillsStep({ document, update }: Props) {
           <p>Yalnızca gerçekten sahip olduklarını ekle.</p>
           <div>
             {suggestions.length ? suggestions.map((suggestion) => (
-              <button type="button" key={suggestion} onClick={() => update((current) => {
-                const currentTags = getSkillGroup(current, "İlandan");
-                return setSkillGroup(current, "İlandan", [...currentTags, suggestion]);
-              })}>+ {suggestion}</button>
+              <button
+                type="button"
+                key={suggestion}
+                onClick={() => update((current) => addSuggestedSkill(current, suggestion))}
+              >+ {suggestion}</button>
             )) : <span>Eklenebilecek yeni bir anahtar kelime bulunamadı.</span>}
           </div>
         </div>
@@ -594,12 +609,47 @@ function pairLabels(extra: WizardExtra) {
 
 function SummaryStep({ document, update }: Props) {
   const summary = getSummary(document);
+  const guidance = buildSummaryGuidance(document);
   return (
     <div className="wizard-form-stack">
-      <div className="wizard-guidance-card summary-guide">
-        <strong>İskelet</strong>
-        <p><code>{"{yıl} yıllık {alan} deneyimi · {ilk iki yetkinlik} · {en güçlü sonuç}"}</code></p>
-        <small>Örn. “Beş yıllık e-ticaret deneyimimle React ve TypeScript tabanlı ürünlerde dönüşüm oranını artıran akışlar geliştirdim.”</small>
+      <div className="summary-guide">
+        <div className="summary-guide-heading">
+          <strong>Özetini üç kısa parçayla kur</strong>
+          <p>Hazır bir kalıp yerine CV’ne eklediğin gerçek bilgileri kullan.</p>
+        </div>
+        <ol>
+          <SummaryGuideItem
+            index="1"
+            title="Rolün ve odağın"
+            value={guidance.role}
+            empty="Hedef pozisyon veya mesleki ünvan ekle."
+          />
+          <SummaryGuideItem
+            index="2"
+            title="Öne çıkan yetkinliklerin"
+            value={guidance.skills.join(" · ")}
+            empty="Yetkinlikler adımında en güçlü iki alanını ekle."
+          />
+          <SummaryGuideItem
+            index="3"
+            title="Kanıtlayan sonucun"
+            value={guidance.result}
+            empty="Deneyim adımına sayı veya ölçü içeren bir sonuç ekle."
+          />
+        </ol>
+        {guidance.suggestion && (
+          <div className="summary-suggestion">
+            <span>CV’ndeki bilgilere göre başlangıç</span>
+            <p>{guidance.suggestion}</p>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => update((current) => setSummary(current, guidance.suggestion))}
+            >
+              {summary.trim() ? "Özeti bu öneriyle değiştir" : "Bu öneriyi kullan"}
+            </button>
+          </div>
+        )}
       </div>
       <TextArea
         label="Profesyonel özet"
@@ -610,5 +660,27 @@ function SummaryStep({ document, update }: Props) {
         onChange={(text) => update((current) => setSummary(current, text))}
       />
     </div>
+  );
+}
+
+function SummaryGuideItem({
+  index,
+  title,
+  value,
+  empty,
+}: {
+  index: string;
+  title: string;
+  value: string;
+  empty: string;
+}) {
+  return (
+    <li data-ready={value ? true : undefined}>
+      <span>{value ? "✓" : index}</span>
+      <div>
+        <strong>{title}</strong>
+        <p>{value || empty}</p>
+      </div>
+    </li>
   );
 }

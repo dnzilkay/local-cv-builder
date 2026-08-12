@@ -1,6 +1,7 @@
 import { createBlock, uid } from "@/lib/blocks";
 import { defaultPage, defaultTheme } from "@/lib/defaults";
 import { resumeDocumentSchema } from "@/lib/resume-schema";
+import { organizeSuggestedSkillGroups } from "@/lib/wizard-document";
 import type { ContactField, ResumeBlock, ResumeDocument } from "@/types/resume";
 
 /**
@@ -196,5 +197,5 @@ export function migrateDocument(input: unknown): ResumeDocument | null {
   const upgraded =
     candidate.schemaVersion === 2 ? input : migrateFromV1(input as LegacyDocument);
   const parsed = resumeDocumentSchema.safeParse(upgraded);
-  return parsed.success ? parsed.data : null;
+  return parsed.success ? organizeSuggestedSkillGroups(parsed.data) : null;
 }

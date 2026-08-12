@@ -1,5 +1,6 @@
 import { createBlock, createTimelineItem, uid } from "@/lib/blocks";
 import { normalizeText } from "@/lib/ats";
+import { resolveSkillName, skillGroupForSuggestion } from "@/lib/skills";
 import type {
   BlockKind,
   ContactField,
@@ -187,6 +188,64 @@ export function getSkillGroup(document: ResumeDocument, label: string) {
   return block.content.groups.find((group) => normalizeText(group.label) === normalizedLabel)?.tags ?? [];
 }
 
+const suggestedGroupLabels = new Set(["ilandan", "from posting", "job suggestions"].map(normalizeText));
+
+function skillGroupLabel(document: ResumeDocument, group: "tools" | "methods") {
+  if (document.locale === "tr") return group === "tools" ? "Araçlar" : "Yöntemler";
+  return group === "tools" ? "Tools" : "Methods";
+}
+
+function skillIdentity(value: string) {
+  return normalizeText(resolveSkillName(value, "en"));
+}
+
+/**
+ * Eski sihirbazın oluşturduğu "İlandan" kaynak grubunu kullanıcıya anlamlı
+ * Araçlar/Yöntemler gruplarına dağıtır. Kullanıcının kendi grup seçimlerine
+ * dokunmaz; yalnızca kaynak etiketi taşıyan eski grupları dönüştürür.
+ */
+export function organizeSuggestedSkillGroups(document: ResumeDocument) {
+  const block = getWizardBlock(document, "skills");
+  if (block?.content.kind !== "tags") return document;
+  const sourceGroups = block.content.groups.filter((group) => suggestedGroupLabels.has(normalizeText(group.label)));
+  if (!sourceGroups.length) return document;
+
+  return updateWizardBlock(document, "skills", (current) => {
+    if (current.content.kind !== "tags") return current;
+    const groups = current.content.groups
+      .filter((group) => !suggestedGroupLabels.has(normalizeText(group.label)))
+      .map((group) => ({ ...group, tags: [...group.tags] }));
+    const existing = new Set(groups.flatMap((group) => group.tags).map(skillIdentity));
+
+    for (const tag of sourceGroups.flatMap((group) => group.tags)) {
+      const identity = skillIdentity(tag);
+      if (!identity || existing.has(identity)) continue;
+      existing.add(identity);
+      const label = skillGroupLabel(document, skillGroupForSuggestion(tag));
+      const aliases = document.locale === "tr"
+        ? label === "Araçlar" ? ["Araçlar", "Tools"] : ["Yöntemler", "Methods"]
+        : label === "Tools" ? ["Tools", "Araçlar"] : ["Methods", "Yöntemler"];
+      let target = groups.find((group) => aliases.some((alias) => normalizeText(group.label) === normalizeText(alias)));
+      if (!target) {
+        target = { id: uid(), label, tags: [] };
+        groups.push(target);
+      }
+      target.tags.push(tag);
+    }
+
+    return { ...current, content: { kind: "tags", groups } };
+  });
+}
+
+/** İlan önerisini kaynak adı oluşturmadan doğrudan doğru gruba ekler. */
+export function addSuggestedSkill(document: ResumeDocument, suggestion: string) {
+  const organized = organizeSuggestedSkillGroups(document);
+  const label = skillGroupLabel(organized, skillGroupForSuggestion(suggestion));
+  const current = getSkillGroup(organized, label);
+  if (current.some((tag) => skillIdentity(tag) === skillIdentity(suggestion))) return organized;
+  return setSkillGroup(organized, label, [...current, suggestion]);
+}
+
 export function setNoExperience(document: ResumeDocument, noExperience: boolean) {
   const wizard = document.wizard;
   const next = wizard ? { ...document, wizard: { ...wizard, noExperience } } : document;
@@ -224,4 +283,3 @@ export function updatePairItem(
     return { ...block, visible: true, content: { kind: "pairs", pairs: [{ ...current, ...patch }] } };
   });
 }
-
