@@ -162,43 +162,54 @@ export function BlocksPanel({
           })}
         </div>
 
-        {adding ? (
-          <div className="preset-grid">
-            {blockPresets[document.locale].map((preset) => (
+        <div
+          className="add-section-panel"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setAdding(false);
+          }}
+        >
+          <button
+            type="button"
+            className="secondary-button add-section-toggle"
+            aria-expanded={adding}
+            onClick={() => setAdding((current) => !current)}
+          >
+            {adding ? `− ${text.addSection}` : `+ ${text.addSection}`}
+          </button>
+          {adding && (
+            <div className="preset-grid" aria-label={text.sectionOptions}>
+              {blockPresets[document.locale].map((preset) => (
+                <button
+                  key={preset.title}
+                  type="button"
+                  className="preset-chip"
+                  onClick={() => {
+                    const block = createBlock(preset.kind, preset.title);
+                    setAdding(false);
+                    onAddBlock(block);
+                    onEdit(block.id);
+                  }}
+                >
+                  {preset.title}
+                  <small>{blockKindLabels[document.locale][preset.kind]}</small>
+                </button>
+              ))}
               <button
-                key={preset.title}
                 type="button"
-                className="preset-chip"
+                className="preset-chip custom"
                 onClick={() => {
-                  const block = createBlock(preset.kind, preset.title);
+                  const block = createBlock("text", "");
+                  setAdding(false);
                   onAddBlock(block);
                   onEdit(block.id);
-                  setAdding(false);
                 }}
               >
-                {preset.title}
-                <small>{blockKindLabels[document.locale][preset.kind]}</small>
+                {text.blankSection}
+                <small>{text.chooseTitleAndType}</small>
               </button>
-            ))}
-            <button
-              type="button"
-              className="preset-chip custom"
-              onClick={() => {
-                const block = createBlock("text", "");
-                onAddBlock(block);
-                onEdit(block.id);
-                setAdding(false);
-              }}
-            >
-              {text.blankSection}
-              <small>{text.chooseTitleAndType}</small>
-            </button>
-          </div>
-        ) : (
-          <button type="button" className="secondary-button" onClick={() => setAdding(true)}>
-            + {text.addSection}
-          </button>
-        )}
+            </div>
+          )}
+        </div>
       </section>
     </div>
   );
@@ -375,9 +386,9 @@ function BlockDetail({
 
 const blocksText = {
   tr: {
-    sections: "Bölümler", dragAndName: "Sürükleyerek sırala · adı sen belirle", documentAndTarget: "Belge ve hedef", documentInfo: "Belge bilgileri", personalAndContact: "Kişisel bilgiler ve iletişim", fullName: "Ad soyad", fields: (count: number) => `${count} alan`, untitledSection: "Adsız bölüm", hideSection: "Bölümü gizle", showSection: "Bölümü göster", sectionActions: (title: string) => `${title} işlemleri`, moveUp: "Yukarı taşı", moveDown: "Aşağı taşı", duplicate: "Çoğalt", copySuffix: "(kopya)", delete: "Sil", blankSection: "Boş bölüm", chooseTitleAndType: "Başlığı ve tipini sen seç", addSection: "Bölüm ekle", sideColumn: "Yan sütun", mainColumn: "Ana sütun", fullWidth: "Tam genişlik", allSections: "Tüm bölümler", sectionTitle: "Bölüm başlığı", sectionTitlePlaceholder: "Örn. Gönüllü Çalışmalar", contentType: "İçerik tipi", typeChangeHint: "Tip değişince mevcut metin en yakın alana taşınır.", placement: "Yerleşim", hideSectionSettings: "Bölüm ayarlarını gizle", sectionSettings: "Bu bölüme özel ayarlar", fontSizeDifference: "Yazı boyutu farkı", spaceAbove: "Üst boşluk", itemSpacing: "Öğe aralığı", other: "Diğer", showHeading: "Başlığı göster", startOnNewPage: "Yeni sayfada başlat",
+    sections: "Bölümler", dragAndName: "Sürükleyerek sırala · adı sen belirle", documentAndTarget: "Belge ve hedef", documentInfo: "Belge bilgileri", personalAndContact: "Kişisel bilgiler ve iletişim", fullName: "Ad soyad", fields: (count: number) => `${count} alan`, untitledSection: "Adsız bölüm", hideSection: "Bölümü gizle", showSection: "Bölümü göster", sectionActions: (title: string) => `${title} işlemleri`, moveUp: "Yukarı taşı", moveDown: "Aşağı taşı", duplicate: "Çoğalt", copySuffix: "(kopya)", delete: "Sil", blankSection: "Boş bölüm", chooseTitleAndType: "Başlığı ve tipini sen seç", addSection: "Bölüm ekle", sectionOptions: "Eklenebilecek bölümler", sideColumn: "Yan sütun", mainColumn: "Ana sütun", fullWidth: "Tam genişlik", allSections: "Tüm bölümler", sectionTitle: "Bölüm başlığı", sectionTitlePlaceholder: "Örn. Gönüllü Çalışmalar", contentType: "İçerik tipi", typeChangeHint: "Tip değişince mevcut metin en yakın alana taşınır.", placement: "Yerleşim", hideSectionSettings: "Bölüm ayarlarını gizle", sectionSettings: "Bu bölüme özel ayarlar", fontSizeDifference: "Yazı boyutu farkı", spaceAbove: "Üst boşluk", itemSpacing: "Öğe aralığı", other: "Diğer", showHeading: "Başlığı göster", startOnNewPage: "Yeni sayfada başlat",
   },
   en: {
-    sections: "Sections", dragAndName: "Drag to reorder · choose every name", documentAndTarget: "Document and target", documentInfo: "Document details", personalAndContact: "Personal and contact details", fullName: "Full name", fields: (count: number) => `${count} field${count === 1 ? "" : "s"}`, untitledSection: "Untitled section", hideSection: "Hide section", showSection: "Show section", sectionActions: (title: string) => `${title} actions`, moveUp: "Move up", moveDown: "Move down", duplicate: "Duplicate", copySuffix: "(copy)", delete: "Delete", blankSection: "Blank section", chooseTitleAndType: "Choose the title and type", addSection: "Add section", sideColumn: "Side column", mainColumn: "Main column", fullWidth: "Full width", allSections: "All sections", sectionTitle: "Section title", sectionTitlePlaceholder: "e.g. Volunteering", contentType: "Content type", typeChangeHint: "Existing text moves to the closest matching field when the type changes.", placement: "Placement", hideSectionSettings: "Hide section settings", sectionSettings: "Settings for this section", fontSizeDifference: "Font-size difference", spaceAbove: "Space above", itemSpacing: "Item spacing", other: "Other", showHeading: "Show heading", startOnNewPage: "Start on a new page",
+    sections: "Sections", dragAndName: "Drag to reorder · choose every name", documentAndTarget: "Document and target", documentInfo: "Document details", personalAndContact: "Personal and contact details", fullName: "Full name", fields: (count: number) => `${count} field${count === 1 ? "" : "s"}`, untitledSection: "Untitled section", hideSection: "Hide section", showSection: "Show section", sectionActions: (title: string) => `${title} actions`, moveUp: "Move up", moveDown: "Move down", duplicate: "Duplicate", copySuffix: "(copy)", delete: "Delete", blankSection: "Blank section", chooseTitleAndType: "Choose the title and type", addSection: "Add section", sectionOptions: "Available sections", sideColumn: "Side column", mainColumn: "Main column", fullWidth: "Full width", allSections: "All sections", sectionTitle: "Section title", sectionTitlePlaceholder: "e.g. Volunteering", contentType: "Content type", typeChangeHint: "Existing text moves to the closest matching field when the type changes.", placement: "Placement", hideSectionSettings: "Hide section settings", sectionSettings: "Settings for this section", fontSizeDifference: "Font-size difference", spaceAbove: "Space above", itemSpacing: "Item spacing", other: "Other", showHeading: "Show heading", startOnNewPage: "Start on a new page",
   },
 } as const;

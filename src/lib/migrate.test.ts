@@ -89,6 +89,28 @@ describe("migrateDocument", () => {
     expect(result?.blocks).toHaveLength(current.blocks.length);
   });
 
+  it("eski İlandan yetkinlik grubunu belge okunurken dağıtır", () => {
+    const current = createSampleDocument("tr");
+    const skills = current.blocks.find((block) => block.content.kind === "tags");
+    if (skills?.content.kind !== "tags") throw new Error("Yetkinlik bloğu bulunamadı");
+    skills.content.groups.push({
+      id: "from-posting",
+      label: "İlandan",
+      tags: ["FastAPI", "Kod İnceleme", "DevOps"],
+    });
+
+    const result = migrateDocument(current);
+    const migratedSkills = result?.blocks.find((block) => block.content.kind === "tags");
+    expect(migratedSkills?.content.kind).toBe("tags");
+    if (migratedSkills?.content.kind !== "tags") return;
+    expect(migratedSkills.content.groups.some((group) => group.label === "İlandan")).toBe(false);
+    expect(migratedSkills.content.groups.find((group) => group.label === "Araçlar")?.tags).toContain("FastAPI");
+    expect(migratedSkills.content.groups.find((group) => group.label === "Yöntemler")?.tags).toEqual([
+      "Kod İnceleme",
+      "DevOps",
+    ]);
+  });
+
   it("sonradan eklenen alanlar eksik olsa da v2 belgeyi kurtarır", () => {
     const current = createSampleDocument("tr");
     // Portre desteği eklenmeden önce kaydedilmiş bir belgeyi taklit eder.

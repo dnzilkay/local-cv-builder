@@ -1,18 +1,14 @@
 "use client";
 
-import { useState, type HTMLAttributes, type ReactNode } from "react";
+import { useId, useMemo, useState, type HTMLAttributes, type ReactNode } from "react";
+import { isKnownSkill, resolveSkillName, searchSkillSuggestions } from "@/lib/skills";
+import { normalizeText } from "@/lib/text";
 import type { Locale } from "@/types/resume";
 
-/** Virgülle ayrılmış metni temiz, tekrarsız etiket listesine çevirir. */
-function splitTags(value: string) {
-  return value.split(",").map((tag) => tag.trim()).filter(Boolean);
-}
-
 /**
- * Virgülle ayrılan etiket girişi. Her tuş vuruşunda değeri parçalayıp yeniden
- * birleştiren eski alan, yazılan virgülü anında siliyor ve etiketler hiç
- * ayrılmıyordu. Burada kullanıcı serbestçe yazar; ayrıştırma yalnızca odak
- * kaybında veya Enter'da yapılır, böylece virgül kaybolmaz.
+ * Yazdıkça sözlük önerileri gösteren yetkinlik girişi. Enter ilk öneriyi ekler;
+ * eşleşme yoksa kullanıcının kendi ifadesini korur. Böylece virgül ayracı gibi
+ * görünmeyen bir kurala ihtiyaç kalmaz.
  */
 export function TagsField({
   label,
@@ -20,43 +16,98 @@ export function TagsField({
   onCommit,
   placeholder,
   hint,
+  locale = "tr",
 }: {
   label: string;
   tags: string[];
   onCommit: (tags: string[]) => void;
   placeholder?: string;
   hint?: string;
+  locale?: Locale;
 }) {
-  const joined = tags.join(", ");
-  // Görünen metin yereldir; her tuşta anında kaydedilir ama ekranda yazılan
-  // virgül olduğu gibi kalır. Kaydedilen değer normalize edilip birleştirildiğinde
-  // taslakla aynıysa üzerine yazılmaz — yoksa yazarken virgül siliniyordu.
-  const [draft, setDraft] = useState(joined);
-  const [seen, setSeen] = useState(joined);
-  const [lastCommit, setLastCommit] = useState(joined);
-  if (joined !== seen) {
-    setSeen(joined);
-    // Yalnızca dışarıdan gelen değişikliği (öneri düğmesi, adım değişimi) yansıt.
-    if (joined !== lastCommit) setDraft(joined);
+  const inputId = useId();
+  const [draft, setDraft] = useState("");
+  const suggestions = useMemo(
+    () => searchSkillSuggestions(draft, tags, 6, locale),
+    [draft, locale, tags],
+  );
+  const knownTags = tags.filter(isKnownSkill);
+  const customTags = tags.filter((tag) => !isKnownSkill(tag));
+
+  function addTag(value: string) {
+    const next = resolveSkillName(value, locale);
+    if (!next) return;
+    const normalized = normalizeText(next);
+    if (!tags.some((tag) => normalizeText(tag) === normalized)) onCommit([...tags, next]);
+    setDraft("");
   }
-  const commit = (text: string) => {
-    setDraft(text);
-    const parsed = splitTags(text);
-    setLastCommit(parsed.join(", "));
-    onCommit(parsed);
-  };
+
+  function removeTag(value: string) {
+    const normalized = normalizeText(value);
+    onCommit(tags.filter((tag) => normalizeText(tag) !== normalized));
+  }
+
+  const tagList = (items: string[]) => (
+    <div className="skill-tag-list">
+      {items.map((tag) => (
+        <span className="skill-tag" key={tag}>
+          {tag}
+          <button type="button" aria-label={`${tag} yetkinliğini kaldır`} onClick={() => removeTag(tag)}>×</button>
+        </span>
+      ))}
+    </div>
+  );
+
   return (
-    <label className="field">
-      <span>{label}</span>
+    <div className="field skill-entry-field">
+      <label htmlFor={inputId}>{label}</label>
       <input
+        id={inputId}
         type="text"
         value={draft}
         placeholder={placeholder}
-        onChange={(event) => commit(event.target.value)}
-        onBlur={() => setDraft(lastCommit)}
+        autoComplete="off"
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          addTag(suggestions[0] ?? draft);
+        }}
       />
+      {draft.trim() && (
+        <div className="skill-suggestion-list" aria-label={`${label} önerileri`}>
+          {suggestions.length ? suggestions.map((suggestion) => (
+            <button
+              type="button"
+              key={suggestion}
+              aria-label={`${suggestion} önerisini ekle`}
+              onClick={() => addTag(suggestion)}
+            >
+              <span>{suggestion}</span>
+              <small>Enter ile ekle</small>
+            </button>
+          )) : (
+            <button type="button" className="skill-custom-option" onClick={() => addTag(draft)}>
+              <span>“{draft.trim()}” terimini ekle</span>
+              <small>Önerilerde yok; Enter ile yine ekleyebilirsin.</small>
+            </button>
+          )}
+        </div>
+      )}
       {hint && <small className="field-hint">{hint}</small>}
-    </label>
+      {knownTags.length > 0 && (
+        <div className="skill-selected-tags">
+          <small>Eklediklerin</small>
+          {tagList(knownTags)}
+        </div>
+      )}
+      {customTags.length > 0 && (
+        <div className="skill-selected-tags custom">
+          <small>Öneriler dışında eklediklerin</small>
+          {tagList(customTags)}
+        </div>
+      )}
+    </div>
   );
 }
 

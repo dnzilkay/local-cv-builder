@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { createBlankDocument, createSampleDocument } from "@/lib/defaults";
-import { addKeywordToSkills, extractPostingSkills, extractSkillSuggestions } from "@/lib/skills";
+import {
+  addKeywordToSkills,
+  extractPostingSkills,
+  extractSkillSuggestions,
+  isKnownSkill,
+  resolveSkillName,
+  searchSkillSuggestions,
+  skillGroupForSuggestion,
+} from "@/lib/skills";
 
 /** Gerçek bir ilanın kritik yeri: ilk satırlar başlık, adres ve çalışma düzenidir. */
 const posting = `İş ilanı hakkında
@@ -146,5 +154,40 @@ describe("yetkinliği belgeye ekleme", () => {
       kind: "tags",
       groups: [{ label: "Core Skills", tags: ["Kubernetes"] }],
     });
+  });
+});
+
+describe("yetkinlik giriş önerileri", () => {
+  it("etiket ve eş adlarda arayıp kanonik adı önerir", () => {
+    expect(searchSkillSuggestions("type")).toContain("TypeScript");
+    expect(searchSkillSuggestions("powerbi")[0]).toBe("Power BI");
+  });
+
+  it("Türkçe CV'de kavramsal terimleri Türkçe, özel adları özgün gösterir", () => {
+    expect(searchSkillSuggestions("makine", [], 6, "tr")[0]).toBe("Makine Öğrenmesi");
+    expect(searchSkillSuggestions("user research", [], 6, "tr")[0]).toBe("Kullanıcı Araştırması");
+    expect(searchSkillSuggestions("react", [], 6, "tr")[0]).toBe("React");
+  });
+
+  it("daha önce eklenen yetkinliği yeniden önermez", () => {
+    expect(searchSkillSuggestions("react", ["React"])).not.toContain("React");
+  });
+
+  it("eş adı kanonikleştirir, sözlük dışı terimi korur", () => {
+    expect(resolveSkillName("ts")).toBe("TypeScript");
+    expect(resolveSkillName("machine learning", "tr")).toBe("Makine Öğrenmesi");
+    expect(resolveSkillName("kullanıcı araştırması", "en")).toBe("User Research");
+    expect(resolveSkillName("  Özel   Analiz  ")).toBe("Özel Analiz");
+    expect(isKnownSkill("reactjs")).toBe(true);
+    expect(isKnownSkill("Özel Analiz")).toBe(false);
+  });
+
+  it("ilan önerilerini araç ve yöntem olarak sınıflandırır", () => {
+    for (const tool of ["PostgreSQL", "Docker", "Kubernetes", "FastAPI", "Python", "React"]) {
+      expect(skillGroupForSuggestion(tool)).toBe("tools");
+    }
+    for (const method of ["Hata Ayıklama", "Kod İnceleme", "SOLID", "REST API", "Mikroservisler", "CI/CD", "DevOps"]) {
+      expect(skillGroupForSuggestion(method)).toBe("methods");
+    }
   });
 });
