@@ -3,8 +3,10 @@ import { readPagePaths } from "./pdf-paths";
 
 /**
  * Yan şerit önizlemede CSS ile, PDF'te ayrı bir dikdörtgen çizimiyle olur. İki
- * taraf ayrı kod yollarından geçtiği için başlığın altından başladığı noktanın
- * kayması gözden kaçabilir; test iki çıktının göreli konumunu karşılaştırır.
+ * taraf ayrı kod yollarından geçtiği için başladığı noktanın kayması gözden
+ * kaçabilir; test iki çıktının göreli konumunu karşılaştırır. Şerit, başlığın
+ * yerleşimine göre sayfanın tepesinden veya tam genişlikteki başlığın altından
+ * başlayabilir.
  */
 test("yan şerit önizleme ve PDF'te aynı noktadan başlar", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
@@ -22,7 +24,7 @@ test("yan şerit önizleme ve PDF'te aynı noktadan başlar", async ({ page }, t
   });
   const previewHeight = await page.locator(".cv-page").first().evaluate((element) => element.getBoundingClientRect().height);
   const previewTopRatio = previewTop / previewHeight;
-  expect(previewTopRatio, "şerit başlığın altında başlamalı").toBeGreaterThan(0.03);
+  expect(previewTopRatio, "şerit sayfanın üst sınırının dışına taşmamalı").toBeGreaterThanOrEqual(0);
 
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "PDF indir" }).click();
@@ -30,11 +32,12 @@ test("yan şerit önizleme ve PDF'te aynı noktadan başlar", async ({ page }, t
   const pdfPath = testInfo.outputPath("serit.pdf");
   await download.saveAs(pdfPath);
 
-  // Sağ kenara dayanan ve boyunun yarısından uzun çizim Kurumsal şerididir.
+  // Kurumsal şerit soldadır; sol kenara dayanan ve boyunun yarısından uzun
+  // çizim şerit dikdörtgenidir.
   const bands = (await readPagePaths(pdfPath)).filter(
-    (path) => path.right > 0.998 && path.top - path.bottom > 0.5,
+    (path) => path.left < 0.002 && path.top - path.bottom > 0.5,
   );
 
-  expect(bands.length, "PDF'te sağ yan şerit yok").toBeGreaterThan(0);
+  expect(bands.length, "PDF'te sol yan şerit yok").toBeGreaterThan(0);
   expect(Math.abs((1 - bands[0].top) - previewTopRatio), "şerit PDF ve önizlemede farklı noktadan başlıyor").toBeLessThan(0.005);
 });

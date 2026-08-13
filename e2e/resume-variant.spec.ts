@@ -12,7 +12,7 @@ test("mevcut CV'yi koruyup ilana özel bağımsız bir varyant oluşturur", asyn
   await expect(page).toHaveURL(/\/builder\/[^/]+$/);
 
   await page.getByRole("link", { name: "CV’lerime dön" }).click();
-  const sourceRow = page.locator(".document-row").filter({ hasText: "Yazılım Mühendisi CV" });
+  const sourceRow = page.locator(".document-row").filter({ hasText: "Deniz İlkay CV" });
   await expect(sourceRow).toBeVisible();
   await sourceRow.locator("summary").click();
   await sourceRow.getByRole("button", { name: "İlana uyarla" }).click();
@@ -31,6 +31,6 @@ test("mevcut CV'yi koruyup ilana özel bağımsız bir varyant oluşturur", asyn
 
   await page.getByRole("link", { name: "CV’lerime dön" }).click();
   await expect(page.locator(".document-row")).toHaveCount(2);
-  await expect(page.getByText("Yazılım Mühendisi CV", { exact: true })).toBeVisible();
+  await expect(page.getByText("Deniz İlkay CV", { exact: true })).toBeVisible();
   await expect(page.getByText("Backend CV — Acme", { exact: true })).toBeVisible();
 });
