@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AppFooter } from "@/components/AppFooter";
 import { AppHeader } from "@/components/AppHeader";
 import { BrandLogo } from "@/components/BrandLogo";
 
@@ -10,7 +11,8 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <main className="not-found-shell">
+    <>
+      <main className="not-found-shell">
       <AppHeader />
       <section className="not-found-page">
         <div className="not-found-mark" aria-hidden="true">
@@ -25,6 +27,8 @@ export default function NotFound() {
           <Link className="secondary-button large" href="/resumes">CV’lerimi aç</Link>
         </div>
       </section>
-    </main>
+      </main>
+      <AppFooter />
+    </>
   );
 }

@@ -4,8 +4,8 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AppFooter } from "@/components/AppFooter";
 import { AppHeader } from "@/components/AppHeader";
-import { BrandLogo } from "@/components/BrandLogo";
 import { createBlankDocument } from "@/lib/defaults";
 import { loadAllDocuments, saveDocument } from "@/lib/db";
 import { findReusableDraft } from "@/lib/drafts";
@@ -65,7 +65,8 @@ export function LandingPageClient() {
   }
 
   return (
-    <main className="landing-shell">
+    <>
+      <main className="landing-shell">
       <a className="skip-link" href="#main-content">{text.skip}</a>
       <AppHeader locale={locale} onLocaleChange={changeLocale} />
 
@@ -167,23 +168,12 @@ export function LandingPageClient() {
         </button>
       </section>
 
-      <footer className="landing-footer">
-        <div className="footer-brand">
-          <BrandLogo />
-          <div><strong>Local CV Builder</strong><span>{text.footerNote}</span></div>
-        </div>
-        <nav aria-label={text.footerNavigation}>
-          <Link href="/templates">{text.templates}</Link>
-          <Link href="/privacy">{text.privacy}</Link>
-          <Link href="/resumes">{text.myResumes}</Link>
-          <a href="https://github.com/dnzilkay/local-cv-builder" rel="noreferrer" target="_blank">GitHub</a>
-        </nav>
-      </footer>
-
       {resumeImportOpen && (
         <ResumeImportDialog locale={locale} onClose={() => setResumeImportOpen(false)} onImport={importLocalResume} />
       )}
-    </main>
+      </main>
+      <AppFooter locale={locale} />
+    </>
   );
 }
 
@@ -235,11 +225,6 @@ const landingText = {
     ctaEyebrow: "İlk taslak birkaç dakika uzakta",
     ctaTitle: "CV’ni bugün toparla.",
     ctaLead: "Ücretsiz, açık kaynak ve hesap gerektirmiyor.",
-    footerNote: "CV kayıtların tarayıcında tutulur.",
-    footerNavigation: "Alt gezinme",
-    templates: "Şablonlar",
-    privacy: "Gizlilik",
-    myResumes: "CV’lerim",
   },
   en: {
     skip: "Skip to main content",
@@ -288,11 +273,6 @@ const landingText = {
     ctaEyebrow: "Your first draft is minutes away",
     ctaTitle: "Bring your resume together today.",
     ctaLead: "Free, open source, and no account required.",
-    footerNote: "Resume records stay in your browser.",
-    footerNavigation: "Footer navigation",
-    templates: "Templates",
-    privacy: "Privacy",
-    myResumes: "My resumes",
   },
 } satisfies Record<Locale, {
   skip: string;
@@ -333,9 +313,4 @@ const landingText = {
   ctaEyebrow: string;
   ctaTitle: string;
   ctaLead: string;
-  footerNote: string;
-  footerNavigation: string;
-  templates: string;
-  privacy: string;
-  myResumes: string;
 }>;
