@@ -16,6 +16,7 @@ import {
 import {
   contactDisplayValue,
   contactIconKind,
+  normalizeHref,
   resolveContactHref,
   type ContactIconKind,
   type GenericIconKind,
@@ -209,11 +210,16 @@ function PairView({
   const level = pairStyle === "meter" || pairStyle === "dots"
     ? proficiencyLevel(pair.detail)
     : null;
+
+  const href = normalizeHref(pair.url);
+
   return (
     <div className="cv-pair" data-style={pairStyle}>
       <span className="cv-pair-main">
         {pairStyle === "list" && <span className="cv-pair-bullet" aria-hidden="true">•</span>}
-        <span className="cv-pair-name">{pair.name}</span>
+        <span className="cv-pair-name">
+          {href ? <a href={href}>{pair.name}</a> : pair.name}
+        </span>
         {pair.detail && level === null && (
           <span className="cv-pair-detail">
             {pairStyle === "stacked"
@@ -221,11 +227,6 @@ function PairView({
               : pairStyle === "colon"
                 ? `: ${pair.detail}`
                 : ` — ${pair.detail}`}
-          </span>
-        )}
-        {pair.url && (
-          <span className="cv-entry-url">
-            <a href={pair.url.startsWith("http") ? pair.url : `https://${pair.url}`}>{pair.url}</a>
           </span>
         )}
       </span>
@@ -346,6 +347,7 @@ export function AtomView({ render, document }: { render: AtomRender; document: A
 
     case "timelineHead": {
       const { item } = render;
+      const href = normalizeHref(item.url);
       const dates = [item.startDate, item.endDate].filter(Boolean).join(" – ");
       const inline = theme.dateAlign === "inline";
       const dateLeft = theme.dateAlign === "left";
@@ -392,7 +394,7 @@ export function AtomView({ render, document }: { render: AtomRender; document: A
               )}
               {organizationTitleInline && item.organization && item.title && <span>, </span>}
               <span className="cv-entry-title" data-inline-secondary={organizationTitleInline || undefined}>
-                {item.title}
+                {href ? <a href={href}>{item.title}</a> : item.title}
               </span>
               {titleOrganizationInline && item.organization && (
                 <span className="cv-entry-inline-org">, {item.organization}</span>
@@ -404,11 +406,6 @@ export function AtomView({ render, document }: { render: AtomRender; document: A
                 {dates}
                 {dates && item.location && <span> | </span>}
                 {item.location}
-              </span>
-            )}
-            {item.url && (
-              <span className="cv-entry-url">
-                <a href={item.url.startsWith("http") ? item.url : `https://${item.url}`}>{item.url}</a>
               </span>
             )}
           </div>

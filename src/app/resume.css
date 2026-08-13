@@ -341,7 +341,6 @@
 .cv-entry-main { display: flex; flex-direction: column; }
 .cv-entry-main[data-order="titleFirst"] .cv-entry-titleline { order: 1; }
 .cv-entry-main[data-order="titleFirst"] .cv-entry-org { order: 2; }
-.cv-entry-main[data-order="titleFirst"] .cv-entry-url { order: 3; }
 .cv-entry-main[data-order="organizationFirst"] .cv-entry-org { font-size: var(--cv-entry-org-size); }
 .cv-entry-title {
   font-style: var(--cv-entry-title-style);
@@ -353,7 +352,6 @@
   font-weight: var(--cv-entry-org-weight);
 }
 .cv-entry-org[data-italic] { font-style: italic; }
-.cv-entry-url { display: block; color: var(--cv-accent); }
 .cv-entry-side { align-items: flex-end; display: flex; flex: none; flex-direction: column; text-align: right; white-space: nowrap; }
 .cv-entry-dates {
   color: var(--cv-entry-date-color);
@@ -532,7 +530,7 @@
   font-weight: 700;
   padding: 0.35em 0.75em;
 }
-.cv-pair[data-style="pill"] :where(.cv-pair-detail, .cv-entry-url a) { color: inherit; }
+.cv-pair[data-style="pill"] .cv-pair-detail { color: inherit; }
 .cv-pair-detail { color: var(--cv-text); }
 .cv-pair-meta { color: var(--cv-muted); flex: none; white-space: nowrap; }
 
