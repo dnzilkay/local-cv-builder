@@ -253,6 +253,26 @@
   opacity: 0.75;
 }
 
+/*
+ * Yan şeritte bölümleri ayıran ince çizgi. Renkli zeminde başlıklar arasındaki
+ * boşluk tek başına sınır okutmuyordu; ince bir kural blokları birbirinden
+ * ayırıp şeride ritim veriyor. Kural gerçek bir bordürdür, süsleme değil:
+ * PDF'e aktarım DOM'daki bordürleri okuduğu için önizleme ile çıktı ayrışmaz
+ * (sözde eleman kullanılsaydı PDF'te kaybolurdu).
+ *
+ * Kural başlığın konumuna bakılmaksızın uygulanır. `:not(:first-child)` gibi
+ * bir koşul, her atomu tek başına ölçen ölçüm katmanında farklı sonuç verir ve
+ * ölçülen yükseklik çizilenden küçük kalıp sayfalamayı kaydırırdı.
+ */
+.cv-column[data-slot="side"] .cv-heading,
+.cv-surface[data-slot="side"] .cv-heading,
+.doc-thumb-column[data-slot="side"] .cv-heading {
+  border-top: var(--cv-thin-rule-width) solid
+    color-mix(in srgb, var(--cv-sidebar-text) 32%, var(--cv-sidebar-bg));
+  padding-top: 0.5em;
+  margin-top: 0.15em;
+}
+
 /* Zaman çizelgesi: kayıtların solunda ince çizgi ve nokta. */
 .cv-entry-head[data-marker] {
   padding-left: 0.85em;
@@ -321,7 +341,6 @@
 .cv-entry-main { display: flex; flex-direction: column; }
 .cv-entry-main[data-order="titleFirst"] .cv-entry-titleline { order: 1; }
 .cv-entry-main[data-order="titleFirst"] .cv-entry-org { order: 2; }
-.cv-entry-main[data-order="titleFirst"] .cv-entry-url { order: 3; }
 .cv-entry-main[data-order="organizationFirst"] .cv-entry-org { font-size: var(--cv-entry-org-size); }
 .cv-entry-title {
   font-style: var(--cv-entry-title-style);
@@ -333,7 +352,6 @@
   font-weight: var(--cv-entry-org-weight);
 }
 .cv-entry-org[data-italic] { font-style: italic; }
-.cv-entry-url { display: block; color: var(--cv-accent); }
 .cv-entry-side { align-items: flex-end; display: flex; flex: none; flex-direction: column; text-align: right; white-space: nowrap; }
 .cv-entry-dates {
   color: var(--cv-entry-date-color);
@@ -512,7 +530,7 @@
   font-weight: 700;
   padding: 0.35em 0.75em;
 }
-.cv-pair[data-style="pill"] :where(.cv-pair-detail, .cv-entry-url a) { color: inherit; }
+.cv-pair[data-style="pill"] .cv-pair-detail { color: inherit; }
 .cv-pair-detail { color: var(--cv-text); }
 .cv-pair-meta { color: var(--cv-muted); flex: none; white-space: nowrap; }
 

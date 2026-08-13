@@ -15,12 +15,15 @@ and the project intends to follow [Semantic Versioning](https://semver.org/).
   PWA assets, and machine-readable documentation.
 - Open-source contribution, security, issue, pull-request, dependency-update,
   and third-party notice documentation.
-- README product screenshots generated from synthetic sample data.
+- README product screenshots generated from the maintained, owner-authorized
+  portfolio demo.
 
 ### Changed
 
 - End-to-end tests now run as a dedicated GitHub Actions check and preserve
   Playwright diagnostics on failure.
 - Third-party licensing notices are separated from the project's MIT license.
+- Product documentation now reflects the five-template gallery, achievement
+  cards, and the owner-authorized public portfolio data used by the built-in demo.
 
 [Unreleased]: https://github.com/dnzilkay/local-cv-builder/compare/main...HEAD

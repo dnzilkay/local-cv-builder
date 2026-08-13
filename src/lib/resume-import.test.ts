@@ -75,7 +75,7 @@ describe("yerel CV metni aktarımı", () => {
   });
 
   it("başlık algılayamadığında metni kaybetmeden tek blokta korur", () => {
-    const source = "Ada Yılmaz\nÜrün Tasarımcısı\nFigma ile mobil ürünler tasarladım.";
+    const source = "Deniz İlkay\nÜrün Tasarımcısı\nFigma ile mobil ürünler tasarladım.";
     const analysis = analyzeResumeText(source, "tr");
 
     expect(analysis.sectionTitles).toEqual(["Aktarılan İçerik"]);
@@ -187,7 +187,7 @@ EĞİTİM DURUMU
   });
 
   it("yalnızca eksik zaman çizelgesi alanlarını kullanıcı kontrolüne işaretler", () => {
-    const analysis = analyzeResumeText(`Ada Yılmaz\n\nEĞİTİM\nLisans`, "tr");
+    const analysis = analyzeResumeText(`Deniz İlkay\n\nEĞİTİM\nLisans`, "tr");
     const education = analysis.document.blocks.find((block) => block.title === "Eğitim");
     expect(education).toBeDefined();
     expect(analysis.review.issueCount).toBe(2);
@@ -198,7 +198,7 @@ EĞİTİM DURUMU
   });
 
   it("eğitimde uzun tireli maddeleri kurumla karıştırmadan derece ve konumu ayırır", () => {
-    const analysis = analyzeResumeText(`Ada Yılmaz
+    const analysis = analyzeResumeText(`Deniz İlkay
 
 EDUCATION
 Pamukkale University\tSep 2022 – Jan 2027
@@ -222,7 +222,7 @@ B.Sc. in Computer Engineering\tDenizli, Turkey
   });
 
   it("sertifika adını, kurumu ve tarihi ayrı alanlara yerleştirir", () => {
-    const analysis = analyzeResumeText(`Ada Yılmaz
+    const analysis = analyzeResumeText(`Deniz İlkay
 
 CERTIFICATIONS
 • AWS Certified Cloud Practitioner — Amazon Web Services — May 2025
@@ -237,7 +237,7 @@ CERTIFICATIONS
   });
 
   it("deneyimde virgülsüz tek kelimelik konumu son kısa alandan alır", () => {
-    const analysis = analyzeResumeText(`Ada Yılmaz
+    const analysis = analyzeResumeText(`Deniz İlkay
 
 EXPERIENCE
 Sep 2022 – Present
@@ -256,7 +256,7 @@ Denizli
   });
 
   it("teknik yetenekler ile certificates & training bölümlerini birbirine karıştırmaz", () => {
-    const analysis = analyzeResumeText(`Ada Yılmaz
+    const analysis = analyzeResumeText(`Deniz İlkay
 
 TECHNICAL SKILLS
 Languages: TypeScript, Python

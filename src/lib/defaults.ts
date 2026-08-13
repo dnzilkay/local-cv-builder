@@ -122,18 +122,19 @@ export function createBlankDocument(locale: Locale = "tr") {
 export function createSampleDocument(locale: Locale = "tr"): ResumeDocument {
   const document = baseDocument(locale);
   const tr = locale === "tr";
-  document.title = tr ? "Yazılım Mühendisi CV" : "Software Engineer Resume";
-  document.targetRole = tr ? "Yazılım Mühendisi" : "Software Engineer";
+  document.title = tr ? "Deniz İlkay CV" : "Deniz İlkay Resume";
+  document.targetRole = tr ? "Yazılım Geliştirici" : "Software Developer";
+  document.page = { ...document.page, maxPages: 1 };
   document.header = {
     ...document.header,
-    fullName: "Ada Yılmaz",
-    headline: tr ? "Full Stack Yazılım Mühendisi" : "Full Stack Software Engineer",
+    fullName: "Deniz İlkay",
+    headline: tr ? "Full-Stack Yazılım Geliştirici" : "Full-Stack Software Developer",
     fields: [
-      { id: uid(), label: tr ? "E-posta" : "Email", value: "ada@example.com", href: "mailto:ada@example.com", visible: true },
-      { id: uid(), label: tr ? "Telefon" : "Phone", value: "+90 555 000 00 00", href: "", visible: true },
+      { id: uid(), label: tr ? "E-posta" : "Email", value: "dnzilkay1@gmail.com", href: "mailto:dnzilkay1@gmail.com", visible: true },
       { id: uid(), label: tr ? "Konum" : "Location", value: tr ? "İstanbul, Türkiye" : "Istanbul, Türkiye", href: "", visible: true },
-      { id: uid(), label: "LinkedIn", value: "linkedin.com/in/adayilmaz", href: "https://linkedin.com/in/adayilmaz", visible: true },
-      { id: uid(), label: "GitHub", value: "github.com/adayilmaz", href: "https://github.com/adayilmaz", visible: true },
+      { id: uid(), label: "LinkedIn", value: "linkedin.com/in/denizilkay", href: "https://linkedin.com/in/denizilkay", visible: true },
+      { id: uid(), label: "GitHub", value: "github.com/dnzilkay", href: "https://github.com/dnzilkay", visible: true },
+      { id: uid(), label: tr ? "Web sitesi" : "Website", value: "dnzilkay.com", href: "https://www.dnzilkay.com", visible: true },
     ],
   };
 
@@ -141,8 +142,8 @@ export function createSampleDocument(locale: Locale = "tr"): ResumeDocument {
   summary.content = {
     kind: "text",
     text: tr
-      ? "Kullanıcı ihtiyaçlarını ölçülebilir ürün sonuçlarına dönüştüren yazılım mühendisi. TypeScript, React ve Python ile erişilebilir web uygulamaları geliştiriyorum."
-      : "Software engineer turning user needs into measurable product outcomes. I build accessible web applications with TypeScript, React, and Python.",
+      ? "Web, mobil ve LLM destekli ürünler geliştiren Bilgisayar Mühendisliği öğrencisiyim."
+      : "Computer Engineering student building web, mobile, and LLM-powered products.",
   };
 
   const experience = createBlock("timeline", tr ? "Deneyim" : "Experience");
@@ -151,37 +152,33 @@ export function createSampleDocument(locale: Locale = "tr"): ResumeDocument {
     items: [
       {
         id: uid(),
-        title: tr ? "Full Stack Yazılım Mühendisi" : "Full Stack Software Engineer",
-        organization: "Northstar Labs",
-        location: tr ? "İstanbul · Hibrit" : "Istanbul · Hybrid",
-        startDate: tr ? "Haz 2024" : "Jun 2024",
-        endDate: tr ? "Devam" : "Present",
+        title: tr ? "Web & Robotik Geliştirici" : "Web & Robotics Developer",
+        organization: "NCT Robotik",
+        location: tr ? "İstanbul" : "Istanbul",
+        startDate: tr ? "Kas 2025" : "Nov 2025",
+        endDate: tr ? "Ara 2025" : "Dec 2025",
         url: "",
         description: "",
         highlights: tr
           ? [
-              "Ürün akışlarını React ve TypeScript ile yeniden kurarak sayfa açılış süresini %28 iyileştirdim.",
-              "Ürün ve tasarım ekipleriyle çalışarak 3 ana kullanıcı akışını sadeleştirdim.",
-              "Otomatik test kapsamını %45'ten %82'ye çıkardım.",
+              "Robotik web arayüzleri geliştirdim ve ROS iletişimini entegre ettim.",
             ]
           : [
-              "Improved page load time by 28% while rebuilding product flows with React and TypeScript.",
-              "Partnered with product and design to simplify 3 core user journeys.",
-              "Raised automated test coverage from 45% to 82%.",
+              "Built robotic web interfaces and integrated ROS communication.",
             ],
       },
       {
         id: uid(),
-        title: tr ? "Yazılım Geliştirici" : "Software Developer",
-        organization: "Mavi Yazılım",
-        location: "Ankara",
-        startDate: tr ? "Şub 2023" : "Feb 2023",
-        endDate: tr ? "May 2024" : "May 2024",
+        title: tr ? "Bilgisayar Mühendisliği Stajyeri" : "Computer Engineering Intern",
+        organization: tr ? "Redline Uydu Sistemleri" : "Redline Satellite Systems",
+        location: tr ? "İstanbul" : "Istanbul",
+        startDate: tr ? "Oca 2023" : "Jan 2023",
+        endDate: tr ? "Mar 2023" : "Mar 2023",
         url: "",
         description: "",
         highlights: tr
-          ? ["Node.js servislerinde ortalama yanıt süresini 420 ms'den 180 ms'ye düşürdüm."]
-          : ["Cut average response time in Node.js services from 420 ms to 180 ms."],
+          ? ["Mobil uygulama ve UI/UX bileşenleri geliştirdim."]
+          : ["Developed mobile application and UI/UX components."],
       },
     ],
   };
@@ -193,13 +190,13 @@ export function createSampleDocument(locale: Locale = "tr"): ResumeDocument {
       {
         id: uid(),
         title: tr ? "Bilgisayar Mühendisliği, Lisans" : "B.Sc. in Computer Engineering",
-        organization: tr ? "Örnek Üniversitesi" : "Example University",
-        location: tr ? "Türkiye" : "Türkiye",
-        startDate: "2021",
-        endDate: "2025",
+        organization: tr ? "Pamukkale Üniversitesi" : "Pamukkale University",
+        location: tr ? "Denizli, Türkiye" : "Denizli, Türkiye",
+        startDate: tr ? "Eyl 2022" : "Sep 2022",
+        endDate: tr ? "Tem 2026" : "Jul 2026",
         url: "",
         description: "",
-        highlights: [],
+        highlights: [tr ? "Çoklu ajan sistemi lisans teziyle bölüm ikinciliği." : "Department runner-up with a multi-agent systems thesis."],
       },
     ],
   };
@@ -208,9 +205,8 @@ export function createSampleDocument(locale: Locale = "tr"): ResumeDocument {
   skills.content = {
     kind: "tags",
     groups: [
-      { id: uid(), label: tr ? "Diller" : "Languages", tags: ["TypeScript", "Python", "SQL"] },
-      { id: uid(), label: "Web", tags: ["React", "Next.js", "Node.js"] },
-      { id: uid(), label: tr ? "Araçlar" : "Tools", tags: ["Git", "Docker", "PostgreSQL"] },
+      { id: uid(), label: "Web", tags: ["Next.js", "React", "TypeScript", "Node.js", "PostgreSQL"] },
+      { id: uid(), label: tr ? "Mobil & Yapay Zekâ" : "Mobile & AI", tags: ["SwiftUI", "Python", "LangChain", "Git"] },
     ],
   };
 
@@ -225,12 +221,27 @@ export function createSampleDocument(locale: Locale = "tr"): ResumeDocument {
         location: "",
         startDate: "2026",
         endDate: "",
-        url: "github.com/example/local-cv-builder",
+        url: "github.com/dnzilkay/local-cv-builder",
         description: "",
         highlights: [
           tr
-            ? "Tarayıcıda çalışan, sunucusuz ve ATS odaklı CV oluşturucu geliştirdim."
-            : "Built a browser-only, backend-free resume builder focused on ATS parseability.",
+            ? "Next.js ve TypeScript ile sunucusuz, ATS odaklı açık kaynak CV oluşturucu geliştirdim."
+            : "Built an open-source, backend-free ATS resume builder with Next.js and TypeScript.",
+        ],
+      },
+      {
+        id: uid(),
+        title: tr ? "Eczanem Yanımda" : "Eczanem Yanımda",
+        organization: "App Store",
+        location: "",
+        startDate: "2026",
+        endDate: "",
+        url: "apps.apple.com/app/id6759851143",
+        description: "",
+        highlights: [
+          tr
+            ? "Nöbetçi eczane ve ilaç hatırlatma özellikli çok dilli iOS/iPadOS uygulamasını yayımladım."
+            : "Published a multilingual iOS/iPadOS app for on-duty pharmacies and medication reminders.",
         ],
       },
     ],
@@ -241,7 +252,7 @@ export function createSampleDocument(locale: Locale = "tr"): ResumeDocument {
     kind: "pairs",
     pairs: [
       { id: uid(), name: tr ? "Türkçe" : "Turkish", detail: tr ? "Ana dil" : "Native", meta: "", url: "" },
-      { id: uid(), name: tr ? "İngilizce" : "English", detail: "C1", meta: "", url: "" },
+      { id: uid(), name: tr ? "İngilizce" : "English", detail: tr ? "Profesyonel" : "Professional", meta: "", url: "" },
     ],
   };
 

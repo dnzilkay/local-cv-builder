@@ -6,11 +6,11 @@
     "url": "https://www.ubalt.edu/student-life/student-support/career-and-internship-center/how-to-guides/sample-resumes.cfm"
   },
   "locale": "tr",
-  "input": "Ada Yılmaz\nKıdemli Yazılım Mühendisi\nada@example.com\n+90 555 000 00 00\nİstanbul, Türkiye\nlinkedin.com/in/adayilmaz\n\nPROFESYONEL ÖZET\nÖlçeklenebilir web ürünleri geliştiren yazılım mühendisi.\n\nİŞ DENEYİMİ\nKıdemli Yazılım Mühendisi\nNorthstar Labs\n2022 - Devam\n• Sayfa açılış süresini %28 azalttım.\n\nEĞİTİM\nÖrnek Üniversitesi\nBilgisayar Mühendisliği\n2016 - 2020\n\nYETKİNLİKLER\nWeb: TypeScript, React, Next.js\nAraçlar: Docker, PostgreSQL",
+  "input": "Deniz İlkay\nKıdemli Yazılım Mühendisi\ndeniz@example.com\n+90 555 000 00 00\nİstanbul, Türkiye\nlinkedin.com/in/denizilkay\n\nPROFESYONEL ÖZET\nÖlçeklenebilir web ürünleri geliştiren yazılım mühendisi.\n\nİŞ DENEYİMİ\nKıdemli Yazılım Mühendisi\nNorthstar Labs\n2022 - Devam\n• Sayfa açılış süresini %28 azalttım.\n\nEĞİTİM\nÖrnek Üniversitesi\nBilgisayar Mühendisliği\n2016 - 2020\n\nYETKİNLİKLER\nWeb: TypeScript, React, Next.js\nAraçlar: Docker, PostgreSQL",
   "expected": {
-    "fullName": "Ada Yılmaz",
+    "fullName": "Deniz İlkay",
     "headline": "Kıdemli Yazılım Mühendisi",
-    "contactValues": ["ada@example.com", "+90 555 000 00 00", "İstanbul, Türkiye", "linkedin.com/in/adayilmaz"],
+    "contactValues": ["deniz@example.com", "+90 555 000 00 00", "İstanbul, Türkiye", "linkedin.com/in/denizilkay"],
     "sectionTitles": ["Profesyonel Özet", "Deneyim", "Eğitim", "Yetkinlikler"],
     "timeline": {
       "section": "Deneyim",

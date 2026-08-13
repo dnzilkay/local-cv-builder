@@ -188,7 +188,7 @@ export const headerSchema = z.object({
   // Sonradan eklenen alanlar varsayılanla tanımlanır: aksi hâlde daha önce
   // kaydedilmiş belgeler doğrulamadan geçemez ve kullanıcı belgesini kaybeder.
   photo: photoSchema.nullable().default(null),
-  column: z.enum(["full", "main", "side"]).default("full"),
+  column: z.enum(["full", "main", "side", "side-if-no-photo"]).default("full"),
 });
 
 export const resumeDocumentSchema = z.object({

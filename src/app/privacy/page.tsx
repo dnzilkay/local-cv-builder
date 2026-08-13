@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AppFooter } from "@/components/AppFooter";
 import { AppHeader } from "@/components/AppHeader";
 
 export const metadata: Metadata = {
@@ -10,7 +11,8 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main className="legal-shell">
+    <>
+      <main className="legal-shell">
       <AppHeader />
       <article className="legal-page">
         <p className="eyebrow">Gizlilik · Privacy</p>
@@ -50,6 +52,8 @@ export default function PrivacyPage() {
 
         <div className="legal-back"><Link className="secondary-button" href="/">← Ana sayfaya dön</Link></div>
       </article>
-    </main>
+      </main>
+      <AppFooter />
+    </>
   );
 }

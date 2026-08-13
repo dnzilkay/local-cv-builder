@@ -8,8 +8,8 @@ function item(str: string, x: number, y: number, width: number, height = 10) {
 
 describe("PDF metin katmanı", () => {
   it("aynı görsel satırdaki parçaları x konumuna göre sıralar", () => {
-    const items = [item("Engineer", 45, 700, 40), item("Ada", 20, 700, 20)] as unknown as TextContent["items"];
-    expect(textItemsToLines(items)).toBe("Ada Engineer");
+    const items = [item("Engineer", 55, 700, 40), item("Deniz", 20, 700, 30)] as unknown as TextContent["items"];
+    expect(textItemsToLines(items)).toBe("Deniz Engineer");
   });
 
   it("harf parçaları gerçekten bitişikse kelimenin içine boşluk koymaz", () => {

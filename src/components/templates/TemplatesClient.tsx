@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AppFooter } from "@/components/AppFooter";
 import { AppHeader } from "@/components/AppHeader";
 import { TemplateGallery } from "@/components/editor/TemplateGallery";
 import { createSampleDocument, duplicateDocument } from "@/lib/defaults";
@@ -69,7 +70,8 @@ export function TemplatesClient() {
   }
 
   return (
-    <main className="dashboard-shell">
+    <>
+      <main className="dashboard-shell">
       <AppHeader locale={locale} onLocaleChange={changeLocale} />
 
       <section className="dashboard-hero">
@@ -103,7 +105,9 @@ export function TemplatesClient() {
         actionLabel={applying ? text.opening : text.startWith}
         onApply={(template) => void startWithTemplate(template)}
       />
-    </main>
+      </main>
+      <AppFooter locale={locale} />
+    </>
   );
 }
 

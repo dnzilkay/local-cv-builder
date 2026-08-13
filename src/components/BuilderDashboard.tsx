@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AppFooter } from "@/components/AppFooter";
 import { AppHeader } from "@/components/AppHeader";
 import { TemplateGallery } from "@/components/editor/TemplateGallery";
 import { DocumentLightbox } from "@/components/preview/DocumentLightbox";
@@ -354,7 +355,8 @@ export function BuilderDashboard() {
   }
 
   return (
-    <main className="dashboard-shell">
+    <>
+      <main className="dashboard-shell">
       <AppHeader compact locale={locale} onLocaleChange={changeLocale} />
       <section className="dashboard-hero">
         <div>
@@ -625,7 +627,9 @@ export function BuilderDashboard() {
       {resumeImportOpen && (
         <ResumeImportDialog locale={locale} onClose={() => setResumeImportOpen(false)} onImport={importLocalResume} />
       )}
-    </main>
+      </main>
+      <AppFooter locale={locale} />
+    </>
   );
 }
 

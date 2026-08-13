@@ -25,7 +25,7 @@ describe("document variants", () => {
 
     variant.blocks[0].visible = false;
     expect(source.blocks[0].visible).toBe(true);
-    expect(source.targetRole).toBe("Yazılım Mühendisi");
+    expect(source.targetRole).toBe("Yazılım Geliştirici");
     expect(source.jobDescription).toBe("");
   });
 });

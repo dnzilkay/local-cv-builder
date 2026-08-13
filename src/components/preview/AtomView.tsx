@@ -5,17 +5,23 @@ import {
   BadgeCheck,
   Brain,
   BriefcaseBusiness,
-  Code,
   ContactRound,
   Globe2,
   GraduationCap,
-  Link,
   Mail,
   MapPin,
   Phone,
   type LucideIcon,
 } from "lucide-react";
-import { contactIconKind, resolveContactHref, type ContactIconKind } from "@/lib/contact";
+import {
+  contactDisplayValue,
+  contactIconKind,
+  normalizeHref,
+  resolveContactHref,
+  type ContactIconKind,
+  type GenericIconKind,
+} from "@/lib/contact";
+import { BRAND_ICONS, isBrandIconKind } from "@/lib/contact-icons";
 import { fontStack } from "@/lib/fonts";
 import { mmToPt } from "@/lib/layout/units";
 import { AchievementIcon } from "@/components/icons/AchievementIcon";
@@ -100,6 +106,7 @@ function ContactLine({ header, theme }: { header: HeaderSettings; theme: Theme }
     <p className="cv-contact" data-layout={theme.contactLayout}>
       {fields.map((field, index) => {
         const href = resolveContactHref(field);
+        const text = contactDisplayValue(field, header.showContactIcons);
         return (
           <span key={field.id} className="cv-contact-item">
             {/* Yığın düzende ayraç yerine satır sonu kullanılır. */}
@@ -110,7 +117,7 @@ function ContactLine({ header, theme }: { header: HeaderSettings; theme: Theme }
              * içinde vurgu rengi zeminle aynı tona düşüp iletişim bilgilerini
              * görünmez kılıyordu ve satır içi stil hiçbir kuralla düzeltilemiyordu.
              */}
-            {href ? <a href={href}>{field.value}</a> : field.value}
+            {href ? <a href={href}>{text}</a> : text}
           </span>
         );
       })}
@@ -124,19 +131,51 @@ function photoStyle(photo: HeaderPhoto): CSSProperties {
   return { width: `${width}pt`, height: `${height}pt` };
 }
 
-const contactIcons: Record<ContactIconKind, LucideIcon> = {
+/**
+ * Platforma bağlı olmayan türlerin çizgi simgeleri. Marka işaretleri buraya
+ * girmez; onlar `BRAND_ICONS` içinden dolgu olarak çizilir.
+ *
+ * LinkedIn `simple-icons` deposunda bulunmadığı için elle tutulan ek katalogdan
+ * gelir; önizleme ve PDF tarafında diğer marka işaretleriyle aynı yolu izler.
+ */
+const genericIcons: Record<GenericIconKind, LucideIcon> = {
   email: Mail,
   phone: Phone,
   location: MapPin,
-  linkedin: Link,
-  github: Code,
   web: Globe2,
 };
 
+/*
+ * İki simge ailesi de PDF'e aynı yoldan gider: `data-vector-icon` işaretli her
+ * kutunun SVG yolu okunur ve vektör olarak çizilir. Çizgi mi dolgu mu olduğu
+ * hesaplanmış stilden sezilmez, burada açıkça yazılır — sezgi, ölçüm katmanı
+ * ile çizim katmanı arasında sessizce ayrışabilecek tek noktaydı.
+ */
 function ContactIcon({ kind }: { kind: ContactIconKind }) {
-  const Icon = contactIcons[kind];
+  if (isBrandIconKind(kind)) {
+    const brand = BRAND_ICONS[kind];
+    return (
+      <span
+        className="cv-contact-icon"
+        data-contact-icon={kind}
+        data-vector-icon="filled"
+        aria-hidden="true"
+      >
+        <svg viewBox={`0 0 ${brand.viewBox} ${brand.viewBox}`} fill="currentColor" stroke="none">
+          <path d={brand.path} />
+        </svg>
+      </span>
+    );
+  }
+
+  const Icon = genericIcons[kind];
   return (
-    <span className="cv-contact-icon" data-contact-icon={kind} aria-hidden="true">
+    <span
+      className="cv-contact-icon"
+      data-contact-icon={kind}
+      data-vector-icon="stroked"
+      aria-hidden="true"
+    >
       <Icon />
     </span>
   );
@@ -172,11 +211,15 @@ function PairView({
     ? proficiencyLevel(pair.detail)
     : null;
 
+  const href = normalizeHref(pair.url);
+
   return (
     <div className="cv-pair" data-style={pairStyle}>
       <span className="cv-pair-main">
         {pairStyle === "list" && <span className="cv-pair-bullet" aria-hidden="true">•</span>}
-        <span className="cv-pair-name">{pair.name}</span>
+        <span className="cv-pair-name">
+          {href ? <a href={href}>{pair.name}</a> : pair.name}
+        </span>
         {pair.detail && level === null && (
           <span className="cv-pair-detail">
             {pairStyle === "stacked"
@@ -184,11 +227,6 @@ function PairView({
               : pairStyle === "colon"
                 ? `: ${pair.detail}`
                 : ` — ${pair.detail}`}
-          </span>
-        )}
-        {pair.url && (
-          <span className="cv-entry-url">
-            <a href={pair.url.startsWith("http") ? pair.url : `https://${pair.url}`}>{pair.url}</a>
           </span>
         )}
       </span>
@@ -309,6 +347,7 @@ export function AtomView({ render, document }: { render: AtomRender; document: A
 
     case "timelineHead": {
       const { item } = render;
+      const href = normalizeHref(item.url);
       const dates = [item.startDate, item.endDate].filter(Boolean).join(" – ");
       const inline = theme.dateAlign === "inline";
       const dateLeft = theme.dateAlign === "left";
@@ -355,7 +394,7 @@ export function AtomView({ render, document }: { render: AtomRender; document: A
               )}
               {organizationTitleInline && item.organization && item.title && <span>, </span>}
               <span className="cv-entry-title" data-inline-secondary={organizationTitleInline || undefined}>
-                {item.title}
+                {href ? <a href={href}>{item.title}</a> : item.title}
               </span>
               {titleOrganizationInline && item.organization && (
                 <span className="cv-entry-inline-org">, {item.organization}</span>
@@ -367,11 +406,6 @@ export function AtomView({ render, document }: { render: AtomRender; document: A
                 {dates}
                 {dates && item.location && <span> | </span>}
                 {item.location}
-              </span>
-            )}
-            {item.url && (
-              <span className="cv-entry-url">
-                <a href={item.url.startsWith("http") ? item.url : `https://${item.url}`}>{item.url}</a>
               </span>
             )}
           </div>

@@ -42,17 +42,17 @@ export function createPersonaDocument(locale: Locale): ResumeDocument {
   const document = createBlankDocument(locale);
 
   document.title = tr ? "Şablon önizlemesi" : "Template preview";
-  document.targetRole = tr ? "Ürün Tasarımcısı" : "Product Designer";
+  document.targetRole = tr ? "Yazılım Geliştirici" : "Software Developer";
   document.header = {
     ...document.header,
-    fullName: "Elif Demir",
-    headline: tr ? "Kıdemli Ürün Tasarımcısı" : "Senior Product Designer",
+    fullName: "Deniz İlkay",
+    headline: tr ? "Yazılım Geliştirici" : "Software Developer",
     photo: { dataUrl: PLACEHOLDER_PORTRAIT, shape: "circle", size: 26, position: "left" },
     fields: [
-      { id: uid(), label: "E-posta", value: "elif@ornek.com", href: "", visible: true },
-      { id: uid(), label: "Telefon", value: "+90 532 000 00 00", href: "", visible: true },
-      { id: uid(), label: "Konum", value: tr ? "İzmir" : "Izmir", href: "", visible: true },
-      { id: uid(), label: "Web", value: "elifdemir.design", href: "", visible: true },
+      { id: uid(), label: "E-posta", value: "dnzilkay1@gmail.com", href: "", visible: true },
+      { id: uid(), label: "Konum", value: tr ? "İstanbul" : "Istanbul", href: "", visible: true },
+      { id: uid(), label: "GitHub", value: "github.com/dnzilkay", href: "", visible: true },
+      { id: uid(), label: "Web", value: "dnzilkay.com", href: "", visible: true },
     ],
   };
 
@@ -60,8 +60,8 @@ export function createPersonaDocument(locale: Locale): ResumeDocument {
   summary.content = {
     kind: "text",
     text: tr
-      ? "Karmaşık akışları sadeleştiren, araştırmadan teslime kadar süreci yürüten ürün tasarımcısı. Sekiz yıldır fintek ve e-ticaret ürünlerinde çalışıyorum."
-      : "Product designer who simplifies complex flows and owns the process from research to delivery. Eight years across fintech and commerce products.",
+      ? "Web, mobil ve LLM destekli uygulamalar geliştiren Bilgisayar Mühendisliği öğrencisi. Kullanıcı deneyimi güçlü, hızlı ve sade ürünler geliştiriyorum."
+      : "Computer Engineering student building web, mobile, and LLM-powered applications with fast, focused user experiences.",
   };
 
   const experience = createBlock("timeline", tr ? "Deneyim" : "Experience");
@@ -70,35 +70,29 @@ export function createPersonaDocument(locale: Locale): ResumeDocument {
     items: [
       {
         id: uid(),
-        title: tr ? "Kıdemli Ürün Tasarımcısı" : "Senior Product Designer",
-        organization: "Kavis",
-        location: tr ? "İzmir" : "Izmir",
-        startDate: "2023",
-        endDate: tr ? "Devam" : "Present",
+        title: tr ? "Web & Robotik Geliştirici" : "Web & Robotics Developer",
+        organization: "NCT Robotik",
+        location: tr ? "İstanbul" : "Istanbul",
+        startDate: tr ? "Kas 2025" : "Nov 2025",
+        endDate: tr ? "Ara 2025" : "Dec 2025",
         url: "",
         description: "",
         highlights: tr
-          ? [
-              "Ödeme akışını yeniden kurgulayarak tamamlanma oranını %19 artırdım.",
-              "Altı ürün ekibinin kullandığı tasarım sistemini kurdum.",
-            ]
-          : [
-              "Rebuilt the checkout flow and raised completion by 19%.",
-              "Established the design system used by six product teams.",
-            ],
+          ? ["Robotik web arayüzleri geliştirdim ve ROS iletişimini entegre ettim."]
+          : ["Built robotic web interfaces and integrated ROS communication."],
       },
       {
         id: uid(),
-        title: tr ? "Ürün Tasarımcısı" : "Product Designer",
-        organization: "Mavi Ticaret",
-        location: tr ? "Ankara" : "Ankara",
-        startDate: "2019",
-        endDate: "2023",
+        title: tr ? "Bilgisayar Mühendisliği Stajyeri" : "Computer Engineering Intern",
+        organization: tr ? "Redline Uydu Sistemleri" : "Redline Satellite Systems",
+        location: tr ? "İstanbul" : "Istanbul",
+        startDate: tr ? "Oca 2023" : "Jan 2023",
+        endDate: tr ? "Mar 2023" : "Mar 2023",
         url: "",
         description: "",
         highlights: tr
-          ? ["Mobil uygulamayı sıfırdan tasarlayıp 400 bin kullanıcıya ulaştırdım."]
-          : ["Designed the mobile app from scratch, reaching 400k users."],
+          ? ["Mobil uygulama ve UI/UX bileşenleri geliştirdim."]
+          : ["Developed mobile application and UI/UX components."],
       },
     ],
   };
@@ -109,11 +103,11 @@ export function createPersonaDocument(locale: Locale): ResumeDocument {
     items: [
       {
         id: uid(),
-        title: tr ? "Endüstriyel Tasarım, Lisans" : "B.Des. Industrial Design",
-        organization: tr ? "Ege Üniversitesi" : "Ege University",
+        title: tr ? "Bilgisayar Mühendisliği, Lisans" : "B.Sc. Computer Engineering",
+        organization: tr ? "Pamukkale Üniversitesi" : "Pamukkale University",
         location: "",
-        startDate: "2015",
-        endDate: "2019",
+        startDate: "2022",
+        endDate: "2026",
         url: "",
         description: "",
         highlights: [],
@@ -125,8 +119,8 @@ export function createPersonaDocument(locale: Locale): ResumeDocument {
   skills.content = {
     kind: "tags",
     groups: [
-      { id: uid(), label: tr ? "Tasarım" : "Design", tags: ["Figma", "Prototipleme", "Design System"] },
-      { id: uid(), label: tr ? "Araştırma" : "Research", tags: ["Kullanıcı testi", "A/B"] },
+      { id: uid(), label: "Web", tags: ["Next.js", "React", "TypeScript"] },
+      { id: uid(), label: tr ? "Mobil & AI" : "Mobile & AI", tags: ["SwiftUI", "Python", "LangChain"] },
     ],
   };
 
@@ -135,7 +129,7 @@ export function createPersonaDocument(locale: Locale): ResumeDocument {
     kind: "pairs",
     pairs: [
       { id: uid(), name: tr ? "Türkçe" : "Turkish", detail: tr ? "Ana dil" : "Native", meta: "", url: "" },
-      { id: uid(), name: tr ? "İngilizce" : "English", detail: "C1", meta: "", url: "" },
+      { id: uid(), name: tr ? "İngilizce" : "English", detail: tr ? "Profesyonel" : "Professional", meta: "", url: "" },
     ],
   };
 
@@ -145,24 +139,18 @@ export function createPersonaDocument(locale: Locale): ResumeDocument {
     items: [
       {
         id: uid(),
-        title: tr ? "Erişilebilirlik Rehberi" : "Accessibility Guide",
+        title: "Local CV Builder",
         organization: tr ? "Açık kaynak" : "Open source",
         location: "",
-        startDate: "2024",
+        startDate: "2026",
         endDate: "",
         url: "",
         description: "",
-        highlights: [tr ? "Ekipler için WCAG kontrol listesi hazırladım." : "Built a WCAG checklist for teams."],
+        highlights: [tr ? "Sunucusuz ve ATS odaklı açık kaynak CV oluşturucu." : "Open-source, backend-free resume builder focused on ATS."],
       },
     ],
   };
 
-  const certificates = createBlock("pairs", tr ? "Sertifikalar" : "Certifications");
-  certificates.content = {
-    kind: "pairs",
-    pairs: [{ id: uid(), name: tr ? "Erişilebilirlik" : "Accessibility", detail: "IAAP", meta: "2024", url: "" }],
-  };
-
-  document.blocks = [summary, experience, education, skills, projects, languages, certificates];
+  document.blocks = [summary, experience, education, skills, projects, languages];
   return document;
 }

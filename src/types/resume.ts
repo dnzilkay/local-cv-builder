@@ -178,9 +178,13 @@ export type HeaderSettings = {
   /**
    * Başlığın hangi sütunda aktığı. `full` sayfanın tamamını kaplar ve yan şeridi
    * kendi altından başlamaya zorlar; `main` başlığı geniş sütuna alarak şeridin
-   * kâğıdın tepesinden inmesine izin verir. Tek sütunlu düzende yok sayılır.
+   * kâğıdın tepesinden inmesine izin verir; `side` başlığı (ad, unvan, iletişim)
+   * doğrudan renkli şeride taşır. `side-if-no-photo` bunun koşullusudur: portre
+   * şeride taşınmışsa (zaten bir yüzle açılıyorsa) başlık `main`'de kalır, portre
+   * yoksa şeride girer — böylece isim şeritte tek başına portreyle üst üste
+   * yığılmaz. Tek sütunlu düzende hepsi yok sayılır.
    */
-  column: "full" | "main" | "side";
+  column: "full" | "main" | "side" | "side-if-no-photo";
 };
 
 export const FONT_IDS = ["inter", "carlito", "source-serif-4"] as const;

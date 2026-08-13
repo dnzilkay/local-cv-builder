@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-const resumeText = `Ada Yılmaz
+const resumeText = `Deniz İlkay
 Kıdemli Yazılım Mühendisi
-ada@example.com
+deniz@example.com
 +90 555 000 00 00
 İstanbul, Türkiye
 
@@ -27,19 +27,19 @@ test("CV dosyasını dış servise göndermeden inceleyip düzenlenebilir belgey
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("textbox", { name: "CV metnini yapıştır" })).toHaveCount(0);
   await dialog.locator('input[type="file"]').setInputFiles({
-    name: "ada-yilmaz-cv.txt",
+    name: "deniz-ilkay-cv.txt",
     mimeType: "text/plain",
     buffer: Buffer.from(resumeText),
   });
 
-  await expect(dialog.getByLabel("Ad soyad")).toHaveValue("Ada Yılmaz");
+  await expect(dialog.getByLabel("Ad soyad")).toHaveValue("Deniz İlkay");
   await expect(dialog.getByLabel("Mesleki unvan")).toHaveValue("Kıdemli Yazılım Mühendisi");
   await expect(dialog.getByLabel("Alan türü 1")).toHaveValue("email");
   await expect(dialog.getByText("Profesyonel Özet", { exact: true })).toBeVisible();
   await expect(dialog.getByText("Deneyim", { exact: true })).toBeVisible();
   await expect(dialog.getByText("Yetkinlikler", { exact: true })).toBeVisible();
 
-  await dialog.getByLabel("Ad soyad").fill("Ada Yılmaz Demir");
+  await dialog.getByLabel("Ad soyad").fill("Deniz İlkay Demir");
   const experienceSection = dialog.locator(".resume-import-section-card").filter({ hasText: "Deneyim" });
   await experienceSection.getByText("Alanları kontrol et ve düzenle").click();
   await expect(experienceSection.getByRole("textbox", { name: "Konum", exact: true })).toHaveValue("Denizli");
@@ -84,15 +84,15 @@ test("CV dosyasını dış servise göndermeden inceleyip düzenlenebilir belgey
 
   await dialog.getByRole("button", { name: "CV’yi oluştur" }).click();
   await expect(page).toHaveURL(/\/builder\/[^/]+$/);
-  await expect(page.locator(".editor-title strong")).toHaveText("Ada Yılmaz Demir CV");
-  await expect(page.getByRole("button", { name: /Kişisel bilgiler ve iletişim/ })).toContainText("Ada Yılmaz Demir");
+  await expect(page.locator(".editor-title strong")).toHaveText("Deniz İlkay Demir CV");
+  await expect(page.getByRole("button", { name: /Kişisel bilgiler ve iletişim/ })).toContainText("Deniz İlkay Demir");
   await page.getByRole("button", { name: /Deneyim Zaman çizelgesi/ }).click();
   await expect(page.getByLabel("Kurum")).toHaveValue("Northstar Teknoloji");
   await expect(page.getByRole("button", { name: /Yetkinlikler/ })).toHaveCount(0);
 
   await page.getByRole("link", { name: "CV’lerime dön" }).click();
   await expect(page.getByText("1 profil", { exact: true })).toBeVisible();
-  await expect(page.getByText("Ada Yılmaz Demir", { exact: true }).last()).toBeVisible();
+  await expect(page.getByText("Deniz İlkay Demir", { exact: true }).last()).toBeVisible();
 });
 
 test("yalnızca eksik aktarım alanlarını gösterir ve düzeltildikçe hazır durumuna geçirir", async ({ page }) => {
@@ -103,7 +103,7 @@ test("yalnızca eksik aktarım alanlarını gösterir ve düzeltildikçe hazır 
   await dialog.locator('input[type="file"]').setInputFiles({
     name: "eksik-egitim-cv.txt",
     mimeType: "text/plain",
-    buffer: Buffer.from(`Ada Yılmaz\n\nEĞİTİM\nLisans`),
+    buffer: Buffer.from(`Deniz İlkay\n\nEĞİTİM\nLisans`),
   });
 
   const educationSection = dialog.locator(".resume-import-section-card").filter({ hasText: "Eğitim" });
