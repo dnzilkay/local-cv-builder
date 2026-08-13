@@ -32,10 +32,17 @@ test("tarayıcı baskısında editörü gizleyip yalnızca CV sayfalarını basa
   try {
     expect(pdf.numPages).toBe(previewPageCount);
     const text = await extractText(pdf);
-    expect(text).toContain("ADA YILMAZ");
-    expect(text).not.toContain("PDF indir");
-    expect(text).not.toContain("İçerik");
-    expect(text).not.toContain("Tasarım");
+    /*
+     * Metin katmanı boşluklara güvenilerek aranamaz: Türkçe "İ" ayrı bir glif
+     * koşusu olarak yazıldığı için "DENİZ İLKAY", çıkarımda "DEN İ Z   İ LKAY"
+     * gibi parçalanıyor. Boşlukları tamamen atmak aramayı bu parçalanmadan
+     * bağımsız kılar ve olumsuz beklentileri de sıkılaştırır.
+     */
+    const squashed = text.replace(/\s+/g, "");
+    expect(squashed).toContain("DENİZİLKAY");
+    expect(squashed).not.toContain("PDFindir");
+    expect(squashed).not.toContain("İçerik");
+    expect(squashed).not.toContain("Tasarım");
   } finally {
     await loadingTask.destroy();
   }

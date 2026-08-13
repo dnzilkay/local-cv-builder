@@ -17,7 +17,7 @@ describe("şablon galerisi veri eşiği", () => {
 
   it("üç sinyalin altındaki belgede persona seçer", () => {
     const document = createBlankDocument("tr");
-    document.header.fullName = "Ada Yılmaz";
+    document.header.fullName = "Deniz İlkay";
 
     expect(templatePreviewSignalCount(document)).toBe(1);
     expect(shouldUseDocumentForTemplatePreview(document)).toBe(false);
@@ -25,8 +25,8 @@ describe("şablon galerisi veri eşiği", () => {
 
   it("en az üç sinyalde kullanıcı belgesini seçer", () => {
     let document = createBlankDocument("tr");
-    document.header.fullName = "Ada Yılmaz";
-    document = setContactValue(document, "email", "ada@example.com");
+    document.header.fullName = "Deniz İlkay";
+    document = setContactValue(document, "email", "deniz@example.com");
     document = setSummary(document, "Kullanıcı ihtiyaçlarını ölçülebilir sonuçlara dönüştüren ve ürün ekipleriyle çalışan deneyimli bir yazılım mühendisiyim.");
     document = updateTimelineItem(document, "experience", 0, { title: "Mühendis", organization: "Örnek" });
 

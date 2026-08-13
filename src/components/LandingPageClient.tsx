@@ -113,7 +113,7 @@ export function LandingPageClient() {
                 <i /><i />
               </div>
               <div className="mini-paper">
-                <div className="mini-name">ADA YILMAZ</div>
+                <div className="mini-name">DENİZ İLKAY</div>
                 <div className="mini-contact">{text.sampleRole}</div>
                 <h3>{text.sampleSummary}</h3><p /><p className="short" />
                 <h3>{text.sampleExperience}</h3>
@@ -209,13 +209,13 @@ const landingText = {
     openSource: "Açık kaynak",
     trustLabel: "Ürün güvenceleri",
     sampleLabel: "Local CV Builder ürün önizlemesi",
-    previewTitle: "Ada Yılmaz · CV",
+    previewTitle: "Deniz İlkay · CV",
     saved: "Kaydedildi",
     previewContent: "İçerik",
     previewDesign: "Tasarım",
     atsScore: "ATS skoru",
     staysLocal: "Cihazında kalır",
-    sampleRole: "Yazılım Mühendisi · İstanbul",
+    sampleRole: "Yazılım Geliştirici · İstanbul",
     sampleSummary: "PROFESYONEL ÖZET",
     sampleExperience: "DENEYİM",
     sampleEducation: "EĞİTİM",
@@ -262,13 +262,13 @@ const landingText = {
     openSource: "Open source",
     trustLabel: "Product assurances",
     sampleLabel: "Local CV Builder product preview",
-    previewTitle: "Ada Yılmaz · Resume",
+    previewTitle: "Deniz İlkay · Resume",
     saved: "Saved",
     previewContent: "Content",
     previewDesign: "Design",
     atsScore: "ATS score",
     staysLocal: "Stays on device",
-    sampleRole: "Software Engineer · Istanbul",
+    sampleRole: "Software Developer · Istanbul",
     sampleSummary: "PROFESSIONAL SUMMARY",
     sampleExperience: "EXPERIENCE",
     sampleEducation: "EDUCATION",

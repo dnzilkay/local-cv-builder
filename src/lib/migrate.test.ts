@@ -11,13 +11,13 @@ const legacyDocument = {
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-02T00:00:00.000Z",
   contact: {
-    fullName: "Ada Yılmaz",
+    fullName: "Deniz İlkay",
     headline: "Mühendis",
-    email: "ada@example.com",
+    email: "deniz@example.com",
     phone: "+90 555",
     location: "İstanbul",
     website: "",
-    linkedin: "linkedin.com/in/ada",
+    linkedin: "linkedin.com/in/deniz",
     github: "",
   },
   summary: "Kısa özet.",
@@ -76,8 +76,8 @@ describe("migrateDocument", () => {
 
   it("iletişim alanlarını ve temayı aktarır", () => {
     const result = migrateDocument(legacyDocument);
-    expect(result?.header.fullName).toBe("Ada Yılmaz");
-    expect(result?.header.fields.find((field) => field.label === "E-posta")?.value).toBe("ada@example.com");
+    expect(result?.header.fullName).toBe("Deniz İlkay");
+    expect(result?.header.fields.find((field) => field.label === "E-posta")?.value).toBe("deniz@example.com");
     expect(result?.theme.accent).toBe("#264678");
     expect(result?.theme.baseFontSize).toBe(10.5);
   });

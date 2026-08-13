@@ -18,20 +18,20 @@ describe("JSON Resume compatibility", () => {
       "https://raw.githubusercontent.com/jsonresume/resume-schema/v1.0.0/schema.json",
     );
     expect(exported.basics).toMatchObject({
-      name: "Ada Yılmaz",
-      label: "Full Stack Software Engineer",
-      email: "ada@example.com",
+      name: "Deniz İlkay",
+      label: "Full-Stack Software Developer",
+      email: "dnzilkay1@gmail.com",
     });
     expect(exported.work).toHaveLength(2);
     expect(exported.education).toHaveLength(1);
-    expect(exported.skills).toHaveLength(3);
-    expect(exported.projects).toHaveLength(1);
+    expect(exported.skills).toHaveLength(2);
+    expect(exported.projects).toHaveLength(2);
     expect(exported.languages).toHaveLength(2);
     expect(exported["x-local-cv-builder"]).toMatchObject({ version: 1, document: { id: source.id } });
 
     const firstWork = (exported.work as Array<Record<string, unknown>>)[0];
     expect(firstWork.startDate).toBeUndefined();
-    expect(firstWork["x-startDateText"]).toBe("Jun 2024");
+    expect(firstWork["x-startDateText"]).toBe("Nov 2025");
   });
 
   it("round-trips its own export without losing content or design", () => {

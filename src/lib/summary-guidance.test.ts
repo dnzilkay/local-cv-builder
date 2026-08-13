@@ -23,7 +23,7 @@ describe("özet rehberi", () => {
 
   it("İngilizce CV için İngilizce başlangıç üretir", () => {
     const guidance = buildSummaryGuidance(createSampleDocument("en"));
-    expect(guidance.suggestion).toContain("I am a Software Engineer");
+    expect(guidance.suggestion).toContain("I am a Software Developer");
   });
 
   it("henüz veri yoksa sahte bir örnek üretmez", () => {

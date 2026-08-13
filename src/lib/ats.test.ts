@@ -14,7 +14,7 @@ describe("ATS scoring", () => {
     document.jobDescription = "React TypeScript Python ürün geliştirme";
     const result = calculateAts(
       document,
-      "Ada Yılmaz Profesyonel Özet Deneyim Eğitim Projeler Yetkinlikler Diller React TypeScript Python ürün geliştirme",
+      "Deniz İlkay Profesyonel Özet Deneyim Eğitim Projeler Yetkinlikler Diller React TypeScript Python ürün geliştirme",
     );
     expect(result.overall).toBe(
       Math.round(result.parseability * 0.4 + result.content * 0.25 + result.match * 0.35),

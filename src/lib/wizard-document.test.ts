@@ -18,8 +18,8 @@ import {
 } from "@/lib/wizard-document";
 
 function identity(document: ReturnType<typeof createBlankDocument>) {
-  let next = { ...document, header: { ...document.header, fullName: "Ada Yılmaz", headline: "Yazılım Mühendisi" } };
-  next = setContactValue(next, "email", "ada@example.com");
+  let next = { ...document, header: { ...document.header, fullName: "Deniz İlkay", headline: "Yazılım Mühendisi" } };
+  next = setContactValue(next, "email", "deniz@example.com");
   next = setContactValue(next, "phone", "+90 555 000 00 00");
   next = setContactValue(next, "location", "İstanbul");
   return next;
