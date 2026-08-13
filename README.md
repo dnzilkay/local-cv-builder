@@ -36,12 +36,12 @@
 - **Gördüğün sonuç.** A4/Letter sayfa kırılımları, tipografi ve taşmalar indirme
   öncesinde gerçek zamanlı gösterilir.
 
-![Sentetik CV verisiyle Local CV Builder editörü](docs/images/readme-editor.png)
+![Proje sahibinin izinli portföy verisiyle Local CV Builder editörü](docs/images/readme-editor.png)
 
 ## Öne çıkanlar
 
-- Serbest metin, zaman çizelgesi, etiket, ad–detay ve madde listesi blokları
-- ATS Sade, Modern, Kurumsal ve Klasik olmak üzere kalite matrisiyle ölçülen dört temel şablon
+- Serbest metin, zaman çizelgesi, etiket, ad–detay, madde listesi ve başarı kartı blokları
+- ATS Sade, Modern, Kurumsal, Profesyonel Gri ve Klasik olmak üzere kalite matrisiyle ölçülen beş temel şablon
 - Portre kırpma, konumlandırma ve PDF’e gerçek görsel olarak gömme
 - Tek/çift sütun, renk, yazı tipi, yoğunluk ve blok bazlı görünüm ayarları
 - Uzun içerik için ölçülmüş sayfalama ve “hedefe sığdır” yardımı
@@ -105,7 +105,7 @@ GitHub Actions branch protection için kullanılabilecek iki ayrı check üretir
 - **E2E (Chromium)** — hata durumunda screenshot, video, trace ve HTML raporu
   artifact olarak saklanır.
 
-`template-quality-matrix.spec.ts`, dört temel şablonu Türkçe/İngilizce,
+`template-quality-matrix.spec.ts`, beş temel şablonu Türkçe/İngilizce,
 tek/çift sütun ve kısa/uzun içerik senaryolarında gerçek PDF'e dönüştürür. Önizleme
 ve PDF sayfa sayısının eşitliğini; boş sayfa, üst üste binme ve sayfa dışına taşan
 metin bulunmadığını otomatik doğrular.
@@ -173,8 +173,10 @@ kapsüllenmiştir.
 - Değişiklik geçmişi: [CHANGELOG.md](CHANGELOG.md)
 - Üçüncü taraf bildirimleri: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
-Issue, test, fixture ve ekran görüntülerinde gerçek CV veya kişisel veri
-kullanmayın.
+Yerleşik ürün demosu, proje sahibinin açık onayıyla yayımlanan kamuya açık
+portföy verilerini içerebilir; yalnızca bu demoyu doğrudan doğrulayan testler aynı
+veriyi kullanabilir. Diğer yeni issue, test, fixture, log ve katkı ekran
+görüntülerinde sentetik CV verisi kullanın.
 
 ## Lisans
 

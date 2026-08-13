@@ -16,10 +16,12 @@ Resume documents are stored in the browser's IndexedDB database. Language and th
 
 As with any local browser storage, users should download JSON backups of important documents. Clearing site data can permanently remove local records.
 
+The built-in product demo may use the project owner's public portfolio information with explicit permission, and tests that directly verify that demo may assert the same data. Other community issues, tests, fixtures, logs, and contribution screenshots should use synthetic resume data.
+
 ## Resume capabilities
 
-- Block-based content model with configurable titles, ordering, visibility, and content types.
-- Ten included template presets, including layouts with and without portraits.
+- Block-based content model with configurable titles, ordering, visibility, and six content types: text, timelines, tags, name-detail pairs, bullet lists, and achievement cards.
+- Five measured template presets: ATS Simple, Modern, Corporate, Professional Grey, and Classic, including layouts with and without portraits.
 - A4 and Letter pagination with visible overflow and page-fit feedback.
 - Real text-based PDF export with selectable text and clickable links.
 - ATS parseability checks based on reading the final PDF text layer.

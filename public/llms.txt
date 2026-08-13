@@ -16,6 +16,8 @@
 - Imported documents and generated PDFs are processed in the browser, not uploaded to an application document server.
 - The PDF text layer is read back to measure ATS parseability.
 - The interface supports Turkish and English.
+- Five measured template presets are included: ATS Simple, Modern, Corporate, Professional Grey, and Classic.
+- The block model supports text, timelines, tags, name-detail pairs, bullet lists, and achievement cards.
 - JSON Resume import and export are supported.
 
 ## More detail

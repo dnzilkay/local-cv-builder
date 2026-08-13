@@ -36,12 +36,12 @@
 - **What you see is what you export.** A4/Letter pagination, typography, and
   overflow are measured before download.
 
-![Local CV Builder editor using synthetic resume data](docs/images/readme-editor.png)
+![Local CV Builder editor using the project owner's authorized portfolio data](docs/images/readme-editor.png)
 
 ## Highlights
 
-- Flexible text, timeline, tag, name-detail, and bullet-list blocks
-- A built-in template gallery with portrait-capable layouts
+- Flexible text, timeline, tag, name-detail, bullet-list, and achievement-card blocks
+- Five measured presets: ATS Simple, Modern, Corporate, Professional Grey, and Classic
 - Portrait cropping and real image embedding in PDF output
 - One/two-column layouts and detailed typography controls
 - Measured pagination and fit-to-target assistance
@@ -139,8 +139,10 @@ kept in pure, DOM-independent functions covered by unit tests.
 - Change history: [CHANGELOG.md](CHANGELOG.md)
 - Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
-Never include a real resume or personal data in an issue, test fixture, log, or
-screenshot.
+The built-in product demo may contain public portfolio information published
+with the project owner's explicit permission; only tests that directly verify
+that demo may use the same data. Use synthetic resume data in other new issues,
+tests, fixtures, logs, and contribution screenshots.
 
 ## License
 
