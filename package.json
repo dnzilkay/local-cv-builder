@@ -2,6 +2,10 @@
   "name": "local-cv-builder",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=24",
+    "npm": ">=11"
+  },
   "scripts": {
     "fonts": "node scripts/build-fonts.mjs",
     "predev": "npm run fonts",
