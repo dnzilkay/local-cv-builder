@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Code, Globe2, Link, Mail, MapPin, Phone, type LucideIcon } from "lucide-react";
+import { Globe2, Mail, MapPin, Phone, type LucideIcon } from "lucide-react";
 import { TemplateGallery } from "@/components/editor/TemplateGallery";
 import {
   analyzeResumeText,
@@ -12,7 +12,8 @@ import {
   type ResumeImportWarning,
 } from "@/lib/resume-import";
 import { uid } from "@/lib/blocks";
-import { contactIconKind, type ContactIconKind } from "@/lib/contact";
+import { contactIconKind, type ContactIconKind, type GenericIconKind } from "@/lib/contact";
+import { BRAND_ICONS, isBrandIconKind, type BrandIconKind } from "@/lib/contact-icons";
 import { applyTemplate } from "@/lib/packages";
 import { builtInTemplates } from "@/lib/templates/presets";
 import type { Locale, ResumeBlock, ResumeDocument, TimelineItem } from "@/types/resume";
@@ -397,31 +398,50 @@ function ImportSummary({
   );
 }
 
-const contactTypeIcons: Record<ContactIconKind, LucideIcon> = {
+/** Platforma bağlı olmayan türlerin çizgi simgeleri; marka işaretleri dolgudur. */
+const genericTypeIcons: Record<GenericIconKind, LucideIcon> = {
   email: Mail,
   phone: Phone,
   location: MapPin,
-  linkedin: Link,
-  github: Code,
   web: Globe2,
 };
 
 function ContactTypeIcon({ kind }: { kind: ContactIconKind }) {
-  const Icon = contactTypeIcons[kind];
+  if (isBrandIconKind(kind)) {
+    const brand = BRAND_ICONS[kind];
+    return (
+      <svg viewBox={`0 0 ${brand.viewBox} ${brand.viewBox}`} fill="currentColor" stroke="none" aria-hidden="true">
+        <path d={brand.path} />
+      </svg>
+    );
+  }
+  const Icon = genericTypeIcons[kind];
   return <Icon aria-hidden="true" />;
 }
 
+const GENERIC_TYPE_ORDER: GenericIconKind[] = ["email", "phone", "location", "web"];
+
+/**
+ * Listede önce günlük türler, sonra platformlar gelir. Platformlar alfabetik
+ * sıralanır: kataloğa yeni bir marka eklendiğinde listenin ortasına rastgele
+ * düşmesin, kullanıcı aradığını hep aynı yerde bulsun.
+ */
 function contactTypeOptions(locale: Locale): Array<{ kind: ContactIconKind; label: string }> {
-  return (["email", "phone", "location", "linkedin", "github", "web"] as ContactIconKind[]).map((kind) => ({
+  const brands = (Object.keys(BRAND_ICONS) as BrandIconKind[]).sort((a, b) =>
+    BRAND_ICONS[a].title.localeCompare(BRAND_ICONS[b].title),
+  );
+  return [...GENERIC_TYPE_ORDER, ...brands].map((kind) => ({
     kind,
     label: contactTypeLabel(kind, locale),
   }));
 }
 
 function contactTypeLabel(kind: ContactIconKind, locale: Locale) {
-  const labels: Record<Locale, Record<ContactIconKind, string>> = {
-    tr: { email: "E-posta", phone: "Telefon", location: "Konum", linkedin: "LinkedIn", github: "GitHub", web: "Web sitesi" },
-    en: { email: "Email", phone: "Phone", location: "Location", linkedin: "LinkedIn", github: "GitHub", web: "Website" },
+  // Marka adları özel isimdir; çevrilmez.
+  if (isBrandIconKind(kind)) return BRAND_ICONS[kind].title;
+  const labels: Record<Locale, Record<GenericIconKind, string>> = {
+    tr: { email: "E-posta", phone: "Telefon", location: "Konum", web: "Web sitesi" },
+    en: { email: "Email", phone: "Phone", location: "Location", web: "Website" },
   };
   return labels[locale][kind];
 }

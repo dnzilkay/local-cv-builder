@@ -8,6 +8,7 @@
   },
   "scripts": {
     "fonts": "node scripts/build-fonts.mjs",
+    "icons": "node scripts/build-contact-icons.mjs",
     "predev": "npm run fonts",
     "dev": "next dev",
     "prebuild": "npm run fonts",
@@ -46,6 +47,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.12",
     "fake-indexeddb": "^6.2.5",
+    "simple-icons": "^16.28.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.10",

@@ -15,13 +15,15 @@ test("iletişim ikonlarını önizleme ve PDF'e metin katmanını bozmadan taş�
   await expect(page).toHaveURL(/\/builder\/[^/]+$/);
 
   const previewIcons = page.locator(".cv-page .cv-contact-icon");
-  await expect(previewIcons).toHaveCount(5);
+  await expect(previewIcons).toHaveCount(0);
   await page.getByRole("button", { name: /Kişisel bilgiler ve iletişim/ }).click();
   await page.locator("details.header-settings").evaluate((element) => {
     (element as HTMLDetailsElement).open = true;
   });
   const iconToggle = page.getByLabel("İletişim ikonlarını göster");
-  await expect(iconToggle).toBeChecked();
+  await expect(iconToggle).not.toBeChecked();
+  await iconToggle.check();
+  await expect(previewIcons).toHaveCount(5);
   await iconToggle.uncheck();
   await expect(previewIcons).toHaveCount(0);
   await iconToggle.check();
@@ -42,9 +44,12 @@ test("iletişim ikonlarını önizleme ve PDF'e metin katmanını bozmadan taş�
       .map((item) => ("str" in item ? item.str : ""))
       .filter(Boolean)
       .join(" ");
-    expect(text).toContain("ada@example.com");
-    expect(text).toContain("linkedin.com/in/adayilmaz");
-    expect(text).toContain("github.com/adayilmaz");
+    expect(text).toContain("dnzilkay1@gmail.com");
+    // Simge açıkken profil adresi kullanıcı adına iner. Kısaltma PDF'in metin
+    // katmanına da yansımalı: yalnızca ekranda kalsaydı çıktı önizlemeden
+    // ayrılır, ATS'ye giden metin ile görünen metin farklı olurdu.
+    expect(text).toContain("denizilkay");
+    expect(text).not.toContain("linkedin.com/in/denizilkay");
   } finally {
     await loadingTask.destroy();
   }

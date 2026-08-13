@@ -1,5 +1,4 @@
 import { pxToPt } from "@/lib/layout/units";
-import type { ContactIconKind } from "@/lib/contact";
 
 export type TextRun = {
   text: string;
@@ -79,41 +78,28 @@ export type ImageBox = {
   radius: number;
 };
 
-export type ContactIconBox = {
-  kind: ContactIconKind;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  color: { r: number; g: number; b: number };
-};
-
-/** Metin katmanına girmeyen iletişim ikonlarını vektör PDF çizimi için toplar. */
-export function extractContactIcons(root: HTMLElement): ContactIconBox[] {
-  const origin = root.getBoundingClientRect();
-  return Array.from(root.querySelectorAll<HTMLElement>("[data-contact-icon]")).flatMap((element) => {
-    const kind = element.dataset.contactIcon as ContactIconKind | undefined;
-    const rect = element.getBoundingClientRect();
-    if (!kind || rect.width <= 0 || rect.height <= 0) return [];
-    return [{
-      kind,
-      x: pxToPt(rect.left - origin.left),
-      y: pxToPt(rect.top - origin.top),
-      width: pxToPt(rect.width),
-      height: pxToPt(rect.height),
-      color: parseColor(window.getComputedStyle(element).color),
-    }];
-  });
-}
 
 export type VectorIconBox = {
-  /** SVG yolları; hepsi 24×24 kullanıcı biriminde, çizgi olarak çizilir. */
+  /** SVG yolları; hepsi 24×24 kullanıcı biriminde. */
   paths: string[];
   x: number;
   y: number;
   size: number;
   strokeWidth: number;
   color: { r: number; g: number; b: number };
+  /**
+   * Dolgu mu kontur mu. Marka işaretleri tek bir dolu şekildir; kontur olarak
+   * çizilirlerse içi boş bir taslak çıkar. Çizgi simgeleri ise tersine, dolgu
+   * ile çizilirse tanınmaz bir leke olur. Değer DOM'daki açık işaretten okunur,
+   * hesaplanmış stilden sezilmez.
+   */
+  filled: boolean;
+  /**
+   * Yolun kendi koordinat kutusunun kenarı. Ölçek buna bölünerek bulunur;
+   * sabit bir 24 varsaymak, başka bir kutuda çizilmiş bir işareti (LinkedIn
+   * 382 birimliktir) sayfa boyunda dev bir leke hâline getiriyordu.
+   */
+  viewBox: number;
 };
 
 /** Lucide ikonlarının kullandığı SVG şekilleri. */
@@ -140,15 +126,19 @@ export function extractVectorIcons(root: HTMLElement): VectorIconBox[] {
     });
     if (paths.length === 0) return [];
 
-    // Kare kutuya oturur: lucide görünüm kutusu 24×24'tür ve oranı korunur.
+    // Kutu SVG'nin kendi `viewBox`'ından okunur; kaynaklar aynı ölçüyü
+    // kullanmak zorunda değildir ve oran korunarak kare kutuya oturtulur.
+    const viewBox = Number.parseFloat((svg.getAttribute("viewBox") ?? "").split(/\s+/)[2] ?? "") || 24;
     const size = Math.min(pxToPt(rect.width), pxToPt(rect.height));
     return [{
       paths,
       x: pxToPt(rect.left - origin.left),
       y: pxToPt(rect.top - origin.top),
       size,
-      strokeWidth: (Number.parseFloat(svg.getAttribute("stroke-width") ?? "2") || 2) * (size / 24),
+      strokeWidth: (Number.parseFloat(svg.getAttribute("stroke-width") ?? "2") || 2) * (size / viewBox),
       color: parseColor(window.getComputedStyle(element).color),
+      filled: element.dataset.vectorIcon === "filled",
+      viewBox,
     }];
   });
 }
@@ -369,11 +359,19 @@ function findLineEnd(node: Text, start: number, length: number, lineIndex: numbe
   return Math.min(Math.max(start + 1, answer - 1), length);
 }
 
+/**
+ * Çizgi ve metin renkleri için hesaplanmış CSS rengini okur. Alfa kanalını
+ * yok sayar; çizgiler PDF'e opak çizilir.
+ *
+ * Ayrıştırma `parseColorWithAlpha` ile ortaktır: `color-mix()` kullanan bir
+ * kural tarayıcıda `color(srgb …)` biçiminde hesaplanıyor ve yalnızca `rgb()`
+ * arayan bir çözümleyici bunu sessizce siyaha düşürüyordu — çizgi önizlemede
+ * doğru renkte görünüp PDF'te siyah çıkıyordu.
+ */
 function parseColor(value: string) {
-  const match = value.match(/rgba?\(([^)]+)\)/);
-  if (!match) return { r: 0, g: 0, b: 0 };
-  const [r = 0, g = 0, b = 0] = match[1].split(",").map((part) => parseFloat(part.trim()));
-  return { r: r / 255, g: g / 255, b: b / 255 };
+  const parsed = parseColorWithAlpha(value);
+  if (!parsed) return { r: 0, g: 0, b: 0 };
+  return { r: parsed.r, g: parsed.g, b: parsed.b };
 }
 
 /** Saydam arka planları ayırt edebilmek için alfa kanalını da döndürür. */
