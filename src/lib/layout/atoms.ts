@@ -226,7 +226,14 @@ export function portraitInSideColumn(document: Pick<ResumeDocument, "header" | "
 export function buildAtoms(document: ResumeDocument): LayoutAtom[] {
   // Başlık geniş sütuna alındığında tam genişlik akışı boş kalır; yan sütun da
   // sayfanın tepesinden başlar ve renkli şerit kâğıdın üstünden inebilir.
-  const headerColumn: ColumnSlot = document.page.columns === 2 ? document.header.column : "full";
+  const headerColumn: ColumnSlot =
+    document.page.columns === 2
+      ? document.header.column === "side-if-no-photo"
+        ? portraitInSideColumn(document)
+          ? "main"
+          : "side"
+        : document.header.column
+      : "full";
   const atoms: LayoutAtom[] = [
     {
       id: HEADER_ATOM_ID,
@@ -307,18 +314,30 @@ function blockAtoms(block: ResumeBlock, document: ResumeDocument): LayoutAtom[] 
     });
   };
 
+  /*
+   * Başlık ile gövdenin ilk satırı arasındaki nefes payı. Sıfırken metin başlığa
+   * yapışıyor ve bölüm sınırı okunmuyordu.
+   *
+   * Bu pay bölüm boşluğuna eklenmez, onun içinden alınır: eklenseydi her başlık
+   * belgeyi biraz uzatır ve sınırdaki şablonlar ikinci sayfaya taşardı. Böylece
+   * bölüm sonu ile gövde başlangıcı arasındaki toplam yükseklik değişmez; boşluk
+   * yalnızca başlığın üstünden altına aktarılır. Başlık gövdesine hâlâ önceki
+   * bölüme olduğundan çok daha yakın durur, yani gruplama bozulmaz.
+   */
+  const headingGap = Math.min(itemGap * 0.5, sectionGap * 0.4);
+
   if (showHeading) {
     push("heading", { type: "blockHeading", title: block.title, icon: block.style.headingIcon }, {
-      spaceBefore: sectionGap,
+      spaceBefore: sectionGap - headingGap,
       keepWithNext: true,
     });
   }
 
   const content = block.content;
   let firstBody = true;
-  /** Blok gövdesinin ilk atomu başlığa yapışır; başlık yoksa bölüm boşluğunu üstlenir. */
+  /** Gövdenin ilk atomu başlığın altına oturur; başlık yoksa bölüm boşluğunu üstlenir. */
   const bodySpace = () => {
-    const space = firstBody ? (showHeading ? 0 : sectionGap) : itemGap;
+    const space = firstBody ? (showHeading ? headingGap : sectionGap) : itemGap;
     firstBody = false;
     return space;
   };

@@ -253,6 +253,26 @@
   opacity: 0.75;
 }
 
+/*
+ * Yan şeritte bölümleri ayıran ince çizgi. Renkli zeminde başlıklar arasındaki
+ * boşluk tek başına sınır okutmuyordu; ince bir kural blokları birbirinden
+ * ayırıp şeride ritim veriyor. Kural gerçek bir bordürdür, süsleme değil:
+ * PDF'e aktarım DOM'daki bordürleri okuduğu için önizleme ile çıktı ayrışmaz
+ * (sözde eleman kullanılsaydı PDF'te kaybolurdu).
+ *
+ * Kural başlığın konumuna bakılmaksızın uygulanır. `:not(:first-child)` gibi
+ * bir koşul, her atomu tek başına ölçen ölçüm katmanında farklı sonuç verir ve
+ * ölçülen yükseklik çizilenden küçük kalıp sayfalamayı kaydırırdı.
+ */
+.cv-column[data-slot="side"] .cv-heading,
+.cv-surface[data-slot="side"] .cv-heading,
+.doc-thumb-column[data-slot="side"] .cv-heading {
+  border-top: var(--cv-thin-rule-width) solid
+    color-mix(in srgb, var(--cv-sidebar-text) 32%, var(--cv-sidebar-bg));
+  padding-top: 0.5em;
+  margin-top: 0.15em;
+}
+
 /* Zaman çizelgesi: kayıtların solunda ince çizgi ve nokta. */
 .cv-entry-head[data-marker] {
   padding-left: 0.85em;

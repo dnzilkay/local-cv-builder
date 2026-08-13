@@ -41,7 +41,7 @@ describe("hazır şablonlar", () => {
     expect(corporate.theme.sidebarSide).toBe("left");
     expect(corporate.theme.sidebarBackground).toBeTruthy();
     expect(corporate.theme.sidebarTextColor).toBeTruthy();
-    expect(corporate.header.column).toBe("main");
+    expect(corporate.header.column).toBe("side-if-no-photo");
   });
 
   it("referans görselden uyarlanan şablon dil seviyelerini noktayla göstermez", () => {
