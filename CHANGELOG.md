@@ -26,4 +26,9 @@ and the project intends to follow [Semantic Versioning](https://semver.org/).
 - Product documentation now reflects the five-template gallery, achievement
   cards, and the owner-authorized public portfolio data used by the built-in demo.
 
+### Security
+
+- Next.js upgraded from 16.2.12 to 16.4.6 to pick up fixes for critical remote
+  code execution advisories.
+
 [Unreleased]: https://github.com/dnzilkay/local-cv-builder/compare/main...HEAD
